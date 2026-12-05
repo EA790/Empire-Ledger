@@ -1,0 +1,548 @@
+/**
+ * ModeSelect — the fork: Free Mode (sandbox) and Story Mode (authored).
+ * Free Mode opens a setup panel: year slider 3000 BCE–1900 CE and a win
+ * condition, plus a "resume save" action when one exists.
+ *
+ * All interactive controls sit below the top 15% safe line, and the primary
+ * actions live in the lower half so they stay under the thumb.
+ */
+
+import type { Scene, SceneHost } from '../core/router';
+import {
+  COLORS,
+  FONTS,
+  LOGICAL_HEIGHT,
+  LOGICAL_WIDTH,
+  TOP_SAFE_PX,
+  type Rect,
+} from '../core/theme';
+import { drawParagraph, drawText, fillRoundRect, rectContains, roundRect, strokeRoundRect } from '../ui/draw';
+import type { GameData } from '../data/schemas';
+import type { WinCondition, WinKind } from '../game/state';
+import { eraForYear } from '../game/rules';
+import { hashSeed } from '../core/rng';
+
+interface ModeCard {
+  id: 'free' | 'story';
+  title: string;
+  kicker: string;
+  copy: string;
+  rect: Rect;
+  accent: string;
+}
+
+export interface FreeSetup {
+  year: number;
+  win: WinCondition;
+  playerCivId: string;
+}
+
+export interface ModeSelectParams {
+  onFree(setup: FreeSetup): void;
+  onResume(): void;
+  hasSave: boolean;
+  onLoadError(message: string): void;
+  playerCivName: string;
+}
+
+/** 4900 valid years: -3000..-1 then 1..1900 (no year zero). */
+export const SLIDER_MIN = -3000;
+export const SLIDER_MAX = 1900;
+export const SLIDER_STEPS = 4899;
+
+export function yearFromSliderStep(step: number): number {
+  const i = Math.max(0, Math.min(SLIDER_STEPS, Math.round(step)));
+  return i < 3000 ? i - 3000 : i - 2999;
+}
+
+export function sliderStepFromYear(year: number): number {
+  const y = Math.max(SLIDER_MIN, Math.min(SLIDER_MAX, Math.round(year)));
+  if (y === 0) return 3000;
+  return y < 0 ? y + 3000 : y + 2999;
+}
+
+const WIN_OPTIONS: Array<{ kind: WinKind; label: string; target: number; hint: string }> = [
+  { kind: 'sandbox', label: 'Sandbox', target: 0, hint: 'No victory condition' },
+  { kind: 'survive', label: 'Survive 50', target: 50, hint: 'Keep your realm alive' },
+  { kind: 'regions', label: 'Hold 8 regions', target: 8, hint: 'Control eight regions' },
+  { kind: 'population', label: '500 people', target: 500, hint: 'Grow your cities' },
+];
+
+export class ModeSelect implements Scene {
+  readonly name = 'ModeSelect';
+  private data: GameData;
+  private cards: ModeCard[] = [];
+  private pressed: string | null = null;
+  private toast = '';
+  private toastUntil = 0;
+  private now = 0;
+  private params: ModeSelectParams | null = null;
+  private mode: 'select' | 'free' = 'select';
+
+  // Free setup state
+  private step = 0;
+  private eraId = 'classical';
+  private win: WinCondition = { kind: 'sandbox', target: 0 };
+  private draggingSlider = false;
+
+  // Cached rects
+  private sliderTrack: Rect = { x: 0, y: 0, w: 0, h: 0 };
+  private sliderKnob: Rect = { x: 0, y: 0, w: 0, h: 0 };
+  private winRects: Rect[] = [];
+  private startRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
+  private backRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
+  private resumeRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
+
+  constructor(_host: SceneHost, data: GameData) {
+    this.data = data;
+    this.step = sliderStepFromYear(-3100);
+    this.layout();
+  }
+
+  private layout(): void {
+    const gutter = 48;
+    const panelTop = Math.round(LOGICAL_HEIGHT * 0.27);
+    const panelBottom = Math.round(LOGICAL_HEIGHT * 0.915);
+    const available = panelBottom - panelTop;
+    const gap = 28;
+    const cardH = Math.floor((available - gap) / 2);
+    const w = LOGICAL_WIDTH - gutter * 2;
+    this.cards = [
+      {
+        id: 'free',
+        kicker: 'SANDBOX',
+        title: 'Free Mode',
+        copy: 'Pick any year from 3000 BCE to 1900 CE, choose a victory condition, and write your own history.',
+        rect: { x: gutter, y: panelTop, w, h: cardH },
+        accent: COLORS.gold,
+      },
+      {
+        id: 'story',
+        kicker: 'CAMPAIGN',
+        title: 'Story Mode',
+        copy: 'Live a real figure’s life from birth, season by season. At fate nodes, take the canon path or diverge.',
+        rect: { x: gutter, y: panelTop + cardH + gap, w, h: cardH },
+        accent: COLORS.crimson,
+      },
+    ];
+
+    // Setup geometry: everything from 44% down.
+    const top = Math.round(LOGICAL_HEIGHT * 0.30);
+    this.backRect = { x: 40, y: TOP_SAFE_PX + 18, w: 128, h: 68 };
+    this.sliderTrack = { x: 72, y: top + 210, w: LOGICAL_WIDTH - 144, h: 12 };
+    const knobX = this.sliderTrack.x + (this.step / SLIDER_STEPS) * this.sliderTrack.w;
+    this.sliderKnob = { x: knobX - 34, y: this.sliderTrack.y - 28, w: 68, h: 68 };
+
+    const chipGap = 16;
+    const chipW = (LOGICAL_WIDTH - 96 - chipGap * 3) / 4;
+    this.winRects = WIN_OPTIONS.map((_, i) => ({
+      x: 48 + i * (chipW + chipGap),
+      y: top + 400,
+      w: chipW,
+      h: 108,
+    }));
+
+    this.startRect = { x: 48, y: LOGICAL_HEIGHT - 300, w: LOGICAL_WIDTH - 96, h: 118 };
+    this.resumeRect = { x: 48, y: LOGICAL_HEIGHT - 160, w: LOGICAL_WIDTH - 96, h: 84 };
+  }
+
+  enter(params?: unknown): void {
+    this.pressed = null;
+    this.toast = '';
+    this.params = (params as ModeSelectParams) ?? null;
+    this.mode = 'select';
+    this.layout();
+  }
+
+  exit(): void {}
+
+  update(dtMs: number): void {
+    this.now += dtMs;
+    if (this.toast && this.now > this.toastUntil) this.toast = '';
+  }
+
+  private year(): number {
+    return yearFromSliderStep(this.step);
+  }
+
+  private yearLabel(): string {
+    const y = this.year();
+    return y < 0 ? `${-y} BCE` : `${y} CE`;
+  }
+
+  private eraName(): string {
+    return this.data.eras.eras.find((e) => e.id === this.eraId)?.name ?? this.eraId;
+  }
+
+  private setYearFromX(x: number): void {
+    const t = Math.max(0, Math.min(1, (x - this.sliderTrack.x) / this.sliderTrack.w));
+    this.step = Math.round(t * SLIDER_STEPS);
+    this.eraId = eraForYear(this.data.eras, this.year());
+    this.layout();
+  }
+
+  onPointer(ev: { type: string; x: number; y: number }): void {
+    if (this.mode === 'free') {
+      this.pointerFree(ev);
+      return;
+    }
+
+    if (ev.type === 'down') {
+      const hit = this.cards.find((c) => rectContains(c.rect, ev.x, ev.y));
+      this.pressed = hit?.id ?? null;
+      if (rectContains(this.resumeRect, ev.x, ev.y)) this.pressed = 'resume';
+      return;
+    }
+    if (ev.type !== 'up') return;
+    const hit = this.cards.find((c) => rectContains(c.rect, ev.x, ev.y));
+    const was = this.pressed;
+    this.pressed = null;
+    if (was === 'resume' && this.params?.hasSave && rectContains(this.resumeRect, ev.x, ev.y)) {
+      this.params.onResume();
+      return;
+    }
+    if (!hit || hit.id !== was) return;
+
+    if (hit.id === 'free') {
+      this.mode = 'free';
+      this.step = sliderStepFromYear(-3100);
+      this.eraId = eraForYear(this.data.eras, this.year());
+      this.layout();
+    } else {
+      this.toast = 'Story Mode arrives in Milestone 5. The roster is already on the shelf.';
+      this.toastUntil = this.now + 3400;
+    }
+  }
+
+  private pointerFree(ev: { type: string; x: number; y: number }): void {
+    const trackHit = { x: this.sliderTrack.x - 20, y: this.sliderTrack.y - 44, w: this.sliderTrack.w + 40, h: 96 };
+    if (ev.type === 'down') {
+      if (rectContains(this.backRect, ev.x, ev.y)) {
+        this.pressed = 'back';
+        return;
+      }
+      if (rectContains(this.startRect, ev.x, ev.y)) {
+        this.pressed = 'start';
+        return;
+      }
+      if (rectContains(trackHit, ev.x, ev.y)) {
+        this.draggingSlider = true;
+        this.setYearFromX(ev.x);
+        return;
+      }
+      const chip = this.winRects.findIndex((r) => rectContains(r, ev.x, ev.y));
+      if (chip >= 0) {
+        const opt = WIN_OPTIONS[chip]!;
+        this.win = { kind: opt.kind, target: opt.target };
+        this.pressed = `win:${opt.kind}`;
+      }
+      return;
+    }
+    if (ev.type === 'move') {
+      if (this.draggingSlider) this.setYearFromX(ev.x);
+      return;
+    }
+    // up
+    const was = this.pressed;
+    this.pressed = null;
+    this.draggingSlider = false;
+    if (was === 'back' && rectContains(this.backRect, ev.x, ev.y)) {
+      this.mode = 'select';
+      this.layout();
+      return;
+    }
+    if (was === 'start' && rectContains(this.startRect, ev.x, ev.y)) {
+      const seed = `free-${Math.floor(this.now).toString(36)}-${hashSeed(String(this.year())).toString(36)}`;
+      this.params?.onFree({
+        year: this.year(),
+        win: this.win,
+        playerCivId: `player-${seed.slice(-6)}`,
+      });
+      return;
+    }
+  }
+
+  render(ctx: CanvasRenderingContext2D): void {
+    const cx = LOGICAL_WIDTH / 2;
+    const g = ctx.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
+    g.addColorStop(0, '#12100f');
+    g.addColorStop(0.55, '#0d0b09');
+    g.addColorStop(1, '#08070a');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(217,164,65,0.09)';
+    ctx.lineWidth = 1.5;
+    for (let i = 1; i <= 5; i++) {
+      ctx.beginPath();
+      ctx.ellipse(cx, 300, 180 + i * 95, 90 + i * 42, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    drawText(ctx, 'EMPIRE LEDGER', cx, 170, {
+      font: FONTS.display(56, 700),
+      color: COLORS.parchment,
+      align: 'center',
+      letterSpacing: 10,
+    });
+    drawText(ctx, 'ONE WORLD · THREE LAYERS · EVERY CENTURY', cx, 226, {
+      font: FONTS.body(21, 500),
+      color: COLORS.textMuted,
+      align: 'center',
+      letterSpacing: 3.4,
+    });
+
+    if (this.mode === 'free') this.renderFreeSetup(ctx);
+    else {
+      for (const card of this.cards) this.drawCard(ctx, card);
+      if (this.params?.hasSave) this.drawResume(ctx);
+    }
+
+    const footY = LOGICAL_HEIGHT * 0.955;
+    const regions = this.data.world.regions.length;
+    const figures = this.data.figures.figures.length;
+    drawText(ctx, `${figures} FIGURES · ${regions} REGIONS · NO NETWORK`, cx, footY, {
+      font: FONTS.mono(19),
+      color: 'rgba(160,141,120,0.66)',
+      align: 'center',
+      letterSpacing: 2,
+    });
+
+    if (this.toast) this.drawToast(ctx);
+  }
+
+  private drawResume(ctx: CanvasRenderingContext2D): void {
+    const r = this.resumeRect;
+    fillRoundRect(ctx, r, 16, this.pressed === 'resume' ? 'rgba(217,164,65,0.2)' : 'rgba(30,23,17,0.9)');
+    strokeRoundRect(ctx, r, 16, COLORS.gold, 1.5);
+    drawText(ctx, 'CONTINUE SAVED GAME', r.x + 28, r.y + 38, {
+      font: FONTS.body(24, 700),
+      color: COLORS.goldBright,
+      letterSpacing: 2,
+    });
+    drawText(ctx, 'One slot per mode · checksum verified on load', r.x + 28, r.y + 68, {
+      font: FONTS.body(19),
+      color: COLORS.textMuted,
+    });
+  }
+
+  private renderFreeSetup(ctx: CanvasRenderingContext2D): void {
+    const top = Math.round(LOGICAL_HEIGHT * 0.30);
+    const cx = LOGICAL_WIDTH / 2;
+
+    // Back
+    fillRoundRect(ctx, this.backRect, 14, this.pressed === 'back' ? COLORS.panelRaised : 'rgba(28,21,15,0.95)');
+    strokeRoundRect(ctx, this.backRect, 14, COLORS.hairline, 1.5);
+    drawText(ctx, '‹ BACK', this.backRect.x + 26, this.backRect.y + 42, {
+      font: FONTS.body(22, 600),
+      color: COLORS.text,
+    });
+
+    drawText(ctx, 'FREE MODE SETUP', 48, top - 40, {
+      font: FONTS.mono(20, 600),
+      color: COLORS.gold,
+      letterSpacing: 4,
+    });
+
+    // ---- Year
+    drawText(ctx, 'START YEAR', 48, top + 42, {
+      font: FONTS.mono(19, 600),
+      color: COLORS.textMuted,
+      letterSpacing: 3,
+    });
+    drawText(ctx, this.yearLabel(), cx, top + 130, {
+      font: FONTS.display(76, 700),
+      color: COLORS.parchment,
+      align: 'center',
+    });
+    drawText(ctx, this.eraName().toUpperCase(), cx, top + 172, {
+      font: FONTS.mono(20, 600),
+      color: COLORS.gold,
+      align: 'center',
+      letterSpacing: 3,
+    });
+
+    // Slider
+    const t = this.sliderTrack;
+    fillRoundRect(ctx, { x: t.x, y: t.y, w: t.w, h: t.h }, 6, COLORS.panelRaised);
+    fillRoundRect(ctx, { x: t.x, y: t.y, w: (t.w * this.step) / SLIDER_STEPS, h: t.h }, 6, COLORS.gold);
+    for (const era of this.data.eras.eras) {
+      const step = sliderStepFromYear(era.startYear);
+      const x = t.x + (step / SLIDER_STEPS) * t.w;
+      ctx.strokeStyle = 'rgba(243,230,208,0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, t.y - 10);
+      ctx.lineTo(x, t.y + t.h + 10);
+      ctx.stroke();
+    }
+    const knob = this.sliderKnob;
+    ctx.beginPath();
+    ctx.arc(knob.x + knob.w / 2, knob.y + knob.h / 2, 30, 0, Math.PI * 2);
+    ctx.fillStyle = COLORS.goldBright;
+    ctx.fill();
+    ctx.strokeStyle = '#2a1d0e';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    drawText(ctx, '3000 BCE', t.x, t.y + 62, { font: FONTS.mono(17), color: COLORS.textMuted });
+    drawText(ctx, '1900 CE', t.x + t.w, t.y + 62, {
+      font: FONTS.mono(17),
+      color: COLORS.textMuted,
+      align: 'right',
+    });
+
+    // ---- Win condition
+    drawText(ctx, 'VICTORY CONDITION', 48, top + 358, {
+      font: FONTS.mono(19, 600),
+      color: COLORS.textMuted,
+      letterSpacing: 3,
+    });
+    WIN_OPTIONS.forEach((opt, i) => {
+      const r = this.winRects[i]!;
+      const active = this.win.kind === opt.kind;
+      fillRoundRect(ctx, r, 14, active ? 'rgba(217,164,65,0.18)' : COLORS.panelRaised);
+      strokeRoundRect(ctx, r, 14, active ? COLORS.gold : COLORS.hairline, active ? 2 : 1);
+      drawText(ctx, opt.label, r.x + r.w / 2, r.y + 42, {
+        font: FONTS.body(21, 700),
+        color: active ? COLORS.goldBright : COLORS.text,
+        align: 'center',
+        maxWidth: r.w - 14,
+      });
+      drawText(ctx, opt.hint, r.x + r.w / 2, r.y + 78, {
+        font: FONTS.body(16),
+        color: COLORS.textMuted,
+        align: 'center',
+        maxWidth: r.w - 12,
+      });
+    });
+
+    drawParagraph(
+      ctx,
+      'Eight rival peoples already hold capitals. Unclaimed land is free to take; their cities are not.',
+      { x: 48, y: top + 540, w: LOGICAL_WIDTH - 96, h: 100 },
+      FONTS.body(23),
+      32,
+      COLORS.textMuted,
+    );
+
+    // Start
+    const sr = this.startRect;
+    const y = sr.y + (this.pressed === 'start' ? 3 : 0);
+    fillRoundRect(ctx, { x: sr.x, y: sr.y + 6, w: sr.w, h: sr.h }, 20, 'rgba(0,0,0,0.5)');
+    fillRoundRect(ctx, { x: sr.x, y, w: sr.w, h: sr.h }, 20, this.pressed === 'start' ? COLORS.goldBright : COLORS.gold);
+    drawText(ctx, `BEGIN IN ${this.yearLabel()}`, cx, y + 50, {
+      font: FONTS.display(36, 700),
+      color: COLORS.ink,
+      align: 'center',
+    });
+    drawText(ctx, `${this.eraName()} · ${this.win.kind === 'sandbox' ? 'No win condition' : 'Victory enabled'}`, cx, y + 90, {
+      font: FONTS.body(21, 600),
+      color: 'rgba(35,26,18,0.72)',
+      align: 'center',
+    });
+  }
+
+  private drawCard(ctx: CanvasRenderingContext2D, card: ModeCard): void {
+    const isPressed = this.pressed === card.id;
+    const r = card.rect;
+    const y = r.y + (isPressed ? 4 : 0);
+
+    fillRoundRect(ctx, { x: r.x + 6, y: r.y + 12, w: r.w, h: r.h }, 26, 'rgba(0,0,0,0.5)');
+    const grad = ctx.createLinearGradient(r.x, y, r.x + r.w, y + r.h);
+    grad.addColorStop(0, '#1e1712');
+    grad.addColorStop(1, '#14100d');
+    roundRect(ctx, { x: r.x, y, w: r.w, h: r.h }, 26);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    strokeRoundRect(ctx, { x: r.x, y, w: r.w, h: r.h }, 26, isPressed ? card.accent : COLORS.hairline, 2);
+
+    ctx.save();
+    roundRect(ctx, { x: r.x, y, w: r.w, h: r.h }, 26);
+    ctx.clip();
+    ctx.fillStyle = card.accent;
+    ctx.globalAlpha = 0.9;
+    ctx.fillRect(r.x, y, 10, r.h);
+    ctx.globalAlpha = 1;
+
+    ctx.translate(r.x + r.w - 150, y + r.h / 2);
+    ctx.strokeStyle = card.accent;
+    ctx.globalAlpha = 0.16;
+    ctx.lineWidth = 3;
+    if (card.id === 'free') {
+      for (let ring = 1; ring <= 3; ring++) {
+        ctx.beginPath();
+        ctx.arc(0, 0, ring * 44, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(0, -120);
+      ctx.lineTo(0, 120);
+      ctx.moveTo(-120, 0);
+      ctx.lineTo(120, 0);
+      ctx.stroke();
+    } else {
+      const pts = 5;
+      ctx.beginPath();
+      for (let i = 0; i < pts * 2; i++) {
+        const rad = i % 2 === 0 ? 104 : 44;
+        const a = (i / (pts * 2)) * Math.PI * 2 - Math.PI / 2;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    const textX = r.x + 52;
+    const textW = r.w - 260;
+    drawText(ctx, card.kicker, textX, y + 78, {
+      font: FONTS.mono(21, 600),
+      color: card.accent,
+      letterSpacing: 5,
+    });
+    drawText(ctx, card.title, textX, y + 152, {
+      font: FONTS.display(56, 700),
+      color: COLORS.parchment,
+    });
+    drawParagraph(
+      ctx,
+      card.copy,
+      { x: textX, y: y + 192, w: textW, h: r.h - 250 },
+      FONTS.body(28),
+      36,
+      COLORS.textMuted,
+    );
+
+    const ctaY = y + r.h - 54;
+    drawText(ctx, card.id === 'free' ? 'SET UP SANDBOX' : 'ENTER CAMPAIGN', textX, ctaY, {
+      font: FONTS.body(24, 700),
+      color: card.accent,
+      letterSpacing: 2,
+    });
+    drawText(ctx, '›', textX + (card.id === 'free' ? 300 : 300), ctaY, {
+      font: FONTS.display(36, 400),
+      color: card.accent,
+    });
+  }
+
+  private drawToast(ctx: CanvasRenderingContext2D): void {
+    const w = LOGICAL_WIDTH - 140;
+    const r = { x: 70, y: LOGICAL_HEIGHT * 0.86, w, h: 96 };
+    fillRoundRect(ctx, r, 16, 'rgba(166,41,58,0.94)');
+    drawText(ctx, this.toast.slice(0, 78), r.x + 28, r.y + 36, {
+      font: FONTS.body(25, 500),
+      color: '#fff',
+      maxWidth: w - 56,
+    });
+    drawText(ctx, 'Milestone 5 unlocks the campaign engine.', r.x + 28, r.y + 70, {
+      font: FONTS.body(20),
+      color: 'rgba(255,255,255,0.75)',
+      maxWidth: w - 56,
+    });
+  }
+}

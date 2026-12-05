@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0d0b09" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Empire Ledger</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --backdrop: #08070a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        width: 100%;
+        overflow: hidden;
+        background: var(--backdrop);
+        overscroll-behavior: none;
+      }
+      body {
+        position: fixed;
+        inset: 0;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      }
+      #app {
+        position: absolute;
+        inset: 0;
+        display: block;
+      }
+      #game-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      #dom-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+          env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+      }
+      .error-card {
+        pointer-events: auto;
+        margin: 0 auto;
+        width: min(720px, 92vw);
+        max-height: 88vh;
+        overflow: auto;
+        background: #1b1410;
+        color: #f3e6d0;
+        border: 1px solid #7a4b2a;
+        border-radius: 16px;
+        padding: 20px 22px;
+        font-size: 14px;
+        line-height: 1.5;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      }
+      .error-card h1 {
+        font-size: 18px;
+        margin: 0 0 6px;
+        letter-spacing: 0.04em;
+      }
+      .error-card p {
+        margin: 0 0 12px;
+        color: #c9b8a1;
+      }
+      .error-card ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+      .error-card li {
+        margin-bottom: 8px;
+      }
+      .error-card code {
+        color: #f0b382;
+        font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+        font-size: 12.5px;
+        word-break: break-word;
+      }
+      .error-card .file {
+        color: #ffd9a8;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Empire Ledger game canvas"></canvas>
+      <div id="dom-layer"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

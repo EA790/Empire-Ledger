@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "alexander-placeholder-canon",
+      "figureId": "alexander",
+      "date": "336BCE-S1",
+      "type": "canon",
+      "title": "The Assassination of Philip",
+      "text": "Placeholder canon beat. Alexander is proclaimed king of Macedon at twenty. The full authored timeline arrives in Milestone 5.",
+      "requires": [],
+      "effects": [{ "resource": "influence", "amount": 2 }],
+      "choices": []
+    },
+    {
+      "id": "alexander-placeholder-divergence",
+      "figureId": "alexander",
+      "date": "326BCE-S2",
+      "type": "divergence",
+      "title": "The Walls of Multan",
+      "text": "Placeholder fate node. Leaving the siege alive is a divergence from the canon wounding.",
+      "requires": ["flag:canon:granicus"],
+      "effects": [{ "flag": "timeline:alexander-unwounded", "cost": "stability" }],
+      "choices": []
+    }
+  ]
+}

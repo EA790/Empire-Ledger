@@ -1,0 +1,307 @@
+{
+  "version": 2,
+  "research": [
+    {
+      "id": "irrigation",
+      "name": "Irrigation",
+      "eraId": "bronze",
+      "cost": 70,
+      "requires": [],
+      "effects": {
+        "food": 1,
+        "coin": 0,
+        "manpower": 0,
+        "influence": 0
+      },
+      "unlocksBuildings": [],
+      "unlocksUnits": [],
+      "warBonus": 0.0,
+      "moraleBonus": 0
+    },
+    {
+      "id": "wheel",
+      "name": "The Wheel",
+      "eraId": "bronze",
+      "cost": 95,
+      "requires": [
+        "irrigation"
+      ],
+      "effects": {
+        "food": 0,
+        "coin": 1,
+        "manpower": 0,
+        "influence": 0
+      },
+      "unlocksBuildings": [],
+      "unlocksUnits": [
+        "chariots"
+      ],
+      "warBonus": 0.02,
+      "moraleBonus": 0
+    },
+    {
+      "id": "masonry",
+      "name": "Masonry",
+      "eraId": "bronze",
+      "cost": 110,
+      "requires": [
+        "irrigation"
+      ],
+      "effects": {
+        "food": 0,
+        "coin": 1,
+        "manpower": 0,
+        "influence": 1
+      },
+      "unlocksBuildings": [
+        "wall"
+      ],
+      "unlocksUnits": [],
+      "warBonus": 0.0,
+      "moraleBonus": 0
+    },
+    {
+      "id": "ironworking",
+      "name": "Ironworking",
+      "eraId": "iron",
+      "cost": 150,
+      "requires": [
+        "masonry"
+      ],
+      "effects": {
+        "food": 0,
+        "coin": 0,
+        "manpower": 2,
+        "influence": 0
+      },
+      "unlocksBuildings": [],
+      "unlocksUnits": [
+        "hoplites"
+      ],
+      "warBonus": 0.03,
+      "moraleBonus": 0
+    },
+    {
+      "id": "riding",
+      "name": "Riding",
+      "eraId": "iron",
+      "cost": 170,
+      "requires": [
+        "wheel"
+      ],
+      "effects": {
+        "food": 0,
+        "coin": 1,
+        "manpower": 1,
+        "influence": 0
+      },
+      "unlocksBuildings": [],
+      "unlocksUnits": [
+        "cavalry"
+      ],
+      "warBonus": 0.02,
+      "moraleBonus": 0
+    },
+    {
+      "id": "code_of_laws",
+      "name": "Code of Laws",
+      "eraId": "iron",
+      "cost": 160,
+      "requires": [
+        "masonry"
+      ],
+      "effects": {
+        "food": 0,
+        "coin": 0,
+        "manpower": 0,
+        "influence": 2
+      },
+      "unlocksBuildings": [],
+      "unlocksUnits": [],
+      "warBonus": 0.0,
+      "moraleBonus": 3
+    },
+    {
+      "id": "phalanx",
+      "name": "Phalanx Drill",
+      "eraId": "classical",
+      "cost": 240,
+      "requires": [
+        "ironworking"
+      ],
+      "effects": {
+        "food": 0,
+        "coin": 0,
+        "manpower": 1,
+        "influence": 1
+      },
+      "unlocksBuildings": [],
+      "unlocksUnits": [
+        "phalanx",
+        "companions"
+      ],
+      "warBonus": 0.04,
+      "moraleBonus": 0
+    },
+    {
+      "id": "siegecraft",
+      "name": "Siegecraft",
+      "eraId": "classical",
+      "cost": 260,
+      "requires": [
+        "phalanx"
+      ],
+      "effects": {
+        "food": 0,
+        "coin": 1,
+        "manpower": 1,
+        "influence": 0
+      },
+      "unlocksBuildings": [],
+      "unlocksUnits": [
+        "legionaries"
+      ],
+      "warBonus": 0.05,
+      "moraleBonus": 0
+    },
+    {
+      "id": "philosophy",
+      "name": "Philosophy",
+      "eraId": "classical",
+      "cost": 230,
+      "requires": [
+        "code_of_laws"
+      ],
+      "effects": {
+        "food": 0,
+        "coin": 0,
+        "manpower": 0,
+        "influence": 2
+      },
+      "unlocksBuildings": [
+        "academy"
+      ],
+      "unlocksUnits": [],
+      "warBonus": 0.0,
+      "moraleBonus": 2
+    },
+    {
+      "id": "stirrup",
+      "name": "Stirrup",
+      "eraId": "medieval",
+      "cost": 330,
+      "requires": [
+        "phalanx"
+      ],
+      "effects": {
+        "food": 0,
+        "coin": 0,
+        "manpower": 2,
+        "influence": 0
+      },
+      "unlocksBuildings": [],
+      "unlocksUnits": [
+        "cataphracts"
+      ],
+      "warBonus": 0.03,
+      "moraleBonus": 0
+    },
+    {
+      "id": "castles",
+      "name": "Castles",
+      "eraId": "medieval",
+      "cost": 350,
+      "requires": [
+        "siegecraft"
+      ],
+      "effects": {
+        "food": 0,
+        "coin": 0,
+        "manpower": 1,
+        "influence": 1
+      },
+      "unlocksBuildings": [],
+      "unlocksUnits": [],
+      "warBonus": 0.0,
+      "moraleBonus": 4
+    },
+    {
+      "id": "banking",
+      "name": "Banking",
+      "eraId": "medieval",
+      "cost": 340,
+      "requires": [
+        "philosophy"
+      ],
+      "effects": {
+        "food": 0,
+        "coin": 3,
+        "manpower": 0,
+        "influence": 0
+      },
+      "unlocksBuildings": [],
+      "unlocksUnits": [],
+      "warBonus": 0.0,
+      "moraleBonus": 0
+    },
+    {
+      "id": "ballistics",
+      "name": "Ballistics",
+      "eraId": "gunpowder",
+      "cost": 450,
+      "requires": [
+        "stirrup"
+      ],
+      "effects": {
+        "food": 0,
+        "coin": 1,
+        "manpower": 1,
+        "influence": 0
+      },
+      "unlocksBuildings": [],
+      "unlocksUnits": [
+        "musketeers"
+      ],
+      "warBonus": 0.06,
+      "moraleBonus": 0
+    },
+    {
+      "id": "logistics",
+      "name": "Logistics",
+      "eraId": "gunpowder",
+      "cost": 470,
+      "requires": [
+        "castles"
+      ],
+      "effects": {
+        "food": 1,
+        "coin": 1,
+        "manpower": 1,
+        "influence": 0
+      },
+      "unlocksBuildings": [],
+      "unlocksUnits": [],
+      "warBonus": 0.02,
+      "moraleBonus": 0
+    },
+    {
+      "id": "cartography",
+      "name": "Cartography",
+      "eraId": "gunpowder",
+      "cost": 430,
+      "requires": [
+        "banking"
+      ],
+      "effects": {
+        "food": 0,
+        "coin": 2,
+        "manpower": 0,
+        "influence": 1
+      },
+      "unlocksBuildings": [],
+      "unlocksUnits": [],
+      "warBonus": 0.0,
+      "moraleBonus": 0
+    }
+  ]
+}

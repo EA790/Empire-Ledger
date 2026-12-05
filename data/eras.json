@@ -1,0 +1,166 @@
+{
+  "version": 2,
+  "eras": [
+    {
+      "id": "bronze",
+      "name": "Bronze Age",
+      "startYear": -3000,
+      "endYear": -1200,
+      "buildings": [
+        "house",
+        "farm",
+        "temple",
+        "monument",
+        "wall",
+        "road"
+      ],
+      "research": [
+        "irrigation",
+        "wheel",
+        "masonry"
+      ],
+      "units": [
+        "spearmen",
+        "warriors",
+        "chariots"
+      ]
+    },
+    {
+      "id": "iron",
+      "name": "Iron Age",
+      "startYear": -1200,
+      "endYear": -550,
+      "buildings": [
+        "house",
+        "farm",
+        "market",
+        "temple",
+        "monument",
+        "wall",
+        "road",
+        "barracks"
+      ],
+      "research": [
+        "irrigation",
+        "wheel",
+        "masonry",
+        "ironworking",
+        "riding",
+        "code_of_laws"
+      ],
+      "units": [
+        "spearmen",
+        "warriors",
+        "hoplites",
+        "cavalry"
+      ]
+    },
+    {
+      "id": "classical",
+      "name": "Classical Antiquity",
+      "startYear": -550,
+      "endYear": 476,
+      "buildings": [
+        "house",
+        "farm",
+        "market",
+        "barracks",
+        "academy",
+        "temple",
+        "monument",
+        "wall",
+        "road"
+      ],
+      "research": [
+        "irrigation",
+        "wheel",
+        "masonry",
+        "ironworking",
+        "riding",
+        "code_of_laws",
+        "phalanx",
+        "siegecraft",
+        "philosophy"
+      ],
+      "units": [
+        "spearmen",
+        "warriors",
+        "hoplites",
+        "cavalry",
+        "phalanx",
+        "companions",
+        "legionaries"
+      ]
+    },
+    {
+      "id": "medieval",
+      "name": "Medieval",
+      "startYear": 476,
+      "endYear": 1450,
+      "buildings": [
+        "house",
+        "farm",
+        "market",
+        "barracks",
+        "academy",
+        "temple",
+        "monument",
+        "wall",
+        "road"
+      ],
+      "research": [
+        "ironworking",
+        "riding",
+        "code_of_laws",
+        "phalanx",
+        "siegecraft",
+        "philosophy",
+        "stirrup",
+        "castles",
+        "banking"
+      ],
+      "units": [
+        "hoplites",
+        "cavalry",
+        "phalanx",
+        "companions",
+        "legionaries",
+        "cataphracts"
+      ]
+    },
+    {
+      "id": "gunpowder",
+      "name": "Gunpowder Age",
+      "startYear": 1450,
+      "endYear": 1900,
+      "buildings": [
+        "house",
+        "farm",
+        "market",
+        "barracks",
+        "academy",
+        "temple",
+        "monument",
+        "wall",
+        "road"
+      ],
+      "research": [
+        "phalanx",
+        "siegecraft",
+        "philosophy",
+        "stirrup",
+        "castles",
+        "banking",
+        "ballistics",
+        "logistics",
+        "cartography"
+      ],
+      "units": [
+        "phalanx",
+        "legionaries",
+        "cataphracts",
+        "musketeers"
+      ]
+    }
+  ]
+}

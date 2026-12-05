@@ -1,0 +1,213 @@
+/**
+ * Isometric city renderer. Painter's algorithm: tiles sorted by (x + y), ties
+ * broken by x. Sprite pass runs after terrain so tall sprites overlap
+ * correctly, with a second pass for the row in front.
+ *
+ * Only visible tiles are touched (camera.visibleRange), which is what keeps
+ * 200+ built tiles smooth on a phone.
+ */
+
+import { CITY_SIZE, type CityMap, type Tile } from '../game/cityMap';
+import type { CityCamera } from './camera';
+import { TILE_H, TILE_W, getSprite, getTexture } from './textures';
+
+export interface CityViewOptions {
+  hoverTile?: { x: number; y: number } | null;
+  ghostBuildingId?: string | null;
+  ghostValid?: boolean;
+  selectedTile?: { x: number; y: number } | null;
+  roadDragPreview?: number[] | null;
+  showGrid?: boolean;
+}
+
+export interface TileRect {
+  sx: number;
+  sy: number;
+  w: number;
+  h: number;
+}
+
+export function drawCity(
+  ctx: CanvasRenderingContext2D,
+  map: CityMap,
+  camera: CityCamera,
+  opts: CityViewOptions = {},
+): number {
+  const range = camera.visibleRange();
+  const grass = getTexture('grass');
+  const sand = getTexture('sand');
+  const stone = getTexture('stone');
+  const water = getTexture('water');
+  const roadTex = getTexture('road');
+
+  // Ground backdrop
+  const sky = ctx.createLinearGradient(0, 0, 0, camera.viewHeight);
+  sky.addColorStop(0, '#131a16');
+  sky.addColorStop(1, '#0c1210');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, camera.viewWidth, camera.viewHeight);
+
+  const tw = TILE_W * camera.zoom;
+  const th = TILE_H * camera.zoom;
+
+  let drawn = 0;
+  const maxDiag = range.y1 + range.x1;
+  const minDiag = range.y0 + range.x0;
+
+  // Terrain pass: strict painter order along the diagonal.
+  for (let diag = minDiag; diag <= maxDiag; diag++) {
+    for (let x = range.x0; x <= range.x1; x++) {
+      const y = diag - x;
+      if (y < range.y0 || y > range.y1) continue;
+      const tile = map.tiles[y * CITY_SIZE + x];
+      if (!tile) continue;
+      const p = camera.toScreen(x, y);
+      const drawX = p.x - tw / 2;
+      const drawY = p.y;
+      const tex = tile.terrain === 'water' ? water : tile.terrain === 'sand' ? sand : tile.terrain === 'stone' ? stone : grass;
+
+      if (tile.road) {
+        ctx.drawImage(roadTex, drawX, drawY, tw, th);
+        // Road needs the underlying terrain at the edges for a natural blend.
+        drawn++;
+      } else {
+        ctx.drawImage(tex, drawX, drawY, tw, th);
+      }
+      drawn++;
+
+      // Selection and hover halos go under sprites.
+      if (opts.selectedTile && opts.selectedTile.x === x && opts.selectedTile.y === y) {
+        fillDiamond(ctx, p.x, p.y, tw, th, 'rgba(243,199,102,0.42)');
+      }
+      if (opts.hoverTile && opts.hoverTile.x === x && opts.hoverTile.y === y && !opts.ghostBuildingId) {
+        fillDiamond(ctx, p.x, p.y, tw, th, 'rgba(255,255,255,0.12)');
+      }
+    }
+  }
+
+  // Sprite pass: iterate tiles that have buildings, sorted by depth.
+  const built: Tile[] = [];
+  for (let y = range.y0; y <= range.y1; y++) {
+    for (let x = range.x0; x <= range.x1; x++) {
+      const t = map.tiles[y * CITY_SIZE + x];
+      if (t?.buildingId) built.push(t);
+    }
+  }
+  built.sort((a, b) => {
+    const ax = a.i % CITY_SIZE;
+    const ay = Math.floor(a.i / CITY_SIZE);
+    const bx = b.i % CITY_SIZE;
+    const by = Math.floor(b.i / CITY_SIZE);
+    return ax + ay - (bx + by) || ax - bx;
+  });
+
+  for (const t of built) {
+    const x = t.i % CITY_SIZE;
+    const y = Math.floor(t.i / CITY_SIZE);
+    const p = camera.toScreen(x, y);
+    const sprite = getSprite(t.buildingId!);
+    if (!sprite) continue;
+    const scale = camera.zoom;
+    const baseY = p.y + th * 0.5;
+    const w = sprite.canvas.width * scale * 0.55;
+    const h = sprite.canvas.height * scale * 0.55;
+    ctx.drawImage(sprite.canvas, p.x - w / 2, baseY - h, w, h);
+  }
+
+  // Ghost placement preview
+  if (opts.ghostBuildingId && opts.hoverTile) {
+    const { x, y } = opts.hoverTile;
+    const p = camera.toScreen(x, y);
+    fillDiamond(
+      ctx,
+      p.x,
+      p.y,
+      tw,
+      th,
+      opts.ghostValid ? 'rgba(110,200,130,0.42)' : 'rgba(210,80,70,0.42)',
+    );
+    const sprite = getSprite(opts.ghostBuildingId);
+    if (sprite) {
+      ctx.save();
+      ctx.globalAlpha = 0.65;
+      const w = sprite.canvas.width * camera.zoom * 0.55;
+      const h = sprite.canvas.height * camera.zoom * 0.55;
+      ctx.drawImage(sprite.canvas, p.x - w / 2, p.y + th * 0.5 - h, w, h);
+      ctx.restore();
+    }
+  }
+
+  // Road drag preview
+  if (opts.roadDragPreview?.length) {
+    for (const i of opts.roadDragPreview) {
+      const x = i % CITY_SIZE;
+      const y = Math.floor(i / CITY_SIZE);
+      const p = camera.toScreen(x, y);
+      fillDiamond(ctx, p.x, p.y, tw, th, 'rgba(230,200,140,0.4)');
+    }
+  }
+
+  // Optional grid lines when zoomed in.
+  if (opts.showGrid && camera.zoom > 0.9) drawGrid(ctx, camera, range);
+
+  return drawn;
+}
+
+function fillDiamond(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  w: number,
+  h: number,
+  fill: string,
+): void {
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + w / 2, cy + h / 2);
+  ctx.lineTo(cx, cy + h);
+  ctx.lineTo(cx - w / 2, cy + h / 2);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+function drawGrid(
+  ctx: CanvasRenderingContext2D,
+  camera: CityCamera,
+  range: { x0: number; y0: number; x1: number; y1: number },
+): void {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0,0,0,0.13)';
+  ctx.lineWidth = 1;
+  for (let x = range.x0; x <= range.x1 + 1; x++) {
+    const a = camera.toScreen(x, range.y0);
+    const b = camera.toScreen(x, range.y1 + 1);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+  for (let y = range.y0; y <= range.y1 + 1; y++) {
+    const a = camera.toScreen(range.x0, y);
+    const b = camera.toScreen(range.x1 + 1, y);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Which grid tile is under a screen point (diamond-accurate). */
+export function pickTile(camera: CityCamera, sx: number, sy: number): { x: number; y: number } | null {
+  const g = camera.toGrid(sx, sy);
+  const x = Math.floor(g.x + 0.5);
+  const y = Math.floor(g.y + 0.5);
+  if (x < 0 || y < 0 || x >= CITY_SIZE || y >= CITY_SIZE) return null;
+  // Confirm the point is actually inside the diamond, not just its bounding box.
+  const p = camera.toScreen(x, y);
+  const dx = Math.abs(sx - p.x) / (TILE_W * camera.zoom * 0.5);
+  const dy = Math.abs(sy - (p.y + (TILE_H * camera.zoom) / 2)) / (TILE_H * camera.zoom * 0.5);
+  if (dx + dy > 1) return null;
+  return { x, y };
+}

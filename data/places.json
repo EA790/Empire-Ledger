@@ -1,0 +1,411 @@
+{
+  "version": 1,
+  "places": [
+    {
+      "id": "pella",
+      "name": "Pella",
+      "lat": 40.76,
+      "lng": 22.52,
+      "regionId": "macedonia",
+      "kind": "capital",
+      "note": "Birthplace of Alexander III"
+    },
+    {
+      "id": "athens",
+      "name": "Athens",
+      "lat": 37.98,
+      "lng": 23.72,
+      "regionId": "graecia",
+      "kind": "city",
+      "note": "Hellenic intellectual centre"
+    },
+    {
+      "id": "sparta",
+      "name": "Sparta",
+      "lat": 37.07,
+      "lng": 22.43,
+      "regionId": "graecia",
+      "kind": "city"
+    },
+    {
+      "id": "thebes",
+      "name": "Thebes",
+      "lat": 38.32,
+      "lng": 23.32,
+      "regionId": "graecia",
+      "kind": "city"
+    },
+    {
+      "id": "phthia",
+      "name": "Phthia",
+      "lat": 39.1,
+      "lng": 22.4,
+      "regionId": "graecia",
+      "kind": "ruin",
+      "note": "Seat of the Myrmidons in epic tradition"
+    },
+    {
+      "id": "troy",
+      "name": "Troy",
+      "lat": 39.96,
+      "lng": 26.24,
+      "regionId": "anatolia",
+      "kind": "ruin",
+      "note": "Site of the Trojan War"
+    },
+    {
+      "id": "babylon",
+      "name": "Babylon",
+      "lat": 32.54,
+      "lng": 44.42,
+      "regionId": "mesopotamia",
+      "kind": "capital",
+      "note": "Alexander died here in 323 BCE"
+    },
+    {
+      "id": "uruk",
+      "name": "Uruk",
+      "lat": 31.32,
+      "lng": 45.64,
+      "regionId": "mesopotamia",
+      "kind": "ruin"
+    },
+    {
+      "id": "nineveh",
+      "name": "Nineveh",
+      "lat": 35.6,
+      "lng": 43.1,
+      "regionId": "mesopotamia",
+      "kind": "ruin"
+    },
+    {
+      "id": "persepolis",
+      "name": "Persepolis",
+      "lat": 29.94,
+      "lng": 52.89,
+      "regionId": "persia",
+      "kind": "capital",
+      "note": "Achaemenid ceremonial capital"
+    },
+    {
+      "id": "susa",
+      "name": "Susa",
+      "lat": 32.19,
+      "lng": 48.26,
+      "regionId": "persia",
+      "kind": "city"
+    },
+    {
+      "id": "ecbatana",
+      "name": "Ecbatana",
+      "lat": 34.8,
+      "lng": 48.51,
+      "regionId": "media",
+      "kind": "city"
+    },
+    {
+      "id": "multan",
+      "name": "Multan",
+      "lat": 30.2,
+      "lng": 71.47,
+      "regionId": "indus",
+      "kind": "battle",
+      "note": "Alexander was wounded storming the citadel"
+    },
+    {
+      "id": "taxila",
+      "name": "Taxila",
+      "lat": 33.74,
+      "lng": 72.79,
+      "regionId": "indus",
+      "kind": "city"
+    },
+    {
+      "id": "pataliputra",
+      "name": "Pataliputra",
+      "lat": 25.61,
+      "lng": 85.14,
+      "regionId": "ganges",
+      "kind": "capital",
+      "note": "Mauryan capital"
+    },
+    {
+      "id": "memphis",
+      "name": "Memphis",
+      "lat": 29.85,
+      "lng": 31.25,
+      "regionId": "aegyptus",
+      "kind": "capital"
+    },
+    {
+      "id": "thebes_eg",
+      "name": "Thebes (Egypt)",
+      "lat": 25.7,
+      "lng": 32.64,
+      "regionId": "aegyptus",
+      "kind": "ruin"
+    },
+    {
+      "id": "alexandria",
+      "name": "Alexandria",
+      "lat": 30.8,
+      "lng": 30.0,
+      "regionId": "aegyptus",
+      "kind": "port",
+      "note": "Founded 331 BCE"
+    },
+    {
+      "id": "mit_abu_el_kom",
+      "name": "Mit Abu El Kom",
+      "lat": 30.55,
+      "lng": 30.9,
+      "regionId": "aegyptus",
+      "kind": "city",
+      "note": "Birthplace of Anwar Sadat"
+    },
+    {
+      "id": "rome",
+      "name": "Rome",
+      "lat": 41.9,
+      "lng": 12.5,
+      "regionId": "italia",
+      "kind": "capital"
+    },
+    {
+      "id": "carthage",
+      "name": "Carthage",
+      "lat": 36.85,
+      "lng": 10.32,
+      "regionId": "numidia",
+      "kind": "port",
+      "note": "Punic rival of Rome"
+    },
+    {
+      "id": "alesia",
+      "name": "Alesia",
+      "lat": 47.53,
+      "lng": 4.5,
+      "regionId": "gaul",
+      "kind": "battle",
+      "note": "Vercingetorix surrendered here in 52 BCE"
+    },
+    {
+      "id": "lutetia",
+      "name": "Lutetia",
+      "lat": 48.86,
+      "lng": 2.35,
+      "regionId": "gaul",
+      "kind": "city"
+    },
+    {
+      "id": "waterloo",
+      "name": "Waterloo",
+      "lat": 50.68,
+      "lng": 4.41,
+      "regionId": "gaul",
+      "kind": "battle",
+      "note": "Napoleon's final defeat, 1815"
+    },
+    {
+      "id": "ajaccio",
+      "name": "Ajaccio",
+      "lat": 41.7,
+      "lng": 9.05,
+      "regionId": "italia",
+      "kind": "city",
+      "note": "Birthplace of Napoleon"
+    },
+    {
+      "id": "londinium",
+      "name": "Londinium",
+      "lat": 51.51,
+      "lng": -0.13,
+      "regionId": "britannia",
+      "kind": "city"
+    },
+    {
+      "id": "eburacum",
+      "name": "Eburacum",
+      "lat": 53.96,
+      "lng": -1.08,
+      "regionId": "britannia",
+      "kind": "city"
+    },
+    {
+      "id": "massilia",
+      "name": "Massilia",
+      "lat": 43.55,
+      "lng": 5.6,
+      "regionId": "gaul",
+      "kind": "port"
+    },
+    {
+      "id": "saguntum",
+      "name": "Saguntum",
+      "lat": 39.68,
+      "lng": -0.27,
+      "regionId": "iberia",
+      "kind": "battle"
+    },
+    {
+      "id": "gades",
+      "name": "Gades",
+      "lat": 36.53,
+      "lng": -6.29,
+      "regionId": "iberia",
+      "kind": "port"
+    },
+    {
+      "id": "karakorum",
+      "name": "Karakorum",
+      "lat": 47.2,
+      "lng": 102.83,
+      "regionId": "mongolia",
+      "kind": "capital"
+    },
+    {
+      "id": "onon",
+      "name": "Upper Onon",
+      "lat": 48.9,
+      "lng": 108.9,
+      "regionId": "mongolia",
+      "kind": "ruin",
+      "note": "Birthplace of Temujin"
+    },
+    {
+      "id": "avarga",
+      "name": "Avarga",
+      "lat": 47.1,
+      "lng": 109.2,
+      "regionId": "mongolia",
+      "kind": "ruin"
+    },
+    {
+      "id": "chang_an",
+      "name": "Chang'an",
+      "lat": 34.34,
+      "lng": 108.94,
+      "regionId": "han_china",
+      "kind": "capital"
+    },
+    {
+      "id": "luoyang",
+      "name": "Luoyang",
+      "lat": 34.62,
+      "lng": 112.45,
+      "regionId": "han_china",
+      "kind": "city"
+    },
+    {
+      "id": "gaugamela",
+      "name": "Gaugamela",
+      "lat": 35.4,
+      "lng": 43.6,
+      "regionId": "mesopotamia",
+      "kind": "battle",
+      "note": "331 BCE decisive battle"
+    },
+    {
+      "id": "issus",
+      "name": "Issus",
+      "lat": 36.95,
+      "lng": 35.9,
+      "regionId": "levant",
+      "kind": "battle",
+      "note": "333 BCE"
+    },
+    {
+      "id": "granicus",
+      "name": "Granicus",
+      "lat": 40.23,
+      "lng": 27.24,
+      "regionId": "anatolia",
+      "kind": "battle",
+      "note": "334 BCE first Asian victory"
+    },
+    {
+      "id": "tyre",
+      "name": "Tyre",
+      "lat": 33.27,
+      "lng": 35.2,
+      "regionId": "levant",
+      "kind": "battle",
+      "note": "Siege of 332 BCE"
+    },
+    {
+      "id": "jerusalem",
+      "name": "Jerusalem",
+      "lat": 31.9,
+      "lng": 34.85,
+      "regionId": "levant",
+      "kind": "city"
+    },
+    {
+      "id": "tarsus",
+      "name": "Tarsus",
+      "lat": 36.92,
+      "lng": 34.9,
+      "regionId": "anatolia",
+      "kind": "city"
+    },
+    {
+      "id": "dvin",
+      "name": "Dvin",
+      "lat": 40.03,
+      "lng": 44.58,
+      "regionId": "caucasia",
+      "kind": "city"
+    },
+    {
+      "id": "samarkand",
+      "name": "Samarkand",
+      "lat": 39.65,
+      "lng": 66.96,
+      "regionId": "sogdiana",
+      "kind": "city",
+      "note": "Marakanda in antiquity"
+    },
+    {
+      "id": "bactra",
+      "name": "Bactra",
+      "lat": 36.75,
+      "lng": 66.9,
+      "regionId": "bactria",
+      "kind": "capital"
+    },
+    {
+      "id": "nysa",
+      "name": "Nysa",
+      "lat": 34.75,
+      "lng": 70.3,
+      "regionId": "bactria",
+      "kind": "ruin",
+      "note": "Alexandria of the Caucasus"
+    },
+    {
+      "id": "bucephala",
+      "name": "Bucephala",
+      "lat": 32.95,
+      "lng": 73.72,
+      "regionId": "indus",
+      "kind": "city",
+      "note": "Founded on the Hydaspes"
+    },
+    {
+      "id": "merv",
+      "name": "Merv",
+      "lat": 37.95,
+      "lng": 61.6,
+      "regionId": "steppe",
+      "kind": "city"
+    },
+    {
+      "id": "kashgar",
+      "name": "Kashgar",
+      "lat": 39.2,
+      "lng": 75.4,
+      "regionId": "tarim",
+      "kind": "city"
+    }
+  ]
+}

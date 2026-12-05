@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "figures": [
+    {
+      "id": "alexander",
+      "name": "Alexander III",
+      "title": "Basileus of Macedon",
+      "birthDate": "356BCE-S2",
+      "birthPlaceId": "pella",
+      "regionId": "macedonia",
+      "playable": true,
+      "palette": [
+        "#c9a227",
+        "#3f2a1d"
+      ]
+    },
+    {
+      "id": "caesar",
+      "name": "Gaius Julius Caesar",
+      "title": "Dictator of Rome",
+      "birthDate": "100BCE-S2",
+      "birthPlaceId": "rome",
+      "regionId": "italia",
+      "playable": true,
+      "unlocksAfter": "alexander",
+      "palette": [
+        "#9c2b23",
+        "#e0c88a"
+      ]
+    },
+    {
+      "id": "genghis",
+      "name": "Temujin",
+      "title": "Genghis Khan",
+      "birthDate": "1162CE-S1",
+      "birthPlaceId": "onon",
+      "regionId": "mongolia",
+      "playable": true,
+      "unlocksAfter": "caesar",
+      "palette": [
+        "#3a5a7a",
+        "#c8b48a"
+      ]
+    },
+    {
+      "id": "napoleon",
+      "name": "Napoleon Bonaparte",
+      "title": "Emperor of the French",
+      "birthDate": "1769CE-S2",
+      "birthPlaceId": "ajaccio",
+      "regionId": "italia",
+      "playable": true,
+      "unlocksAfter": "genghis",
+      "palette": [
+        "#1f3a6e",
+        "#d4b25a"
+      ]
+    },
+    {
+      "id": "sadat",
+      "name": "Anwar Sadat",
+      "title": "President of Egypt",
+      "birthDate": "1918CE-S3",
+      "birthPlaceId": "mit_abu_el_kom",
+      "regionId": "aegyptus",
+      "playable": true,
+      "unlocksAfter": "napoleon",
+      "palette": [
+        "#1e6f5c",
+        "#e4d6b0"
+      ]
+    },
+    {
+      "id": "achilles",
+      "name": "Achilles",
+      "title": "Achaean Champion",
+      "birthDate": "1250BCE-S1",
+      "birthPlaceId": "phthia",
+      "regionId": "graecia",
+      "playable": true,
+      "unlocksAfter": "sadat",
+      "palette": [
+        "#7a4b8a",
+        "#d9c28a"
+      ]
+    }
+  ]
+}

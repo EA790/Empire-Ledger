@@ -1,0 +1,265 @@
+{
+  "version": 1,
+  "adjacency": {
+    "iberia": [
+      "gaul",
+      "mauretania",
+      "numidia"
+    ],
+    "gaul": [
+      "iberia",
+      "germania",
+      "italia",
+      "britannia"
+    ],
+    "britannia": [
+      "gaul",
+      "hibernia",
+      "germania"
+    ],
+    "hibernia": [
+      "britannia"
+    ],
+    "germania": [
+      "scandinavia",
+      "gaul",
+      "britannia"
+    ],
+    "italia": [
+      "sicilia",
+      "illyria",
+      "gaul",
+      "macedonia",
+      "graecia",
+      "dacia",
+      "numidia"
+    ],
+    "sicilia": [
+      "italia",
+      "numidia",
+      "macedonia"
+    ],
+    "illyria": [
+      "dacia",
+      "italia",
+      "macedonia",
+      "thracia"
+    ],
+    "macedonia": [
+      "thracia",
+      "graecia",
+      "italia",
+      "dacia",
+      "illyria",
+      "sicilia"
+    ],
+    "graecia": [
+      "macedonia",
+      "thracia",
+      "italia",
+      "anatolia"
+    ],
+    "thracia": [
+      "macedonia",
+      "dacia",
+      "anatolia",
+      "graecia",
+      "scythia",
+      "illyria"
+    ],
+    "dacia": [
+      "illyria",
+      "scythia",
+      "thracia",
+      "macedonia",
+      "italia"
+    ],
+    "scythia": [
+      "dacia",
+      "thracia",
+      "caucasia"
+    ],
+    "scandinavia": [
+      "germania"
+    ],
+    "anatolia": [
+      "caucasia",
+      "mesopotamia",
+      "levant",
+      "arabia",
+      "thracia",
+      "graecia",
+      "media"
+    ],
+    "levant": [
+      "aegyptus",
+      "anatolia",
+      "arabia",
+      "mesopotamia",
+      "cyrenaica"
+    ],
+    "mesopotamia": [
+      "media",
+      "arabia",
+      "anatolia",
+      "caucasia",
+      "persia",
+      "levant"
+    ],
+    "arabia": [
+      "aethiopia",
+      "mesopotamia",
+      "nubia",
+      "media",
+      "persia",
+      "anatolia",
+      "levant",
+      "caucasia",
+      "aegyptus"
+    ],
+    "caucasia": [
+      "anatolia",
+      "media",
+      "mesopotamia",
+      "arabia",
+      "scythia"
+    ],
+    "persia": [
+      "media",
+      "arabia",
+      "mesopotamia",
+      "bactria",
+      "steppe",
+      "sogdiana"
+    ],
+    "media": [
+      "persia",
+      "mesopotamia",
+      "arabia",
+      "caucasia",
+      "anatolia",
+      "sogdiana"
+    ],
+    "bactria": [
+      "steppe",
+      "tarim",
+      "sogdiana",
+      "persia"
+    ],
+    "sogdiana": [
+      "steppe",
+      "bactria",
+      "media",
+      "persia"
+    ],
+    "tarim": [
+      "mongolia",
+      "steppe",
+      "bactria",
+      "indus"
+    ],
+    "steppe": [
+      "mongolia",
+      "bactria",
+      "han_china",
+      "sogdiana",
+      "tarim",
+      "persia",
+      "indus",
+      "ganges"
+    ],
+    "indus": [
+      "steppe",
+      "tarim"
+    ],
+    "ganges": [
+      "deccan",
+      "steppe"
+    ],
+    "deccan": [
+      "ganges"
+    ],
+    "mongolia": [
+      "steppe",
+      "tarim"
+    ],
+    "han_china": [
+      "steppe",
+      "indochina"
+    ],
+    "indochina": [
+      "han_china"
+    ],
+    "mauretania": [
+      "numidia",
+      "sahara",
+      "iberia"
+    ],
+    "numidia": [
+      "mauretania",
+      "tripolitania",
+      "sicilia",
+      "italia",
+      "iberia"
+    ],
+    "tripolitania": [
+      "libya",
+      "cyrenaica",
+      "numidia"
+    ],
+    "cyrenaica": [
+      "tripolitania",
+      "libya",
+      "aegyptus",
+      "levant"
+    ],
+    "aegyptus": [
+      "nubia",
+      "levant",
+      "libya",
+      "cyrenaica",
+      "arabia",
+      "sahara"
+    ],
+    "nubia": [
+      "aegyptus",
+      "arabia",
+      "sahara",
+      "aethiopia",
+      "libya"
+    ],
+    "libya": [
+      "tripolitania",
+      "aegyptus",
+      "cyrenaica",
+      "sahara",
+      "nubia"
+    ],
+    "aethiopia": [
+      "arabia",
+      "azania",
+      "nubia"
+    ],
+    "azania": [
+      "aethiopia",
+      "zimbabwe_plateau"
+    ],
+    "zimbabwe_plateau": [
+      "caput",
+      "azania"
+    ],
+    "caput": [
+      "zimbabwe_plateau"
+    ],
+    "guinea": [
+      "sahara"
+    ],
+    "sahara": [
+      "mauretania",
+      "nubia",
+      "libya",
+      "aegyptus",
+      "guinea"
+    ]
+  }
+}

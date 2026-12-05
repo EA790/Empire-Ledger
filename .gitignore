@@ -1,0 +1,16 @@
+node_modules/
+dist/
+test-results/
+artifacts/
+*.log
+.DS_Store
+android/
+ios/
+
+# local git/deploy secrets
+.secrets/
+*.keystore
+
+# freecode workspace metadata
+.freecode/
+.freecode-source-ready

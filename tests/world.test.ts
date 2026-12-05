@@ -1,0 +1,218 @@
+import { describe, expect, it } from 'vitest';
+import { Projection, pointInPolygon, hitTestRegions, bboxIntersects } from '../src/world/projection';
+import { Camera, MAX_ZOOM, MIN_ZOOM } from '../src/world/camera';
+import { WorldModel } from '../src/world/worldModel';
+import { loadData } from '../src/data/loader';
+import worldJson from '../data/world.json';
+import placesJson from '../data/places.json';
+import figuresJson from '../data/figures.json';
+import eventsJson from '../data/events.json';
+import civsJson from '../data/civs.json';
+import buildingsJson from '../data/buildings.json';
+import erasJson from '../data/eras.json';
+import researchJson from '../data/research.json';
+import unitsJson from '../data/units.json';
+import adjacencyJson from '../data/adjacency.json';
+
+const loaded = loadData({
+  world: worldJson,
+  places: placesJson,
+  figures: figuresJson,
+  events: eventsJson,
+  civs: civsJson,
+  buildings: buildingsJson,
+  eras: erasJson,
+  research: researchJson,
+  units: unitsJson,
+  adjacency: adjacencyJson,
+});
+if (!loaded.ok) throw new Error('shipped data failed to load');
+const data = loaded.data;
+const model = new WorldModel(data.world, data.places);
+
+describe('Projection — Mercator', () => {
+  const proj = new Projection({ north: 63, south: -34, west: -17, east: 127 });
+
+  it('maps the west/north corner to the origin', () => {
+    const p = proj.project(-17, 63);
+    expect(p.x).toBeCloseTo(0, 6);
+    expect(p.y).toBeCloseTo(0, 6);
+  });
+
+  it('maps the east/south corner to width/height', () => {
+    const p = proj.project(127, -34);
+    expect(p.x).toBeCloseTo(proj.width, 5);
+    expect(p.y).toBeCloseTo(proj.height, 5);
+  });
+
+  it('compresses latitude away from the equator (Mercator stretch)', () => {
+    const equator = proj.project(0, 0);
+    const near = proj.project(0, 10);
+    const far = proj.project(0, 50);
+    // y grows southward; higher latitudes stretch so gaps grow away from 0.
+    expect(Math.abs(near.y - equator.y)).toBeGreaterThan(0);
+    expect(Math.abs(far.y - near.y)).toBeGreaterThan(Math.abs(near.y - equator.y) * 3);
+  });
+
+  it('round-trips project -> unproject', () => {
+    for (const [lng, lat] of [[-17, 63], [0, 0], [55, 30], [127, -34], [22.5, 40.7]] as const) {
+      const p = proj.project(lng, lat);
+      const back = proj.unproject(p.x, p.y);
+      expect(back.lng).toBeCloseTo(lng, 6);
+      expect(back.lat).toBeCloseTo(lat, 6);
+    }
+  });
+
+  it('precomputes polygon bboxes', () => {
+    const poly = proj.projectPolygon([[0, 0], [10, 0], [10, 10], [0, 10]]);
+    expect(poly.bbox.minX).toBeCloseTo(proj.project(0, 0).x, 6);
+    expect(poly.bbox.maxX).toBeCloseTo(proj.project(10, 10).x, 6);
+    expect(poly.path.startsWith('M')).toBe(true);
+    expect(poly.path.endsWith('Z')).toBe(true);
+  });
+});
+
+describe('Projection — hit testing', () => {
+  it('detects inside/outside of a square', () => {
+    const square = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 0, y: 10 },
+    ];
+    expect(pointInPolygon(square, 5, 5)).toBe(true);
+    expect(pointInPolygon(square, 15, 5)).toBe(false);
+    expect(pointInPolygon(square, 5, -1)).toBe(false);
+  });
+
+  it('handles concave polygons', () => {
+    const lShape = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 4 },
+      { x: 4, y: 4 },
+      { x: 4, y: 10 },
+      { x: 0, y: 10 },
+    ];
+    expect(pointInPolygon(lShape, 2, 2)).toBe(true);
+    expect(pointInPolygon(lShape, 8, 2)).toBe(true);
+    expect(pointInPolygon(lShape, 8, 8)).toBe(false);
+  });
+
+  it('bbox intersection is inclusive at edges', () => {
+    expect(bboxIntersects({ minX: 0, minY: 0, maxX: 5, maxY: 5 }, { minX: 5, minY: 5, maxX: 9, maxY: 9 })).toBe(true);
+    expect(bboxIntersects({ minX: 0, minY: 0, maxX: 4.9, maxY: 4.9 }, { minX: 5, minY: 5, maxX: 9, maxY: 9 })).toBe(false);
+  });
+
+  it('finds the region containing a real anchor', () => {
+    const rome = model.places.find((p) => p.id === 'rome');
+    expect(rome).toBeDefined();
+    const hit = hitTestRegions(model.regions, rome!.x, rome!.y);
+    expect(hit?.id).toBe('italia');
+  });
+
+  it('always resolves an anchor to a region (all 48 places)', () => {
+    for (const place of model.places) {
+      const hit = hitTestRegions(model.regions, place.x, place.y);
+      if (!hit) throw new Error(`${place.id} at ${place.x},${place.y} is not inside any region`);
+    }
+  });
+
+  it('returns null in open sea', () => {
+    const p = model.projection.project(-14, 30);
+    expect(hitTestRegions(model.regions, p.x, p.y)).toBeNull();
+  });
+});
+
+describe('Camera', () => {
+  const fresh = () => new Camera(1080, 1200, 2400, 2200);
+
+  it('zooms between 0.5x and 3x only', () => {
+    const c = fresh();
+    c.setZoom(10, 540, 600);
+    expect(c.zoom).toBe(MAX_ZOOM);
+    c.setZoom(0.01, 540, 600);
+    expect(c.zoom).toBe(MIN_ZOOM);
+  });
+
+  it('round-trips screen <-> world', () => {
+    const c = fresh();
+    c.setZoom(2, 540, 600);
+    c.panByScreen(-120, 40);
+    const w = c.screenToWorld(300, 400);
+    const s = c.worldToScreen(w.x, w.y);
+    expect(s.x).toBeCloseTo(300, 6);
+    expect(s.y).toBeCloseTo(400, 6);
+  });
+
+  it('keeps the zoom anchor pinned', () => {
+    const c = fresh();
+    const before = c.screenToWorld(200, 300);
+    c.setZoom(2.4, 200, 300);
+    const after = c.screenToWorld(200, 300);
+    expect(after.x).toBeCloseTo(before.x, 4);
+    expect(after.y).toBeCloseTo(before.y, 4);
+  });
+
+  it('clamps panning so the world never leaves the viewport', () => {
+    const c = fresh();
+    c.setZoom(2, 540, 600);
+    c.panByScreen(100000, 100000);
+    const v = c.visibleRect();
+    expect(v.minX).toBeGreaterThanOrEqual(-1e-6);
+    expect(v.minY).toBeGreaterThanOrEqual(-1e-6);
+    c.panByScreen(-200000, -200000);
+    const v2 = c.visibleRect();
+    expect(v2.maxX).toBeLessThanOrEqual(c.worldWidth + 1e-6);
+    expect(v2.maxY).toBeLessThanOrEqual(c.worldHeight + 1e-6);
+  });
+
+  it('centres when the world is smaller than the view', () => {
+    const c = new Camera(4000, 4000, 800, 600);
+    c.panByScreen(500, 500);
+    expect(c.centerX).toBe(400);
+    expect(c.centerY).toBe(300);
+  });
+
+  it('culls off-screen polygons', () => {
+    const c = fresh();
+    c.setZoom(3, 540, 600);
+    const far = { minX: -100000, minY: -100000, maxX: -99999, maxY: -99999 };
+    expect(c.isVisible(far)).toBe(false);
+    const visible = c.visibleRect();
+    expect(c.isVisible(visible)).toBe(true);
+  });
+});
+
+describe('WorldModel', () => {
+  it('projects all 44 regions and 48 places without NaN', () => {
+    expect(model.regions).toHaveLength(44);
+    expect(model.places).toHaveLength(48);
+    for (const r of model.regions) {
+      expect(Number.isFinite(r.label.x)).toBe(true);
+      expect(Number.isFinite(r.label.y)).toBe(true);
+    }
+    for (const p of model.places) {
+      expect(Number.isFinite(p.x)).toBe(true);
+      expect(Number.isFinite(p.y)).toBe(true);
+    }
+  });
+
+  it('covers all seven biomes', () => {
+    const biomes = new Set(model.regions.map((r) => r.biome));
+    expect([...biomes].sort()).toEqual(['coast', 'desert', 'fertile', 'forest', 'mountain', 'river', 'steppe']);
+  });
+
+  it('drops anchors inside their own region bbox', () => {
+    for (const place of model.places) {
+      const region = model.region(place.regionId);
+      expect(region).toBeDefined();
+      const bb = region!.polygon.bbox;
+      const pad = 1;
+      expect(place.x).toBeGreaterThanOrEqual(bb.minX - pad);
+      expect(place.x).toBeLessThanOrEqual(bb.maxX + pad);
+      expect(place.y).toBeGreaterThanOrEqual(bb.minY - pad);
+      expect(place.y).toBeLessThanOrEqual(bb.maxY + pad);
+    }
+  });
+});

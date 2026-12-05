@@ -1,0 +1,101 @@
+{
+  "version": 2,
+  "civs": [
+    {
+      "id": "macedon",
+      "name": "Kingdom of Macedon",
+      "color": "#c9a227",
+      "personality": "expansionist",
+      "aggression": 0.72,
+      "capital": "macedonia",
+      "priorities": [
+        "manpower",
+        "coin"
+      ]
+    },
+    {
+      "id": "persia",
+      "name": "Achaemenid Persia",
+      "color": "#7a4b8a",
+      "personality": "defensive",
+      "aggression": 0.38,
+      "capital": "persia",
+      "priorities": [
+        "coin",
+        "influence"
+      ]
+    },
+    {
+      "id": "rome",
+      "name": "Roman Republic",
+      "color": "#9c2b23",
+      "personality": "opportunist",
+      "aggression": 0.55,
+      "capital": "italia",
+      "priorities": [
+        "manpower",
+        "food"
+      ]
+    },
+    {
+      "id": "carthage",
+      "name": "Carthage",
+      "color": "#2f6f8f",
+      "personality": "merchant",
+      "aggression": 0.3,
+      "capital": "numidia",
+      "priorities": [
+        "coin",
+        "food"
+      ]
+    },
+    {
+      "id": "mongols",
+      "name": "Mongol Tribes",
+      "color": "#3a5a7a",
+      "personality": "expansionist",
+      "aggression": 0.8,
+      "capital": "mongolia",
+      "priorities": [
+        "manpower",
+        "food"
+      ]
+    },
+    {
+      "id": "sparta",
+      "name": "Sparta",
+      "color": "#8c5a2b",
+      "personality": "defensive",
+      "aggression": 0.45,
+      "capital": "graecia",
+      "priorities": [
+        "manpower",
+        "influence"
+      ]
+    },
+    {
+      "id": "egypt",
+      "name": "Ptolemaic Egypt",
+      "color": "#1e6f5c",
+      "personality": "merchant",
+      "aggression": 0.22,
+      "capital": "aegyptus",
+      "priorities": [
+        "food",
+        "coin"
+      ]
+    },
+    {
+      "id": "maurya",
+      "name": "Maurya Empire",
+      "color": "#b06a2c",
+      "personality": "zealot",
+      "aggression": 0.4,
+      "capital": "ganges",
+      "priorities": [
+        "food",
+        "influence"
+      ]
+    }
+  ]
+}

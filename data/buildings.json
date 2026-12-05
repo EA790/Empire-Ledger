@@ -1,0 +1,224 @@
+{
+  "version": 1,
+  "buildings": [
+    {
+      "id": "house",
+      "name": "House",
+      "category": "housing",
+      "footprint": [
+        1,
+        1
+      ],
+      "cost": {
+        "coin": 20,
+        "manpower": 0
+      },
+      "workers": 0,
+      "effects": {
+        "food": 0,
+        "coin": 1,
+        "manpower": 0,
+        "influence": 0
+      },
+      "adjacency": [
+        {
+          "near": "temple",
+          "yield": "influence",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "farm",
+      "name": "Farm",
+      "category": "food",
+      "footprint": [
+        1,
+        1
+      ],
+      "cost": {
+        "coin": 25,
+        "manpower": 1
+      },
+      "workers": 2,
+      "effects": {
+        "food": 3,
+        "coin": 0,
+        "manpower": 1,
+        "influence": 0
+      },
+      "adjacency": [
+        {
+          "near": "water",
+          "yield": "food",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "name": "Market",
+      "category": "trade",
+      "footprint": [
+        2,
+        1
+      ],
+      "cost": {
+        "coin": 60,
+        "manpower": 1
+      },
+      "workers": 3,
+      "effects": {
+        "food": 0,
+        "coin": 4,
+        "manpower": 0,
+        "influence": 1
+      },
+      "adjacency": [
+        {
+          "near": "road",
+          "yield": "coin",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "barracks",
+      "name": "Barracks",
+      "category": "military",
+      "footprint": [
+        2,
+        1
+      ],
+      "cost": {
+        "coin": 70,
+        "manpower": 2
+      },
+      "workers": 2,
+      "effects": {
+        "food": 0,
+        "coin": 0,
+        "manpower": 3,
+        "influence": 0
+      },
+      "adjacency": [
+        {
+          "near": "road",
+          "yield": "manpower",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "academy",
+      "name": "Academy",
+      "category": "culture",
+      "footprint": [
+        2,
+        1
+      ],
+      "cost": {
+        "coin": 90,
+        "manpower": 1
+      },
+      "workers": 3,
+      "effects": {
+        "food": 0,
+        "coin": 1,
+        "manpower": 0,
+        "influence": 3
+      },
+      "adjacency": [
+        {
+          "near": "temple",
+          "yield": "influence",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "temple",
+      "name": "Temple",
+      "category": "culture",
+      "footprint": [
+        1,
+        1
+      ],
+      "cost": {
+        "coin": 45,
+        "manpower": 1
+      },
+      "workers": 1,
+      "effects": {
+        "food": 0,
+        "coin": 0,
+        "manpower": 0,
+        "influence": 2
+      },
+      "adjacency": []
+    },
+    {
+      "id": "monument",
+      "name": "Monument",
+      "category": "culture",
+      "footprint": [
+        1,
+        1
+      ],
+      "cost": {
+        "coin": 120,
+        "manpower": 3
+      },
+      "workers": 0,
+      "effects": {
+        "food": 0,
+        "coin": 0,
+        "manpower": 0,
+        "influence": 5
+      },
+      "adjacency": []
+    },
+    {
+      "id": "wall",
+      "name": "Wall",
+      "category": "infra",
+      "footprint": [
+        1,
+        1
+      ],
+      "cost": {
+        "coin": 40,
+        "manpower": 2
+      },
+      "workers": 0,
+      "effects": {
+        "food": 0,
+        "coin": 0,
+        "manpower": 0,
+        "influence": 1
+      },
+      "adjacency": []
+    },
+    {
+      "id": "road",
+      "name": "Road",
+      "category": "infra",
+      "footprint": [
+        1,
+        1
+      ],
+      "cost": {
+        "coin": 5,
+        "manpower": 0
+      },
+      "workers": 0,
+      "effects": {
+        "food": 0,
+        "coin": 0,
+        "manpower": 0,
+        "influence": 0
+      },
+      "adjacency": []
+    }
+  ]
+}

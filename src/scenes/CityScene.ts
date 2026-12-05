@@ -1,0 +1,524 @@
+/**
+ * CityScene — the interactive isometric builder.
+ *
+ * Input model:
+ *  - one finger drag on the map pans (unless a build tool is armed, in which
+ *    case drag paints roads)
+ *  - two fingers pinch-zoom around the midpoint
+ *  - tap a placed building -> inspection sheet
+ *  - tap the palette -> arm a building, then tap a tile to place it
+ */
+
+import type { Scene, SceneHost } from '../core/router';
+import { COLORS, FONTS, LOGICAL_HEIGHT, LOGICAL_WIDTH, TOP_SAFE_PX } from '../core/theme';
+import { drawText, fillRoundRect } from '../ui/draw';
+import { DebugHud } from '../ui/hud';
+import { CityCamera } from '../city/camera';
+import { drawCity, pickTile } from '../city/renderer';
+import { warmSprites, warmTextures } from '../city/textures';
+import { CITY_SIZE, type CityMap } from '../game/cityMap';
+import {
+  canPlace,
+  canPlaceRoad,
+  computeEconomy,
+  type BuildingDef,
+  type CityEconomy,
+} from '../game/cityEconomy';
+import { drawTray, hitPaletteCard, hitTrayTab, TRAY_TOP, type CityTab, type TrayView } from '../ui/cityTray';
+import { BuildingSheet } from '../ui/buildingSheet';
+import { cityHudBackHit, drawCityHud } from '../ui/cityHud';
+import type { GameState, ResourcePool } from '../game/state';
+import type { BuildingsData, WorldData } from '../data/schemas';
+import { format } from '../core/histDate';
+
+const MAP_TOP = TOP_SAFE_PX + 92;
+
+export interface CitySceneParams {
+  cityId: string;
+  state: GameState;
+  onBack(state: GameState): void;
+  onStateChange(state: GameState): void;
+}
+
+interface PointerTrack {
+  startX: number;
+  startY: number;
+  lastX: number;
+  lastY: number;
+  moved: boolean;
+  startTime: number;
+}
+
+export class CityScene implements Scene {
+  readonly name = 'CityScene';
+  private data: { world: WorldData; buildings: BuildingsData };
+  private params: CitySceneParams | null = null;
+  private camera: CityCamera;
+  private tab: CityTab = 'build';
+  private selectedBuildingId: string | null = null;
+  private tiles: CityMap | null = null;
+  private sheet = new BuildingSheet();
+  private pointers = new Map<number, PointerTrack>();
+  private pinchDist = 0;
+  private pinchZoom = 1;
+  private pinchMid: { x: number; y: number } | null = null;
+  private hover: { x: number; y: number } | null = null;
+  private pressed: string | null = null;
+  private roadDragMode = false;
+  private economy: CityEconomy = {
+    production: { food: 0, coin: 0, manpower: 0, influence: 0 },
+    byBuilding: [],
+    employed: 0,
+    idle: 0,
+    workerSlots: 0,
+    happiness: 60,
+    foodSurplus: 0,
+    templeCoverage: 0,
+    unrest: 0,
+  };
+  private toast = '';
+  private toastTimer = 0;
+  private needsEconomy = true;
+  private hudBack = { x: 0, y: 0, w: 0, h: 0 };
+
+  constructor(_host: SceneHost, data: { world: WorldData; buildings: BuildingsData }) {
+    this.data = data;
+    this.camera = new CityCamera(LOGICAL_WIDTH, LOGICAL_HEIGHT - MAP_TOP - (LOGICAL_HEIGHT - TRAY_TOP));
+    warmTextures();
+    warmSprites();
+  }
+
+  enter(params?: unknown): void {
+    this.params = (params as CitySceneParams) ?? null;
+    this.tab = 'build';
+    this.selectedBuildingId = null;
+    this.sheet.hide();
+    this.sheet.onAssign = (i, d) => this.assignWorker(i, d);
+    this.sheet.onDemolish = (i) => this.demolish(i);
+    this.sheet.onUpgrade = () => this.showToast('Upgrades are not implemented yet');
+    this.sheet.onClose = () => this.sheet.hide();
+    this.pointers.clear();
+    const city = this.city();
+    this.tiles = city?.map ?? null;
+    const viewH = LOGICAL_HEIGHT - MAP_TOP - (LOGICAL_HEIGHT - TRAY_TOP);
+    this.camera = new CityCamera(LOGICAL_WIDTH, viewH);
+    this.camera.centerOnGrid();
+    this.needsEconomy = true;
+    this.toast = '';
+  }
+
+  exit(): void {
+    this.sheet.hide();
+  }
+
+  // ---- state helpers
+  private city() {
+    if (!this.params) return null;
+    return this.params.state.cities[this.params.cityId] ?? null;
+  }
+
+  private commit(): void {
+    if (!this.params) return;
+    this.params.onStateChange(this.params.state);
+  }
+
+  private refreshEconomy(): void {
+    if (!this.tiles) return;
+    this.economy = computeEconomy(this.tiles, this.data.buildings);
+    this.needsEconomy = false;
+  }
+
+  private population(): number {
+    const city = this.city();
+    if (!city) return 0;
+    return city.population + this.houseBonus();
+  }
+
+  private houseBonus(): number {
+    if (!this.tiles) return 0;
+    let houses = 0;
+    for (const t of this.tiles.tiles) if (t.buildingId === 'house') houses++;
+    return houses * 4;
+  }
+
+  private idle(): number {
+    return Math.max(0, this.population() - this.economy.employed);
+  }
+
+  private showToast(text: string): void {
+    this.toast = text;
+    this.toastTimer = 2400;
+  }
+
+  // ---- actions
+  private placeBuilding(x: number, y: number): void {
+    const city = this.city();
+    if (!city || !this.tiles || !this.selectedBuildingId) return;
+    const def = this.data.buildings.buildings.find((b) => b.id === this.selectedBuildingId);
+    if (!def) return;
+    const check = canPlace(this.tiles, this.data.buildings, def.id, x, y);
+    if (!check.ok) {
+      this.showToast(check.reason ?? 'Cannot build here');
+      return;
+    }
+    if (this.params!.state.resources.coin < def.cost.coin) {
+      this.showToast(`Need ${def.cost.coin} coin (you have ${Math.floor(this.params!.state.resources.coin)})`);
+      return;
+    }
+    for (const i of check.cells) {
+      const t = this.tiles.tiles[i];
+      if (!t) continue;
+      t.buildingId = def.id;
+      t.workerSlots = def.workers;
+      t.level = 1;
+    }
+    const state = this.params!.state;
+    state.resources = { ...state.resources, coin: state.resources.coin - def.cost.coin };
+    state.cities[city.id] = { ...city, map: this.tiles };
+    this.needsEconomy = true;
+    this.commit();
+  }
+
+  private paintRoad(x: number, y: number): boolean {
+    if (!this.tiles) return false;
+    const check = canPlaceRoad(this.tiles, x, y);
+    if (!check.ok) return false;
+    const t = this.tiles.tiles[check.cells[0]!];
+    if (!t) return false;
+    t.road = true;
+    if (this.params) {
+      const city = this.city();
+      if (city) this.params.state.cities[city.id] = { ...city, map: this.tiles };
+    }
+    this.needsEconomy = true;
+    return true;
+  }
+
+  private assignWorker(tileIndex: number, delta: number): void {
+    if (!this.tiles) return;
+    const t = this.tiles.tiles[tileIndex];
+    if (!t || !t.buildingId) return;
+    const def = this.data.buildings.buildings.find((b) => b.id === t.buildingId);
+    if (!def || def.workers === 0) return;
+    if (delta > 0) {
+      if (this.idle() <= 0) {
+        this.showToast('No idle workers — build houses or free up slots');
+        return;
+      }
+      if (t.workers >= def.workers) return;
+      t.workers += 1;
+    } else {
+      if (t.workers <= 0) return;
+      t.workers -= 1;
+    }
+    const city = this.city();
+    if (city) this.params!.state.cities[city.id] = { ...city, map: this.tiles };
+    this.needsEconomy = true;
+    this.refreshEconomy();
+    this.openSheetFor(tileIndex);
+    this.commit();
+  }
+
+  private demolish(tileIndex: number): void {
+    if (!this.tiles) return;
+    const t = this.tiles.tiles[tileIndex];
+    if (!t || !t.buildingId) return;
+    t.buildingId = null;
+    t.workers = 0;
+    t.workerSlots = 0;
+    this.sheet.hide();
+    const city = this.city();
+    if (city) this.params!.state.cities[city.id] = { ...city, map: this.tiles };
+    this.needsEconomy = true;
+    this.commit();
+    this.showToast('Demolished');
+  }
+
+  private openSheetFor(tileIndex: number): void {
+    if (!this.tiles) return;
+    const t = this.tiles.tiles[tileIndex];
+    if (!t?.buildingId) return;
+    const def = this.data.buildings.buildings.find((b) => b.id === t.buildingId);
+    if (!def) return;
+    const entry = this.economy.byBuilding.find((b) => b.tileIndex === tileIndex);
+    this.sheet.show({
+      tile: t,
+      def,
+      output: entry?.output ?? def.effects,
+      adjacency: entry?.adjacencyBonus ?? { food: 0, coin: 0, manpower: 0, influence: 0 },
+      employed: t.workers,
+      idle: this.idle(),
+    });
+  }
+
+  // ---- loop
+  update(dtMs: number): void {
+    this.sheet.update(dtMs);
+    if (this.needsEconomy) this.refreshEconomy();
+    if (this.toastTimer > 0) {
+      this.toastTimer -= dtMs;
+      if (this.toastTimer <= 0) this.toast = '';
+    }
+  }
+
+  private cityViewRect(): { top: number; bottom: number } {
+    return { top: MAP_TOP, bottom: LOGICAL_HEIGHT - (LOGICAL_HEIGHT - TRAY_TOP) };
+  }
+
+  onPointer(ev: { type: string; id: number; x: number; y: number }): void {
+    const view = this.cityViewRect();
+    if (this.sheet.open && (ev.type === 'down' || ev.type === 'up')) {
+      if (this.sheet.handlePointer(ev.type, ev.x, ev.y)) return;
+    }
+
+    if (ev.type === 'down') {
+      if (cityHudBackHit(this.hudBack, ev.x, ev.y)) {
+        this.pressed = 'back';
+        return;
+      }
+      if (ev.y >= LOGICAL_HEIGHT - 96) {
+        const tab = hitTrayTab(ev.x, ev.y);
+        if (tab) {
+          this.pressed = `tab:${tab}`;
+          return;
+        }
+      }
+      if (ev.y >= TRAY_TOP && ev.y < LOGICAL_HEIGHT - 96 && this.tab === 'build') {
+        const idx = hitPaletteCard(ev.x, ev.y, this.data.buildings.buildings.length);
+        if (idx !== null) {
+          const def = this.data.buildings.buildings[idx];
+          if (def) {
+            this.selectedBuildingId = this.selectedBuildingId === def.id ? null : def.id;
+            this.pressed = `card:${def.id}`;
+          }
+          return;
+        }
+      }
+      if (ev.y > view.top && ev.y < view.bottom) {
+        const track: PointerTrack = {
+          startX: ev.x,
+          startY: ev.y,
+          lastX: ev.x,
+          lastY: ev.y,
+          moved: false,
+          startTime: performance.now(),
+        };
+        this.pointers.set(ev.id, track);
+        if (this.pointers.size === 2) {
+          const [a, b] = [...this.pointers.values()];
+          if (a && b) {
+            this.pinchDist = Math.hypot(a.lastX - b.lastX, a.lastY - b.lastY);
+            this.pinchZoom = this.camera.zoom;
+            this.pinchMid = { x: (a.lastX + b.lastX) / 2, y: (a.lastY + b.lastY) / 2 };
+          }
+        }
+        this.roadDragMode = this.selectedBuildingId === 'road';
+        if (this.roadDragMode) {
+          const tile = pickTile(this.camera, ev.x, ev.y - view.top);
+          if (tile && canPlaceRoad(this.tiles!, tile.x, tile.y).ok) {
+            this.paintRoad(tile.x, tile.y);
+                  }
+        }
+      }
+      return;
+    }
+
+    if (ev.type === 'move') {
+      const track = this.pointers.get(ev.id);
+      if (!track) return;
+      if (this.pointers.size === 2) {
+        track.lastX = ev.x;
+        track.lastY = ev.y;
+        const [a, b] = [...this.pointers.values()];
+        if (a && b) {
+          const mid = { x: (a.lastX + b.lastX) / 2, y: (a.lastY + b.lastY) / 2 };
+          const dist = Math.hypot(a.lastX - b.lastX, a.lastY - b.lastY);
+          if (this.pinchMid && this.pinchDist > 10 && dist > 10) {
+            this.camera.panByScreen(mid.x - this.pinchMid.x, mid.y - this.pinchMid.y);
+            this.camera.setZoom((this.pinchZoom * dist) / this.pinchDist, mid.x, mid.y - view.top);
+            this.pinchMid = mid;
+          }
+        }
+        return;
+      }
+      const dx = ev.x - track.lastX;
+      const dy = ev.y - track.lastY;
+      if (Math.hypot(ev.x - track.startX, ev.y - track.startY) > 14) track.moved = true;
+      track.lastX = ev.x;
+      track.lastY = ev.y;
+
+      if (this.roadDragMode) {
+        const tile = pickTile(this.camera, ev.x, ev.y - view.top);
+        if (tile) this.paintRoad(tile.x, tile.y);
+        return;
+      }
+      if (track.moved) this.camera.panByScreen(dx, dy);
+      else {
+        const tile = pickTile(this.camera, ev.x, ev.y - view.top);
+        this.hover = tile;
+      }
+      return;
+    }
+
+    if (ev.type === 'up') {
+      const track = this.pointers.get(ev.id);
+      this.pointers.delete(ev.id);
+      if (this.pointers.size < 2) {
+        this.pinchDist = 0;
+        this.pinchMid = null;
+      }
+      const pressed = this.pressed;
+      this.pressed = null;
+
+      if (pressed === 'back' && cityHudBackHit(this.hudBack, ev.x, ev.y)) {
+        this.exit();
+        this.params?.onBack(this.params.state);
+        return;
+      }
+      if (pressed?.startsWith('tab:')) {
+        const tab = pressed.slice(4) as CityTab;
+        if (hitTrayTab(ev.x, ev.y) === tab) {
+          this.tab = tab;
+          this.selectedBuildingId = null;
+        }
+        return;
+      }
+      if (pressed?.startsWith('card:')) {
+        return;
+      }
+      if (!track) return;
+      const dur = performance.now() - track.startTime;
+      const movedDist = Math.hypot(ev.x - track.startX, ev.y - track.startY);
+      const isTap = !track.moved && movedDist <= 14 && dur < 400;
+      if (!isTap) {
+        if (this.roadDragMode) this.commit();
+        return;
+      }
+
+      const tile = pickTile(this.camera, ev.x, ev.y - view.top);
+      if (!tile) {
+        this.selectedBuildingId = this.selectedBuildingId === 'road' ? 'road' : this.selectedBuildingId;
+        return;
+      }
+      const t = this.tiles!.tiles[tile.y * CITY_SIZE + tile.x];
+      if (this.selectedBuildingId === 'road') {
+        this.paintRoad(tile.x, tile.y);
+        this.commit();
+        return;
+      }
+      if (this.selectedBuildingId && !t?.buildingId) {
+        this.placeBuilding(tile.x, tile.y);
+        return;
+      }
+      if (t?.buildingId) {
+        this.refreshEconomy();
+        this.openSheetFor(t.i);
+        return;
+      }
+      this.sheet.hide();
+    }
+  }
+
+  render(ctx: CanvasRenderingContext2D): void {
+    const view = this.cityViewRect();
+    const city = this.city();
+
+    ctx.fillStyle = COLORS.backdrop;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, view.top, LOGICAL_WIDTH, view.bottom - view.top);
+    ctx.clip();
+    ctx.translate(0, view.top);
+    if (this.tiles) {
+      const ghost = this.selectedBuildingId
+        ? this.selectedBuildingId
+        : null;
+      let valid = false;
+      if (ghost && this.hover) {
+        const check =
+          ghost === 'road'
+            ? canPlaceRoad(this.tiles, this.hover.x, this.hover.y)
+            : canPlace(this.tiles, this.data.buildings, ghost, this.hover.x, this.hover.y);
+        valid = check.ok;
+      }
+      drawCity(ctx, this.tiles, this.camera, {
+        hoverTile: this.hover,
+        ghostBuildingId: ghost && this.hover ? ghost : null,
+        ghostValid: valid,
+        selectedTile: this.sheet.open && this.sheet.data
+          ? { x: this.sheet.data.tile.i % CITY_SIZE, y: Math.floor(this.sheet.data.tile.i / CITY_SIZE) }
+          : null,
+        showGrid: true,
+      });
+    }
+    ctx.restore();
+
+    // Vignettes at the map edges so the tray reads cleanly.
+    const vg = ctx.createLinearGradient(0, view.bottom - 90, 0, view.bottom);
+    vg.addColorStop(0, 'rgba(8,7,10,0)');
+    vg.addColorStop(1, 'rgba(8,7,10,0.8)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, view.bottom - 90, LOGICAL_WIDTH, 90);
+
+    this.sheet.render(ctx);
+
+    const state = this.params?.state;
+    if (state && city) {
+      const regionName = this.data.world.regions.find((r) => r.id === city.regionId)?.name ?? '';
+      const hud = drawCityHud(
+        ctx,
+        {
+          cityName: city.name,
+          regionName,
+          date: state.date,
+          population: this.population(),
+          employed: this.economy.employed,
+          idle: this.idle(),
+          income: this.economy.production,
+          happiness: this.economy.happiness,
+        },
+        this.pressed,
+      );
+      this.hudBack = hud.back;
+    }
+
+    const view2: TrayView = {
+      tab: this.tab,
+      buildings: this.data.buildings.buildings,
+      selectedBuildingId: this.selectedBuildingId,
+      resources: state?.resources ?? { food: 0, coin: 0, manpower: 0, influence: 0 },
+      income: this.economy.production,
+      employed: this.economy.employed,
+      idle: this.idle(),
+      happiness: this.economy.happiness,
+      population: this.population(),
+    };
+    drawTray(ctx, view2, this.pressed);
+
+    if (this.toast) {
+      fillRoundRect(ctx, { x: 60, y: TRAY_TOP - 130, w: LOGICAL_WIDTH - 120, h: 76 }, 14, 'rgba(20,16,12,0.96)');
+      drawText(ctx, this.toast, LOGICAL_WIDTH / 2, TRAY_TOP - 92, {
+        font: FONTS.body(24, 600),
+        color: COLORS.parchment,
+        align: 'center',
+        maxWidth: LOGICAL_WIDTH - 160,
+      });
+    }
+
+    if (!this.sheet.open) {
+      drawText(ctx, `${this.tab.toUpperCase()}  ·  TAP TO ${this.selectedBuildingId ? 'PLACE' : 'INSPECT'}`, LOGICAL_WIDTH / 2, view.top + 24, {
+        font: FONTS.mono(17, 600),
+        color: 'rgba(243,230,208,0.5)',
+        align: 'center',
+        letterSpacing: 2,
+      });
+    }
+
+    void DebugHud;
+    void format;
+    void ({} as ResourcePool);
+    void (undefined as unknown as BuildingDef);
+  }
+}

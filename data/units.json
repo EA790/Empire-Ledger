@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "units": [
+    {
+      "id": "spearmen",
+      "name": "Spearmen",
+      "eraId": "bronze",
+      "requiresResearch": "none",
+      "cost": {
+        "coin": 40,
+        "manpower": 20
+      },
+      "strength": 6,
+      "morale": 60,
+      "description": "Shield wall infantry. Cheap, steady, poor in open pursuit.",
+      "kind": "infantry",
+      "frontage": 1.0
+    },
+    {
+      "id": "warriors",
+      "name": "Bronze Warriors",
+      "eraId": "bronze",
+      "requiresResearch": "none",
+      "cost": {
+        "coin": 55,
+        "manpower": 25
+      },
+      "strength": 7,
+      "morale": 62,
+      "description": "Axe and blade levies; aggressive but brittle once broken.",
+      "kind": "infantry",
+      "frontage": 1.0
+    },
+    {
+      "id": "chariots",
+      "name": "Chariots",
+      "eraId": "bronze",
+      "requiresResearch": "wheel",
+      "cost": {
+        "coin": 90,
+        "manpower": 20
+      },
+      "strength": 9,
+      "morale": 66,
+      "description": "Fast shock troops. Excellent on open plains.",
+      "kind": "cavalry",
+      "frontage": 0.55
+    },
+    {
+      "id": "hoplites",
+      "name": "Hoplites",
+      "eraId": "iron",
+      "requiresResearch": "ironworking",
+      "cost": {
+        "coin": 75,
+        "manpower": 25
+      },
+      "strength": 10,
+      "morale": 70,
+      "description": "Citizen phalanx. Disciplined and hard to break.",
+      "kind": "infantry",
+      "frontage": 1.0
+    },
+    {
+      "id": "cavalry",
+      "name": "Cavalry",
+      "eraId": "iron",
+      "requiresResearch": "riding",
+      "cost": {
+        "coin": 95,
+        "manpower": 20
+      },
+      "strength": 11,
+      "morale": 68,
+      "description": "Mounted lancers; deadly against disordered infantry.",
+      "kind": "cavalry",
+      "frontage": 0.6
+    },
+    {
+      "id": "phalanx",
+      "name": "Macedonian Phalanx",
+      "eraId": "classical",
+      "requiresResearch": "phalanx",
+      "cost": {
+        "coin": 110,
+        "manpower": 30
+      },
+      "strength": 14,
+      "morale": 74,
+      "description": "Sarissa pikes in depth. The anvil of Alexander's army.",
+      "kind": "infantry",
+      "frontage": 1.0
+    },
+    {
+      "id": "companions",
+      "name": "Companion Cavalry",
+      "eraId": "classical",
+      "requiresResearch": "phalanx",
+      "cost": {
+        "coin": 140,
+        "manpower": 25
+      },
+      "strength": 17,
+      "morale": 80,
+      "description": "Heavy shock cavalry. The hammer that breaks the line.",
+      "kind": "cavalry",
+      "frontage": 0.65
+    },
+    {
+      "id": "legionaries",
+      "name": "Legionaries",
+      "eraId": "classical",
+      "requiresResearch": "siegecraft",
+      "cost": {
+        "coin": 120,
+        "manpower": 28
+      },
+      "strength": 15,
+      "morale": 76,
+      "description": "Flexible maniples; strong in siege and field alike.",
+      "kind": "infantry",
+      "frontage": 1.0
+    },
+    {
+      "id": "cataphracts",
+      "name": "Cataphracts",
+      "eraId": "medieval",
+      "requiresResearch": "stirrup",
+      "cost": {
+        "coin": 160,
+        "manpower": 30
+      },
+      "strength": 20,
+      "morale": 78,
+      "description": "Armoured horse archers. Terrifying on the steppe.",
+      "kind": "cavalry",
+      "frontage": 0.6
+    },
+    {
+      "id": "musketeers",
+      "name": "Musketeers",
+      "eraId": "gunpowder",
+      "requiresResearch": "ballistics",
+      "cost": {
+        "coin": 180,
+        "manpower": 26
+      },
+      "strength": 22,
+      "morale": 72,
+      "description": "Volley fire. Punishing against massed formations.",
+      "kind": "ranged",
+      "frontage": 0.35
+    }
+  ]
+}
