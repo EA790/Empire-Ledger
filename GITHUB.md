@@ -173,6 +173,14 @@ The `android/` folder is generated and git-ignored; the hand-written Java
 plugin lives in `mobile/android/java/` and the script copies it in after
 `npx cap add android`.
 
+The SDK step uses `android-actions/setup-android@v4`. v3 installs the `tools`
+package that Google removed on 2026-09-15, which fails the job with
+`Failed to find package 'tools'` before the project is even touched.
+
+Order matters: `npm run build` must run **before** `npx cap add android`
+(otherwise Capacitor warns the web assets are missing) and before
+`npx cap sync android` (which errors out without `dist/`).
+
 Local dry run:
 
 ```sh
