@@ -14,3 +14,7 @@ artifacts/
 # freecode workspace metadata
 .freecode/
 .freecode-source-ready
+
+# python bytecode
+__pycache__/
+*.pyc
