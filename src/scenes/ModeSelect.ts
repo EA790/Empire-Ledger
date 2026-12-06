@@ -1,6 +1,6 @@
 /**
  * ModeSelect — the fork: Free Mode (sandbox) and Story Mode (authored).
- * Free Mode opens a setup panel: year slider 3000 BCE–1900 CE and a win
+ * Free Mode opens a setup panel: year slider 8000 BCE–2026 CE and a win
  * condition, plus a "resume save" action when one exists.
  *
  * All interactive controls sit below the top 15% safe line, and the primary
@@ -45,20 +45,30 @@ export interface ModeSelectParams {
   playerCivName: string;
 }
 
-/** 4900 valid years: -3000..-1 then 1..1900 (no year zero). */
-export const SLIDER_MIN = -3000;
-export const SLIDER_MAX = 1900;
-export const SLIDER_STEPS = 4899;
+/**
+ * The slider spans the whole playable human story: 8000 BCE (first farming
+ * towns and the rise of the Pharaohs) to 2026 CE. HistDate has no year zero,
+ * so the step space skips it: 8000 BCE is step 0 and 1 CE is step 8000.
+ */
+export const SLIDER_MIN = -8000;
+export const SLIDER_MAX = 2026;
+export const BCE_STEPS = 8000;
+/**
+ * Last step: 1 CE is step 8000, so 2026 CE is step 8000 + 2025 = 10025.
+ * The extra step the obvious formula gives would read 2027 CE.
+ */
+export const SLIDER_STEPS = BCE_STEPS + SLIDER_MAX - 1;
 
 export function yearFromSliderStep(step: number): number {
   const i = Math.max(0, Math.min(SLIDER_STEPS, Math.round(step)));
-  return i < 3000 ? i - 3000 : i - 2999;
+  // 0..7999 -> -8000..-1 ; 8000.. -> 1..
+  return i < BCE_STEPS ? i - BCE_STEPS : i - BCE_STEPS + 1;
 }
 
 export function sliderStepFromYear(year: number): number {
   const y = Math.max(SLIDER_MIN, Math.min(SLIDER_MAX, Math.round(year)));
-  if (y === 0) return 3000;
-  return y < 0 ? y + 3000 : y + 2999;
+  if (y === 0) return BCE_STEPS;
+  return y < 0 ? y + BCE_STEPS : y + BCE_STEPS - 1;
 }
 
 const WIN_OPTIONS: Array<{ kind: WinKind; label: string; target: number; hint: string }> = [
@@ -95,7 +105,7 @@ export class ModeSelect implements Scene {
 
   constructor(_host: SceneHost, data: GameData) {
     this.data = data;
-    this.step = sliderStepFromYear(-3100);
+    this.step = sliderStepFromYear(-334);
     this.layout();
   }
 
@@ -213,7 +223,7 @@ export class ModeSelect implements Scene {
 
     if (hit.id === 'free') {
       this.mode = 'free';
-      this.step = sliderStepFromYear(-3100);
+      this.step = sliderStepFromYear(-334);
       this.eraId = eraForYear(this.data.eras, this.year());
       this.layout();
     } else {
@@ -394,8 +404,8 @@ export class ModeSelect implements Scene {
     ctx.strokeStyle = '#2a1d0e';
     ctx.lineWidth = 3;
     ctx.stroke();
-    drawText(ctx, '3000 BCE', t.x, t.y + 62, { font: FONTS.mono(17), color: COLORS.textMuted });
-    drawText(ctx, '1900 CE', t.x + t.w, t.y + 62, {
+    drawText(ctx, '8000 BCE', t.x, t.y + 62, { font: FONTS.mono(17), color: COLORS.textMuted });
+    drawText(ctx, '2026 CE', t.x + t.w, t.y + 62, {
       font: FONTS.mono(17),
       color: COLORS.textMuted,
       align: 'right',

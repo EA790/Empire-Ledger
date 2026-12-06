@@ -146,6 +146,55 @@ export function createGame(
   return recomputeIncome(state, data);
 }
 
+/**
+ * Claim the player's seat at game start. Called from the map's "choose your
+ * country" step: the region becomes the player's, empty, ready to found a city.
+ * Refuses land already held by a rival so the choice is meaningful.
+ */
+export function claimSeat(
+  state: GameState,
+  regionId: string,
+): { ok: boolean; reason?: string; state: GameState } {
+  const region = state.regions[regionId];
+  if (!region) return { ok: false, reason: 'Unknown region', state };
+  if (region.owner && region.owner !== state.player.civId) {
+    return { ok: false, reason: 'That land is held by a rival', state };
+  }
+  return {
+    ok: true,
+    state: {
+      ...state,
+      flags: { ...state.flags, seatChosen: true },
+      regions: { ...state.regions, [regionId]: { owner: state.player.civId, cityId: region.cityId ?? null } },
+    },
+  };
+}
+
+/**
+ * Found the player's first city on land they have just claimed. Unlike
+ * foundCity this accepts a region already owned by the player with no city,
+ * which is exactly the state left by choose-your-country.
+ */
+export function foundCapital(
+  state: GameState,
+  data: RulesData,
+  regionId: string,
+): FoundResult {
+  const region = state.regions[regionId];
+  if (!region) return { ok: false, reason: 'Unknown region', state };
+  if (region.cityId) return { ok: false, reason: 'Already a city here', state };
+  if (region.owner && region.owner !== state.player.civId) {
+    return { ok: false, reason: 'Held by a rival', state };
+  }
+  if (!canAfford(state.resources, FOUNDING_COST)) {
+    return { ok: false, reason: 'Not enough resources to found a city', state };
+  }
+  const withOwner: GameState = region.owner
+    ? state
+    : { ...state, regions: { ...state.regions, [regionId]: { ...region, owner: state.player.civId } } };
+  return foundCity(withOwner, data, regionId);
+}
+
 export function canAfford(pool: ResourcePool, cost: ResourcePool): boolean {
   return RESOURCE_KEYS.every((k) => pool[k] >= cost[k]);
 }
@@ -175,12 +224,11 @@ export function foundCity(
 ): FoundResult {
   const region = state.regions[regionId];
   if (!region) return { ok: false, reason: 'Unknown region', state };
-  if (region.owner) {
-    return {
-      ok: false,
-      reason: region.owner === state.player.civId ? 'You already hold this region' : 'Held by a rival',
-      state,
-    };
+  if (region.owner && region.owner !== state.player.civId) {
+    return { ok: false, reason: 'Held by a rival', state };
+  }
+  if (region.cityId) {
+    return { ok: false, reason: 'There is already a city here', state };
   }
   if (!canAfford(state.resources, FOUNDING_COST)) {
     return { ok: false, reason: 'Not enough resources to found a city', state };

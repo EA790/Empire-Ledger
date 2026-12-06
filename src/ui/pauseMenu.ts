@@ -31,10 +31,10 @@ interface MenuItem {
 }
 
 const ITEMS: MenuItem[] = [
-  { id: 'save', label: 'SAVE EMPIRE', hint: 'Write to the campaign slot' },
+  { id: 'save', label: 'SAVE GAME', hint: 'Write to the campaign slot' },
   { id: 'settings', label: 'SETTINGS', hint: 'Map labels and hints' },
-  { id: 'quit', label: 'QUIT TO MENU', hint: 'Progress is kept if saved' },
-  { id: 'close', label: 'RESUME', hint: 'Back to the map' },
+  { id: 'quit', label: 'RETURN TO MAIN MENU', hint: 'Progress is kept if saved' },
+  { id: 'close', label: 'RESUME', hint: 'Unpause and back to the map' },
 ];
 
 export class PauseMenu {

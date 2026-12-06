@@ -18,6 +18,7 @@ import { makeDate } from './core/histDate';
 import { hashSeed } from './core/rng';
 import { loadData, renderErrorCard } from './data/loader';
 import { hasSave, loadGame } from './game/save';
+import { setBottomSafe } from './ui/mapHud';
 import type { GameState } from './game/state';
 
 import worldJson from '../data/world.json';
@@ -102,12 +103,13 @@ function boot(): void {
   const mapScene = () => router.currentScene as unknown as StrategicMapScene | null;
 
   /** Opens the city screen over the live map, sharing its state object. */
-  const openCity = (cityId: string) => {
+  const openCity = (cityId: string, tab?: 'build' | 'people' | 'army' | 'craft' | 'research' | 'city') => {
     const map = mapScene();
     if (!map) return;
     const state = map.currentState;
     router.push('CityScene', {
       cityId,
+      tab,
       state,
       onStateChange: (s: GameState) => map.adoptState(s),
       onBack: (s: GameState) => {
@@ -124,7 +126,7 @@ function boot(): void {
     });
   };
 
-  const openMap = (setup: { mode: 'free' | 'story'; startDate: ReturnType<typeof makeDate>; seed: string; resumeState?: GameState }) => {
+  const openMap = (setup: { mode: 'free' | 'story'; startDate: ReturnType<typeof makeDate>; seed: string; resumeState?: GameState; choosingSeat?: boolean }) => {
     router.push('StrategicMapScene', {
       ...setup,
       onBack: () => router.replace('ModeSelect', { ...modeSelectParams }),
@@ -133,11 +135,16 @@ function boot(): void {
     });
   };
 
+  /**
+   * Free Mode: the map opens first in "choose your country" mode. The player
+   * taps a region, it becomes theirs, and the clock starts.
+   */
   const startFree = (setup: FreeSetup) => {
     openMap({
       mode: 'free',
       startDate: makeDate(setup.year, 0),
       seed: `free-${hashSeed(`${setup.year}:${setup.win.kind}:${Date.now().toString(36)}`).toString(36)}`,
+      choosingSeat: true,
     });
   };
 
@@ -206,6 +213,15 @@ function boot(): void {
     layout.refresh();
     syncLayoutTokens();
     viewport.resize();
+    // Map the CSS safe-area inset into design units so the tab tray clears the
+    // gesture bar. Probe with a throwaway element reading env().
+    const probe = document.createElement('div');
+    probe.style.cssText =
+      'position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px);width:0;pointer-events:none;';
+    document.body.appendChild(probe);
+    const insetPx = probe.getBoundingClientRect().height;
+    probe.remove();
+    setBottomSafe(Math.round(insetPx * (LOGICAL_WIDTH / Math.max(1, window.innerWidth))));
     router.reflow();
   };
   window.addEventListener('resize', reflow);

@@ -23,7 +23,14 @@ describe('tap targets on the smallest supported phone', () => {
 
   it('map HUD buttons are at least 44 CSS px tall', () => {
     const l = mapHudLayout();
-    for (const [name, r] of Object.entries({ home: l.home })) {
+    const targets = {
+      menu: l.menu,
+      play: l.play,
+      speed1: l.speed1,
+      speed2: l.speed2,
+      ...Object.fromEntries(l.tabs.map((r, i) => [`tab${i}`, r])),
+    };
+    for (const [name, r] of Object.entries(targets)) {
       expect(r.h, `${name} height`).toBeGreaterThanOrEqual(MIN_DESIGN);
       expect(r.w, `${name} width`).toBeGreaterThanOrEqual(MIN_DESIGN);
     }

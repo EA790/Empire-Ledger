@@ -88,10 +88,12 @@ export function drawMap(
   };
 
   // Sea: a cool, deep field so warm land and gold borders pop.
+  // Water: a clear blue with depth, not black. Two stops give a shallow-shelf
+  // feel at the top of the viewport and deeper water below.
   const sea = ctx.createLinearGradient(0, 0, 0, h);
-  sea.addColorStop(0, '#0b1a24');
-  sea.addColorStop(0.6, '#0a1620');
-  sea.addColorStop(1, '#081019');
+  sea.addColorStop(0, '#1d4f74');
+  sea.addColorStop(0.55, '#16405f');
+  sea.addColorStop(1, '#0f3049');
   ctx.fillStyle = sea;
   ctx.fillRect(0, 0, w, h);
 
@@ -107,7 +109,7 @@ export function drawMap(
   for (const l of model.landmasses) {
     const path = paths.land.get(l.id);
     if (!path || !camera.isVisible(l.polygon.bbox)) continue;
-    ctx.fillStyle = '#243229';
+    ctx.fillStyle = '#33452f';
     ctx.fill(asPath(path));
   }
 

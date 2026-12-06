@@ -129,12 +129,38 @@ describe('Projection — hit testing', () => {
 describe('Camera', () => {
   const fresh = () => new Camera(1080, 1200, 2400, 2200);
 
-  it('zooms between 0.5x and 3x only', () => {
+  it('holds strict 1x-5x limits, however hard you pinch', () => {
+    expect(MIN_ZOOM).toBe(1);
+    expect(MAX_ZOOM).toBe(5);
     const c = fresh();
-    c.setZoom(10, 540, 600);
-    expect(c.zoom).toBe(MAX_ZOOM);
+    // Zooming out can never expose space beyond the whole world.
     c.setZoom(0.01, 540, 600);
     expect(c.zoom).toBe(MIN_ZOOM);
+    for (let i = 0; i < 40; i++) c.zoomBy(1.5, 540, 600);
+    expect(c.zoom).toBe(MAX_ZOOM);
+    // ...and zooming back in never goes below the floor either.
+    for (let i = 0; i < 40; i++) c.zoomBy(0.6, 540, 600);
+    expect(c.zoom).toBe(MIN_ZOOM);
+  });
+
+  it('cannot be panned off the world', () => {
+    const c = fresh();
+    c.setZoom(3, 540, 600);
+    c.panByScreen(100000, 100000);
+    const v = c.visibleRect();
+    expect(v.minX).toBeGreaterThanOrEqual(-0.001);
+    expect(v.minY).toBeGreaterThanOrEqual(-0.001);
+    expect(v.maxX).toBeLessThanOrEqual(c.worldWidth + 0.001);
+    expect(v.maxY).toBeLessThanOrEqual(c.worldHeight + 0.001);
+  });
+
+  it('refits on resize without leaving the band', () => {
+    const c = fresh();
+    c.setZoom(5, 540, 600);
+    c.resize(1080, 600);
+    expect(c.zoom).toBeLessThanOrEqual(MAX_ZOOM);
+    const v = c.visibleRect();
+    expect(v.maxY - v.minY).toBeLessThanOrEqual(c.worldHeight + 0.001);
   });
 
   it('round-trips screen <-> world', () => {

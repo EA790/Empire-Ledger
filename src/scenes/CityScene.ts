@@ -94,6 +94,8 @@ export interface CitySceneParams {
   state: GameState;
   onBack(state: GameState): void;
   onStateChange(state: GameState): void;
+  /** Tab to open on, so the map's tabs can land on the view they name. */
+  tab?: CityTab;
 }
 
 interface PointerTrack {
@@ -185,7 +187,7 @@ export class CityScene implements Scene {
 
   enter(params?: unknown): void {
     this.params = (params as CitySceneParams) ?? null;
-    this.tab = 'build';
+    this.tab = this.params?.tab ?? 'build';
     this.selectedBuildingId = null;
     this.sheet.hide();
     this.sheet.onAssign = (i, d) => this.assignWorker(i, d);

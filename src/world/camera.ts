@@ -7,18 +7,32 @@ export interface Rect {
   maxY: number;
 }
 
-export const MIN_ZOOM = 0.5;
-export const MAX_ZOOM = 3;
+/** Strict limits: 1x fits the whole world, 5x is close enough to read a coast. */
+export const MIN_ZOOM = 1;
+export const MAX_ZOOM = 5;
 
 export class Camera {
-  readonly viewWidth: number;
-  readonly viewHeight: number;
+  viewWidth: number;
+  viewHeight: number;
   readonly worldWidth: number;
   readonly worldHeight: number;
   centerX = 0;
   centerY = 0;
   zoom = 1;
   private baseScale: number;
+
+  /**
+   * Refit after a layout change (top panel grew, tray appeared). Keeps the
+   * current centre and zoom but recomputes the contain scale, so the map never
+   * spills past the panel edges.
+   */
+  resize(viewWidth: number, viewHeight: number): void {
+    this.viewWidth = viewWidth;
+    this.viewHeight = viewHeight;
+    this.baseScale = Math.min(viewWidth / this.worldWidth, viewHeight / this.worldHeight);
+    this.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, this.zoom));
+    this.clamp();
+  }
 
   constructor(viewWidth: number, viewHeight: number, worldWidth: number, worldHeight: number) {
     this.viewWidth = viewWidth;

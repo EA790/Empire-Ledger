@@ -22,6 +22,7 @@ import {
   type ClockSpeed,
   type ClockView,
   type MapHudLayout,
+  type MapTab,
 } from '../ui/mapHud';
 import { PauseMenu, type PauseMenuSettings } from '../ui/pauseMenu';
 import { ArmyPanel } from '../ui/armyPanel';
@@ -32,6 +33,8 @@ import { MapGestures } from '../world/gestures';
 import { drawMap, hitTestPins, hitTestStacks } from '../world/mapRenderer';
 import {
   advanceTurn,
+  claimSeat,
+  foundCapital,
   createGame,
   declareWar,
   foundCity,
@@ -56,8 +59,9 @@ import type { GameMode, GameState } from '../game/state';
 import type { GameData } from '../data/schemas';
 import type { HistDate } from '../core/histDate';
 
-const MAP_TOP = 200;
-const MAP_BOTTOM = LOGICAL_HEIGHT - 250;
+/** Map band, recomputed from the HUD layout on every resize. */
+let MAP_TOP = 260;
+let MAP_BOTTOM = LOGICAL_HEIGHT - 190;
 
 /** Real seconds per season at 1×. Slow enough to read, fast enough to progress. */
 export const SEASON_SECONDS = 9;
@@ -72,8 +76,10 @@ export interface StrategicParams {
   resumeState?: GameState;
   /** The player's chosen homeland; claimed at start. */
   startedRegionId?: string;
+  /** Open on the map and ask the player to tap their starting country. */
+  choosingSeat?: boolean;
   onBack(): void;
-  onOpenCity(cityId: string): void;
+  onOpenCity(cityId: string, tab?: 'build' | 'people' | 'army' | 'craft' | 'research' | 'city'): void;
   /** Pushes the battle report screen so a resolved fight can be read. */
   onBattle?(detail: WarDetail): void;
 }
@@ -105,6 +111,8 @@ export class StrategicMapScene implements Scene {
   private speed: ClockSpeed = 1;
   private seasonElapsed = 0;
   private settings: PauseMenuSettings = { labels: true, hints: true };
+  private activeTab: MapTab | null = 'army';
+  private choosingSeat = false;
 
   private log: string[] = [];
   private readonly aiData;
@@ -193,11 +201,22 @@ export class StrategicMapScene implements Scene {
     this.toast = '';
     this.log = [];
     this.orderingStack = null;
-    this.layout = mapHudLayout();
-    // The clock starts running so the date is moving the moment the map opens.
-    this.playing = true;
+    this.relayout();
+    this.choosingSeat = this.params.choosingSeat === true;
+    // While choosing a seat the clock is frozen; the world should not move
+    // under the player's finger before they own anything.
+    this.playing = !this.choosingSeat;
     this.speed = 1;
     this.seasonElapsed = 0;
+  }
+
+  /** Recompute the map band from the HUD, then refit the camera to it. */
+  private relayout(): void {
+    this.layout = mapHudLayout();
+    MAP_TOP = this.layout.mapTop;
+    MAP_BOTTOM = this.layout.mapBottom;
+    this.camera.resize(LOGICAL_WIDTH, Math.max(200, MAP_BOTTOM - MAP_TOP));
+    this.camera.clamp();
   }
 
   exit(): void {}
@@ -246,7 +265,6 @@ export class StrategicMapScene implements Scene {
       playing: this.playing,
       speed: this.speed,
       progress: Math.max(0, Math.min(1, this.seasonElapsed / SEASON_SECONDS)),
-      seasonSeconds: SEASON_SECONDS,
     };
   }
 
@@ -282,19 +300,20 @@ export class StrategicMapScene implements Scene {
     return y - MAP_TOP;
   }
 
-  private handleDown(x: number, y: number): void {
-    if (y < MAP_TOP || y > MAP_BOTTOM) return;
+  /** Gesture callbacks arrive in map-local coordinates (y already rebased). */
+  private handleDown(_x: number, y: number): void {
+    if (y < 0 || y > MAP_BOTTOM - MAP_TOP) return;
     this.touched = true;
-    this.pressed = hudHit(this.layout, x, y);
   }
 
   private handleTap(x: number, y: number): void {
     if (this.menu.isOpen) return;
-    if (this.sheet.isOpen && this.sheet.rect.y <= y) return;
     if (this.army.isOpen) return;
-    if (y < MAP_TOP || y > MAP_BOTTOM) return;
+    // Gestures rebase y already, so this is map-local, not screen space.
+    if (y < 0 || y > MAP_BOTTOM - MAP_TOP) return;
+    if (this.sheet.isOpen && this.sheet.rect.y - MAP_TOP <= y) return;
 
-    const localY = this.toMapY(y);
+    const localY = y;
 
     // A stack tap while a move order is pending resolves the destination.
     if (this.orderingStack) return;
@@ -317,6 +336,24 @@ export class StrategicMapScene implements Scene {
     const hitRegion = hitTestRegions(this.model.regions, world.x, world.y);
     if (!hitRegion) {
       this.sheet.hide();
+      return;
+    }
+
+    // Seat selection: the first tap on unclaimed land becomes your country.
+    if (this.choosingSeat) {
+      const claimed = claimSeat(this.state, hitRegion.id);
+      if (!claimed.ok) {
+        this.showToast(claimed.reason ?? 'Choose another region');
+        return;
+      }
+      this.state = recomputeIncome(claimed.state, this.rules);
+      this.choosingSeat = false;
+      this.playing = true;
+      this.seasonElapsed = 0;
+      this.requestSave();
+      const found = foundCapital(this.state, this.rules, hitRegion.id);
+      if (found.ok) this.state = found.state;
+      this.showToast(`${hitRegion.name} is yours — found your first city`);
       return;
     }
 
@@ -374,8 +411,9 @@ export class StrategicMapScene implements Scene {
       const pressed = this.pressed;
       this.pressed = null;
       if (pressed && hud === pressed) {
-        if (pressed === 'home') this.openMenu();
+        if (pressed === 'menu') this.openMenu();
         else if (pressed === 'play') this.togglePlay();
+        else if (pressed.startsWith('tab:')) this.selectTab(pressed.slice(4) as MapTab);
         else if (pressed === 'speed1') this.setSpeed(1);
         else if (pressed === 'speed2') this.setSpeed(2);
       }
@@ -394,6 +432,38 @@ export class StrategicMapScene implements Scene {
     this.speed = CLOCK_SPEEDS.includes(speed) ? speed : 1;
     // Choosing a speed is also an intent to play.
     this.playing = true;
+  }
+
+  /**
+   * Bottom tabs. Each one opens the thing it names, without covering the map
+   * for longer than the sheet itself: Army and City open their panels, Research
+   * and People go to the capital where those live.
+   */
+  private selectTab(tab: MapTab): void {
+    this.activeTab = tab;
+    const capital = this.playerCapital();
+    if (tab === 'army') {
+      const region = this.playerHome();
+      if (region) this.openArmy(region, null);
+      else this.showToast('Found a city to raise an army');
+      return;
+    }
+    if (tab === 'city' || tab === 'research' || tab === 'people') {
+      if (capital) {
+        const cityTab = tab === 'city' ? 'build' : tab;
+        this.params.onOpenCity(capital, cityTab);
+        return;
+      }
+      this.showToast('Found a city first');
+    }
+  }
+
+  /** The player's current seat: the region holding their capital, else any held. */
+  private playerHome(): string | null {
+    const city = Object.values(this.state.cities).find((c) => c.owner === this.state.player.civId);
+    if (city) return city.regionId;
+    const held = Object.entries(this.state.regions).find(([, r]) => r.owner === this.state.player.civId);
+    return held?.[0] ?? null;
   }
 
   private openMenu(): void {
@@ -623,11 +693,13 @@ export class StrategicMapScene implements Scene {
       owned,
       this.clockView(),
       this.eraLabel(),
+      this.activeTab,
     );
 
     this.renderObjective(ctx);
     drawZoomBadge(ctx, this.camera);
 
+    if (this.choosingSeat) this.renderSeatPrompt(ctx);
     if (this.orderingStack) this.renderOrderHint(ctx);
     if (this.toast) drawToast(ctx, this.toast);
     else if (this.saveStatus) {
@@ -690,6 +762,30 @@ export class StrategicMapScene implements Scene {
       fillRoundRect(ctx, { x: 48, y: y + 44, w: w - 48, h: 8 }, 4, COLORS.panelRaised);
       fillRoundRect(ctx, { x: 48, y: y + 44, w: (w - 48) * frac, h: 8 }, 4, COLORS.gold);
     }
+  }
+
+  /** "Pick your country" banner, drawn over the frozen map. */
+  private renderSeatPrompt(ctx: CanvasRenderingContext2D): void {
+    const y = MAP_TOP + 28;
+    const r = { x: 32, y, w: LOGICAL_WIDTH - 64, h: 128 };
+    fillRoundRect(ctx, r, 18, 'rgba(14,11,8,0.97)');
+    ctx.strokeStyle = COLORS.gold;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(r.x, r.y, r.w, r.h, 18);
+    ctx.stroke();
+    drawText(ctx, 'CHOOSE YOUR COUNTRY', LOGICAL_WIDTH / 2, r.y + 52, {
+      font: FONTS.display(36, 700),
+      color: COLORS.parchment,
+      align: 'center',
+      letterSpacing: 1.4,
+    });
+    drawText(ctx, 'Tap unclaimed land — dark, unowned regions are free to settle', LOGICAL_WIDTH / 2, r.y + 96, {
+      font: FONTS.body(21, 500),
+      color: COLORS.textMuted,
+      align: 'center',
+      maxWidth: r.w - 56,
+    });
   }
 
   private renderOrderHint(ctx: CanvasRenderingContext2D): void {
