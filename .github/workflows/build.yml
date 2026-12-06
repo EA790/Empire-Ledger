@@ -57,6 +57,13 @@ jobs:
     needs: web-checks
     # Fork PRs have no secrets, so only real pushes and manual runs build an APK.
     if: github.event_name != 'pull_request'
+    # build.gradle reads these via System.getenv() while configuring, so they
+    # must be on the job, not just the step that writes the keystore file.
+    env:
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_KEYSTORE_FILE: release.jks
     steps:
       - uses: actions/checkout@v7
 
@@ -151,10 +158,6 @@ jobs:
       - name: Inject release signing and storage permissions
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          ANDROID_KEYSTORE_FILE: release.jks
           # Monotonic per-run versionCode so every build installs over the last.
           ANDROID_VERSION_CODE: ${{ github.run_number }}
           ANDROID_VERSION_NAME: 1.${{ github.run_number }}
