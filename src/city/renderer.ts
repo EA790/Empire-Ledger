@@ -8,6 +8,13 @@
  */
 
 import { CITY_SIZE, type CityMap, type Tile } from '../game/cityMap';
+import type { Zone } from '../game/cityMap';
+
+const ZONE_TINTS: Record<Zone, { tint: string; outline: string }> = {
+  residential: { tint: 'rgba(84, 132, 206, 0.20)', outline: 'rgba(126, 176, 240, 0.5)' },
+  commercial: { tint: 'rgba(224, 178, 74, 0.20)', outline: 'rgba(244, 206, 120, 0.55)' },
+  industrial: { tint: 'rgba(178, 92, 70, 0.20)', outline: 'rgba(214, 128, 104, 0.55)' },
+};
 import type { CityCamera } from './camera';
 import { TILE_H, TILE_W, getSprite, getTexture } from './textures';
 
@@ -65,6 +72,19 @@ export function drawCity(
       const drawX = p.x - tw / 2;
       const drawY = p.y;
       const tex = tile.terrain === 'water' ? water : tile.terrain === 'sand' ? sand : tile.terrain === 'stone' ? stone : grass;
+
+      // Zone tint sits on top of the ground texture but under roads/sprites.
+      if (tile.zone) {
+        const meta = ZONE_TINTS[tile.zone];
+        fillDiamond(ctx, p.x, p.y, tw, th, meta.tint);
+        // A thin outline so zones read as districts, not washes of colour.
+        ctx.save();
+        ctx.strokeStyle = meta.outline;
+        ctx.lineWidth = Math.max(1, camera.zoom);
+        diamondPath(ctx, p.x, p.y, tw, th);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       if (tile.road) {
         ctx.drawImage(roadTex, drawX, drawY, tw, th);
@@ -153,6 +173,21 @@ export function drawCity(
   return drawn;
 }
 
+function diamondPath(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  w: number,
+  h: number,
+): void {
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + w / 2, cy + h / 2);
+  ctx.lineTo(cx, cy + h);
+  ctx.lineTo(cx - w / 2, cy + h / 2);
+  ctx.closePath();
+}
+
 function fillDiamond(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -161,12 +196,7 @@ function fillDiamond(
   h: number,
   fill: string,
 ): void {
-  ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.lineTo(cx + w / 2, cy + h / 2);
-  ctx.lineTo(cx, cy + h);
-  ctx.lineTo(cx - w / 2, cy + h / 2);
-  ctx.closePath();
+  diamondPath(ctx, cx, cy, w, h);
   ctx.fillStyle = fill;
   ctx.fill();
 }

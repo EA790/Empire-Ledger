@@ -11,7 +11,7 @@
 
 import type { Scene, SceneHost } from '../core/router';
 import { COLORS, FONTS, LOGICAL_HEIGHT, LOGICAL_WIDTH, TOP_SAFE_PX } from '../core/theme';
-import { drawText, fillRoundRect } from '../ui/draw';
+import { drawText, fillRoundRect, rectContains } from '../ui/draw';
 import { DebugHud } from '../ui/hud';
 import { CityCamera } from '../city/camera';
 import { drawCity, pickTile } from '../city/renderer';
@@ -29,6 +29,10 @@ import {
   hitPaletteCard,
   hitResearchCard,
   hitTrayTab,
+  hitZoneChip,
+  hitCommanderRow,
+  peopleButtons,
+  armyPayButton,
   trayTop,
   tabHeight,
   visibleResearch,
@@ -40,6 +44,19 @@ import { cityHudBackHit, drawCityHud } from '../ui/cityHud';
 import type { GameState, ResourcePool } from '../game/state';
 import type { BuildingsData, ErasData, ResearchData, WorldData } from '../data/schemas';
 import { startResearch } from '../game/rules';
+import { paintZone, ZONES, type ZoneType } from '../game/zones';
+import {
+  armyView,
+  distributePay,
+  giveSupplies,
+  groupAt,
+  ignoreProblem,
+  societyView,
+  type ArmyView,
+  type PopGroup,
+  type SocietyView,
+} from '../game/society';
+import { pickTile as pickTileAt } from '../city/renderer';
 import { format } from '../core/histDate';
 
 const MAP_TOP = TOP_SAFE_PX + 92;
@@ -89,6 +106,11 @@ export class CityScene implements Scene {
   };
   private toast = '';
   private toastTimer = 0;
+  private selectedZone: ZoneType | null = null;
+  private selectedGroup: PopGroup | null = null;
+  private selectedCommander: number | null = null;
+  private armyMorale = 62;
+  private armySupply = 70;
   private needsEconomy = true;
   private hudBack = { x: 0, y: 0, w: 0, h: 0 };
 
@@ -153,6 +175,130 @@ export class CityScene implements Scene {
     let houses = 0;
     for (const t of this.tiles.tiles) if (t.buildingId === 'house') houses++;
     return houses * 4;
+  }
+
+  private society(): SocietyView {
+    return societyView(this.tiles ?? { size: CITY_SIZE, tiles: [] }, {
+      population: this.population(),
+      baseHappiness: this.economy.happiness,
+      seed: this.params?.cityId.length ?? 1,
+    });
+  }
+
+  private army(): ArmyView {
+    return armyView(this.tiles ?? { size: CITY_SIZE, tiles: [] }, {
+      morale: this.armyMorale,
+      supply: this.armySupply,
+      seed: this.params?.cityId.length ?? 1,
+    });
+  }
+
+  /** Paint a zone with the armed brush, dropping any building requirement. */
+  private applyZone(x: number, y: number): boolean {
+    if (!this.tiles || !this.selectedZone) return false;
+    if (!paintZone(this.tiles, x, y, this.selectedZone)) return false;
+    const city = this.city();
+    if (city) this.params!.state.cities[city.id] = { ...city, map: this.tiles };
+    this.needsEconomy = true;
+    return true;
+  }
+
+  /** Tap in the city view: zone brush first, else inspect a building/zone. */
+  private handleCityTap(x: number, y: number): void {
+    const tile = pickTileAt(this.camera, x, y - MAP_TOP);
+    if (!tile || !this.tiles) {
+      this.selectedGroup = null;
+      return;
+    }
+    if (this.selectedZone) {
+      if (this.applyZone(tile.x, tile.y)) this.commit();
+      return;
+    }
+    if (this.selectedBuildingId === 'road') {
+      this.paintRoad(tile.x, tile.y);
+      this.commit();
+      return;
+    }
+    if (this.selectedBuildingId) {
+      this.placeBuilding(tile.x, tile.y);
+      return;
+    }
+    const t = this.tiles.tiles[tile.y * CITY_SIZE + tile.x];
+    if (!t) return;
+    if (t.zone === 'residential' || (this.tab === 'people' && t.zone)) {
+      const view = this.society();
+      const g = groupAt(view, tile.x, tile.y) ?? view.groups[0] ?? null;
+      this.selectedGroup = g;
+      this.tab = 'people';
+      return;
+    }
+    if (t.buildingId === 'barracks') {
+      this.selectedCommander = 0;
+      this.tab = 'army';
+      return;
+    }
+    if (t.buildingId) {
+      this.refreshEconomy();
+      this.openSheetFor(t.i);
+      return;
+    }
+    this.selectedGroup = null;
+    this.sheet.hide();
+  }
+
+  /** Give supplies to the selected district. */
+  private doGiveSupplies(): void {
+    const g = this.selectedGroup;
+    const state = this.params?.state;
+    if (!g || !state) return;
+    const result = giveSupplies(g, state);
+    if (!result.ok) {
+      this.showToast(result.reason ?? 'Cannot help them');
+      return;
+    }
+    state.resources = {
+      ...state.resources,
+      coin: state.resources.coin - result.spend.coin,
+      food: state.resources.food - result.spend.food,
+    };
+    this.economy = {
+      ...this.economy,
+      happiness: Math.min(100, this.economy.happiness + Math.round(result.happiness / 2)),
+      unrest: Math.max(0, this.economy.unrest - 4),
+    };
+    this.selectedGroup = { ...g, problem: { ...g.problem, kind: 'none', title: 'Content, for now', detail: 'The quarter is quiet this season.', cost: { coin: 0, food: 0 }, happiness: 0, unrest: 0 } };
+    this.showToast(result.message);
+    this.commit();
+  }
+
+  private doIgnore(): void {
+    const g = this.selectedGroup;
+    if (!g) return;
+    const result = ignoreProblem(g);
+    this.economy = {
+      ...this.economy,
+      happiness: Math.max(0, this.economy.happiness + result.happiness),
+      unrest: Math.min(100, this.economy.unrest + result.unrest),
+    };
+    this.showToast(result.message);
+    this.selectedGroup = null;
+    this.commit();
+  }
+
+  private doPayArmy(): void {
+    const state = this.params?.state;
+    if (!state) return;
+    const view = this.army();
+    const result = distributePay(view, state);
+    if (!result.ok) {
+      this.showToast(result.reason ?? 'Cannot pay the men');
+      return;
+    }
+    state.resources = { ...state.resources, coin: state.resources.coin - result.spend };
+    this.armyMorale = Math.min(100, this.armyMorale + result.morale);
+    this.armySupply = Math.min(100, this.armySupply + 6);
+    this.showToast(result.message);
+    this.commit();
   }
 
   private idle(): number {
@@ -342,14 +488,46 @@ export class CityScene implements Scene {
         }
       }
       if (ev.y >= trayTop() && ev.y < LOGICAL_HEIGHT - tabHeight() && this.tab === 'build') {
+        const zi = hitZoneChip(ev.x, ev.y, ZONES.length);
+        if (zi !== null) {
+          const z = ZONES[zi]!;
+          this.selectedZone = this.selectedZone === z ? null : z;
+          this.selectedBuildingId = null;
+          this.pressed = `zone:${z}`;
+          return;
+        }
         const list = this.availableBuildings();
         const idx = hitPaletteCard(ev.x, ev.y, list.length);
         if (idx !== null) {
           const def = list[idx];
           if (def) {
             this.selectedBuildingId = this.selectedBuildingId === def.id ? null : def.id;
+            this.selectedZone = null;
             this.pressed = `card:${def.id}`;
           }
+          return;
+        }
+      }
+      if (this.tab === 'people' && this.selectedGroup) {
+        const b = peopleButtons();
+        if (rectContains(b.give, ev.x, ev.y)) {
+          this.doGiveSupplies();
+          return;
+        }
+        if (rectContains(b.ignore, ev.x, ev.y)) {
+          this.doIgnore();
+          return;
+        }
+      }
+      if (this.tab === 'army') {
+        const pay = armyPayButton();
+        if (rectContains(pay, ev.x, ev.y)) {
+          this.doPayArmy();
+          return;
+        }
+        const ci = hitCommanderRow(ev.x, ev.y, 3);
+        if (ci !== null) {
+          this.selectedCommander = ci;
           return;
         }
       }
@@ -447,6 +625,8 @@ export class CityScene implements Scene {
         if (hitTrayTab(ev.x, ev.y) === tab) {
           this.tab = tab;
           this.selectedBuildingId = null;
+          if (tab !== 'build') this.selectedZone = null;
+          if (tab !== 'people') this.selectedGroup = null;
         }
         return;
       }
@@ -462,27 +642,7 @@ export class CityScene implements Scene {
         return;
       }
 
-      const tile = pickTile(this.camera, ev.x, ev.y - view.top);
-      if (!tile) {
-        this.selectedBuildingId = this.selectedBuildingId === 'road' ? 'road' : this.selectedBuildingId;
-        return;
-      }
-      const t = this.tiles!.tiles[tile.y * CITY_SIZE + tile.x];
-      if (this.selectedBuildingId === 'road') {
-        this.paintRoad(tile.x, tile.y);
-        this.commit();
-        return;
-      }
-      if (this.selectedBuildingId && !t?.buildingId) {
-        this.placeBuilding(tile.x, tile.y);
-        return;
-      }
-      if (t?.buildingId) {
-        this.refreshEconomy();
-        this.openSheetFor(t.i);
-        return;
-      }
-      this.sheet.hide();
+      this.handleCityTap(ev.x, ev.y);
     }
   }
 
@@ -564,6 +724,12 @@ export class CityScene implements Scene {
       state,
       eras: this.data.eras,
       research: this.data.research,
+      allowedBuildings: this.availableBuildings().map((b) => b.id),
+      selectedZone: this.selectedZone,
+      society: this.tab === 'people' ? this.society() : undefined,
+      selectedGroup: this.selectedGroup,
+      army: this.tab === 'army' ? this.army() : undefined,
+      selectedCommander: this.selectedCommander,
     };
     drawTray(ctx, view2, this.pressed);
 

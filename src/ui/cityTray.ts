@@ -4,11 +4,14 @@
  */
 
 import { COLORS, FONTS, LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/theme';
-import { drawText, fillRoundRect, rectContains, strokeRoundRect } from '../ui/draw';
+import { drawParagraph, drawText, fillRoundRect, rectContains, strokeRoundRect } from '../ui/draw';
 import type { BuildingDef } from '../game/cityEconomy';
 import { RESOURCE_KEYS, type ResourcePool, type GameState } from '../game/state';
 import type { ErasData, ResearchData } from '../data/schemas';
 import { drawSpriteIcon } from '../city/textures';
+import type { ZoneType } from '../game/zones';
+import { ZONE_META } from '../game/zones';
+import type { ArmyView, PopGroup, SocietyView } from '../game/society';
 
 /** Tray occupies the bottom 40% of the live design height. */
 export function trayTop(): number {
@@ -42,11 +45,11 @@ export function tabRect(index: number): { x: number; y: number; w: number; h: nu
 export function paletteCardRect(index: number): { x: number; y: number; w: number; h: number } {
   const cols = 4;
   const gap = 14;
-  const top = trayTop() + 22;
-  const bodyH = LOGICAL_HEIGHT - tabHeight() - top - 12;
+  const top = trayTop() + 108;
+  const bodyH = LOGICAL_HEIGHT - tabHeight() - top - 10;
   const w = (LOGICAL_WIDTH - 32 - gap * (cols - 1)) / cols;
-  // Two rows; on short screens this shrinks instead of overflowing.
-  const h = Math.max(132, (bodyH - gap) / 2);
+  // Two rows above the tab bar; never shorter than a touch target.
+  const h = Math.max(120, (bodyH - gap) / 2);
   const col = index % cols;
   const row = Math.floor(index / cols);
   return { x: 16 + col * (w + gap), y: top + row * (h + gap), w, h };
@@ -68,6 +71,16 @@ export interface TrayView {
   research?: ResearchData;
   /** Buildings allowed in the current era (undefined = everything). */
   allowedBuildings?: string[];
+  /** Armed zone brush from the Build tab, if any. */
+  selectedZone?: ZoneType | null;
+  /** People tab data. */
+  society?: SocietyView;
+  /** Selected district in the People tab. */
+  selectedGroup?: PopGroup | null;
+  /** Army tab data. */
+  army?: ArmyView;
+  /** Index of the commander selected in the Army tab. */
+  selectedCommander?: number | null;
 }
 
 /** Rows in the research tab: one card per node, 3 per row. */
@@ -145,6 +158,7 @@ export function drawTray(ctx: CanvasRenderingContext2D, view: TrayView, pressed:
 
   if (view.tab === 'build') drawBuildTab(ctx, view);
   else if (view.tab === 'people') drawWorkerTab(ctx, view);
+  else if (view.tab === 'army') drawArmyTab(ctx, view);
   else if (view.tab === 'research') drawResearchTab(ctx, view);
   else drawStubTab(ctx, view);
 }
@@ -155,7 +169,44 @@ function allowedBuildings(view: TrayView): BuildingDef[] {
   return view.buildings.filter((b) => allowed.has(b.id));
 }
 
+/** Zone brush chips: three across, above the building palette. */
+export function zoneChipRect(index: number): { x: number; y: number; w: number; h: number } {
+  const gap = 10;
+  const top = trayTop() + 14;
+  const w = (LOGICAL_WIDTH - 32 - gap * 2) / 3;
+  return { x: 16 + index * (w + gap), y: top, w, h: 84 };
+}
+
+export function hitZoneChip(x: number, y: number, count: number): number | null {
+  for (let i = 0; i < count; i++) {
+    if (rectContains(zoneChipRect(i), x, y)) return i;
+  }
+  return null;
+}
+
+function drawZoneRow(ctx: CanvasRenderingContext2D, view: TrayView): void {
+  const zones: ZoneType[] = ['residential', 'commercial', 'industrial'];
+  zones.forEach((z, i) => {
+    const r = zoneChipRect(i);
+    const meta = ZONE_META[z];
+    const active = view.selectedZone === z;
+    fillRoundRect(ctx, r, 12, active ? meta.tint.replace('0.20', '0.55') : 'rgba(255,255,255,0.03)');
+    strokeRoundRect(ctx, r, 12, active ? meta.outline : COLORS.hairline, active ? 2 : 1);
+    drawText(ctx, meta.short, r.x + 14, r.y + 30, {
+      font: FONTS.mono(20, 700),
+      color: active ? '#fff' : COLORS.textMuted,
+      letterSpacing: 1.6,
+    });
+    drawText(ctx, active ? 'PAINTING' : 'PAINT ZONE', r.x + 14, r.y + 58, {
+      font: FONTS.mono(14, 600),
+      color: active ? COLORS.goldBright : 'rgba(160,141,120,0.75)',
+      letterSpacing: 1.2,
+    });
+  });
+}
+
 function drawBuildTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
+  drawZoneRow(ctx, view);
   const list = allowedBuildings(view);
   if (list.length === 0) {
     drawText(ctx, 'No buildings unlocked in this era.', LOGICAL_WIDTH / 2, trayTop() + 110, {
@@ -185,28 +236,146 @@ function drawBuildTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
   });
 }
 
+export interface PeopleLayout {
+  give: { x: number; y: number; w: number; h: number };
+  ignore: { x: number; y: number; w: number; h: number };
+}
+
+export function peopleButtons(): PeopleLayout {
+  const h = 132;
+  const y = LOGICAL_HEIGHT - tabHeight() - h - 20;
+  const gap = 16;
+  const w = (LOGICAL_WIDTH - 64 - gap) / 2;
+  return {
+    give: { x: 32, y, w, h },
+    ignore: { x: 32 + w + gap, y, w, h },
+  };
+}
+
+function happinessColor(v: number): string {
+  return v >= 60 ? COLORS.positive : v >= 35 ? COLORS.gold : COLORS.danger;
+}
+
 function drawWorkerTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
-  const y = trayTop() + 26;
-  drawText(ctx, 'POPULATION', 32, y + 8, {
-    font: FONTS.mono(18, 600),
+  const y = trayTop() + 24;
+  const s = view.society;
+  drawText(ctx, 'PEOPLE', 32, y + 6, {
+    font: FONTS.mono(18, 700),
     color: COLORS.textMuted,
-    letterSpacing: 2,
+    letterSpacing: 2.2,
   });
-  drawText(ctx, String(view.population), 32, y + 54, {
-    font: FONTS.display(48, 700),
-    color: COLORS.parchment,
+
+  if (!s) {
+    drawText(ctx, 'No households yet. Paint a residential zone.', LOGICAL_WIDTH / 2, y + 90, {
+      font: FONTS.body(24),
+      color: COLORS.textMuted,
+      align: 'center',
+    });
+    return;
+  }
+
+  // Stat row
+  const stats: Array<[string, string, string]> = [
+    ['POP', String(s.population), COLORS.parchment],
+    ['HOMES', String(s.households), COLORS.parchment],
+    ['MOOD', `${s.happiness}`, happinessColor(s.happiness)],
+    ['UNREST', `${s.unrest}`, s.unrest > 50 ? COLORS.danger : COLORS.textMuted],
+  ];
+  const cw = (LOGICAL_WIDTH - 64) / stats.length;
+  stats.forEach(([label, val, color], i) => {
+    const cx = 32 + i * cw;
+    drawText(ctx, label, cx, y + 38, {
+      font: FONTS.mono(14, 600),
+      color: COLORS.textMuted,
+      letterSpacing: 1.6,
+    });
+    drawText(ctx, val, cx, y + 78, { font: FONTS.display(34, 700), color });
   });
-  drawText(ctx, `${view.employed} employed · ${view.idle} idle`, 32, y + 92, {
-    font: FONTS.body(26, 500),
-    color: COLORS.textMuted,
+
+  // Selected district card
+  if (view.selectedGroup) {
+    const g = view.selectedGroup;
+    const card = { x: 32, y: y + 96, w: LOGICAL_WIDTH - 64, h: 240 };
+    fillRoundRect(ctx, card, 14, 'rgba(255,255,255,0.04)');
+    strokeRoundRect(ctx, card, 14, COLORS.hairline, 1);
+    drawText(ctx, g.name, card.x + 18, card.y + 34, {
+      font: FONTS.display(28, 700),
+      color: COLORS.parchment,
+    });
+    drawText(ctx, `${g.households} souls · mood ${g.happiness}`, card.x + 18, card.y + 60, {
+      font: FONTS.body(20),
+      color: COLORS.textMuted,
+    });
+    drawText(ctx, g.problem.title, card.x + 18, card.y + 100, {
+      font: FONTS.display(24, 600),
+      color: COLORS.goldBright,
+    });
+    drawParagraph(
+      ctx,
+      g.problem.detail,
+      { x: card.x + 18, y: card.y + 112, w: card.w - 36, h: 96 },
+      FONTS.body(19),
+      25,
+      COLORS.text,
+    );
+    const b = peopleButtons();
+    const cost = `−${g.problem.cost.coin}c${g.problem.cost.food ? ` −${g.problem.cost.food}f` : ''}`;
+    drawActionButton(ctx, b.give, 'Give supplies', cost, true);
+    drawActionButton(ctx, b.ignore, 'Ignore', `+${g.problem.unrest} unrest`, false);
+    return;
+  }
+
+  // District list
+  drawText(ctx, 'TAP A HOUSE OR ZONE ON THE MAP', LOGICAL_WIDTH / 2, y + 120, {
+    font: FONTS.mono(15, 600),
+    color: 'rgba(243,230,208,0.45)',
+    align: 'center',
+    letterSpacing: 1.4,
   });
-  drawText(ctx, 'Idle workers still consume food.', 32, y + 130, {
-    font: FONTS.body(21),
-    color: 'rgba(160,141,120,0.8)',
+  const listTop = y + 150;
+  const rowH = 92;
+  s.groups.slice(0, 4).forEach((g, i) => {
+    const r = { x: 32, y: listTop + i * (rowH + 8), w: LOGICAL_WIDTH - 64, h: rowH };
+    fillRoundRect(ctx, r, 12, 'rgba(255,255,255,0.03)');
+    drawText(ctx, g.name, r.x + 16, r.y + 32, {
+      font: FONTS.body(21, 600),
+      color: COLORS.parchment,
+      maxWidth: r.w - 150,
+    });
+    drawText(ctx, g.problem.title, r.x + 16, r.y + 60, {
+      font: FONTS.body(18),
+      color: g.problem.kind === 'none' ? COLORS.positive : COLORS.textMuted,
+      maxWidth: r.w - 150,
+    });
+    drawText(ctx, `${g.households} souls`, r.x + r.w - 16, r.y + 34, {
+      font: FONTS.mono(15, 600),
+      color: COLORS.textMuted,
+      align: 'right',
+    });
+    drawText(ctx, `mood ${g.happiness}`, r.x + r.w - 16, r.y + 62, {
+      font: FONTS.mono(15, 600),
+      color: happinessColor(g.happiness),
+      align: 'right',
+    });
   });
-  drawText(ctx, 'Tap a building on the map to assign workers.', 32, y + 170, {
-    font: FONTS.body(21),
-    color: COLORS.gold,
+}
+
+function drawActionButton(
+  ctx: CanvasRenderingContext2D,
+  r: { x: number; y: number; w: number; h: number },
+  label: string,
+  sub: string,
+  primary: boolean,
+): void {
+  fillRoundRect(ctx, r, 14, primary ? COLORS.gold : 'rgba(255,255,255,0.06)');
+  if (!primary) strokeRoundRect(ctx, r, 14, COLORS.hairline, 1);
+  drawText(ctx, label, r.x + 18, r.y + r.h - 48, {
+    font: FONTS.body(23, 700),
+    color: primary ? COLORS.ink : COLORS.text,
+  });
+  drawText(ctx, sub, r.x + 18, r.y + r.h - 20, {
+    font: FONTS.mono(15, 600),
+    color: primary ? 'rgba(35,26,18,0.72)' : COLORS.textMuted,
   });
 }
 
@@ -302,6 +471,120 @@ function drawResearchTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
     align: 'center',
     letterSpacing: 1.6,
   });
+}
+
+
+export function armyPayButton(): { x: number; y: number; w: number; h: number } {
+  const h = 132;
+  return { x: 32, y: LOGICAL_HEIGHT - tabHeight() - h - 20, w: LOGICAL_WIDTH - 64, h };
+}
+
+export function commanderRowRect(index: number): { x: number; y: number; w: number; h: number } {
+  const top = trayTop() + 132;
+  return { x: 32, y: top + index * 86, w: LOGICAL_WIDTH - 64, h: 78 };
+}
+
+export function hitCommanderRow(x: number, y: number, count: number): number | null {
+  for (let i = 0; i < count; i++) {
+    if (rectContains(commanderRowRect(i), x, y)) return i;
+  }
+  return null;
+}
+
+function moraleColor(v: number): string {
+  return v >= 65 ? COLORS.positive : v >= 40 ? COLORS.gold : COLORS.danger;
+}
+
+function drawArmyTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
+  const y = trayTop() + 22;
+  const a = view.army;
+  drawText(ctx, 'THE ARMY', 32, y + 6, {
+    font: FONTS.mono(18, 700),
+    color: COLORS.textMuted,
+    letterSpacing: 2.2,
+  });
+
+  if (!a) {
+    drawText(ctx, 'No garrison here. Build a barracks.', LOGICAL_WIDTH / 2, y + 90, {
+      font: FONTS.body(24),
+      color: COLORS.textMuted,
+      align: 'center',
+    });
+    return;
+  }
+
+  const stats: Array<[string, string, string]> = [
+    ['TROOPS', String(a.garrison), COLORS.parchment],
+    ['MORALE', String(a.morale), moraleColor(a.morale)],
+    ['SUPPLY', String(a.supply), moraleColor(a.supply)],
+    ['PAY', `${a.payCost}c`, COLORS.gold],
+  ];
+  const cw = (LOGICAL_WIDTH - 64) / stats.length;
+  stats.forEach(([label, val, color], i) => {
+    const cx = 32 + i * cw;
+    drawText(ctx, label, cx, y + 34, {
+      font: FONTS.mono(14, 600),
+      color: COLORS.textMuted,
+      letterSpacing: 1.6,
+    });
+    drawText(ctx, val, cx, y + 72, { font: FONTS.display(32, 700), color });
+  });
+
+  if (a.garrison === 0) {
+    drawText(ctx, 'Raise a barracks to station troops in this city.', 32, y + 120, {
+      font: FONTS.body(21),
+      color: COLORS.textMuted,
+      maxWidth: LOGICAL_WIDTH - 64,
+    });
+    return;
+  }
+
+  // Commander roster
+  a.commanders.slice(0, 3).forEach((c, i) => {
+    const r = commanderRowRect(i);
+    const selected = view.selectedCommander === i;
+    fillRoundRect(ctx, r, 12, selected ? 'rgba(217,164,65,0.16)' : 'rgba(255,255,255,0.03)');
+    if (selected) strokeRoundRect(ctx, r, 12, COLORS.gold, 2);
+    drawText(ctx, c.name, r.x + 16, r.y + 28, {
+      font: FONTS.body(20, 700),
+      color: selected ? COLORS.goldBright : COLORS.parchment,
+      maxWidth: r.w - 150,
+    });
+    drawText(ctx, c.role, r.x + 16, r.y + 53, {
+      font: FONTS.body(16),
+      color: COLORS.textMuted,
+      maxWidth: r.w - 150,
+    });
+    drawText(ctx, `mood ${c.morale}`, r.x + r.w - 16, r.y + 30, {
+      font: FONTS.mono(16, 600),
+      color: moraleColor(c.morale),
+      align: 'right',
+    });
+    drawText(ctx, `skill ${c.skill}`, r.x + r.w - 16, r.y + 54, {
+      font: FONTS.mono(15, 600),
+      color: COLORS.textMuted,
+      align: 'right',
+    });
+  });
+
+  const picked = view.selectedCommander;
+  if (picked !== null && picked !== undefined) {
+    const c = a.commanders[picked];
+    if (c) {
+      const cardY = trayTop() + 132 + 3 * 86 + 6;
+      drawParagraph(
+        ctx,
+        `“${c.note}”`,
+        { x: 36, y: cardY, w: LOGICAL_WIDTH - 72, h: 90 },
+        FONTS.display(20),
+        26,
+        COLORS.parchmentDim,
+      );
+    }
+  }
+
+  const b = armyPayButton();
+  drawActionButton(ctx, b, 'Distribute pay', `−${a.payCost} coin · +morale`, true);
 }
 
 function drawStubTab(ctx: CanvasRenderingContext2D, view: TrayView): void {

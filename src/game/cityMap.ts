@@ -12,12 +12,17 @@ export const TILE_COUNT = CITY_SIZE * CITY_SIZE;
 
 export type Terrain = 'grass' | 'sand' | 'stone' | 'water';
 
+/** Player-painted land use. See game/zones.ts for the rules. */
+export type Zone = 'residential' | 'commercial' | 'industrial';
+
 export interface Tile {
   /** Grid index, same as y * CITY_SIZE + x. */
   i: number;
   terrain: Terrain;
   buildingId: string | null;
   road: boolean;
+  /** Painted zone, or null. */
+  zone?: Zone | null;
   /** Base worker slots for the tile's building (authoritative copy in JSON). */
   workerSlots: number;
   /** How many workers are currently assigned. */
@@ -50,6 +55,7 @@ export function makeTile(x: number, y: number, terrain: Terrain): Tile {
     terrain,
     buildingId: null,
     road: false,
+    zone: null,
     workerSlots: 0,
     workers: 0,
     level: 1,
@@ -99,6 +105,9 @@ export function generateCityMap(seed: string, biome: string): CityMap {
 
 /** Ensures a loaded save has all tiles (forward compatibility). */
 export function normalizeCityMap(map: CityMap): CityMap {
+  for (const t of map.tiles) {
+    if (t.zone === undefined) t.zone = null;
+  }
   if (map.tiles.length === TILE_COUNT) return map;
   const tiles = map.tiles.slice(0, TILE_COUNT);
   for (let i = tiles.length; i < TILE_COUNT; i++) {
