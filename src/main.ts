@@ -176,14 +176,19 @@ function boot(): void {
     render: () => {
       viewport.beginFrame();
       router.render(0);
-      hud.render(ctx, {
-        scene: router.currentName,
-        fps: loop.fps,
-        dpr: viewport.metrics.deviceScale,
-        viewScale: viewport.metrics.viewScale,
-        fit: 'fill',
-        insets: viewport.safeInsetsLogical(),
-      });
+      // Debug HUD stays hidden in a normal session; the small corner chip or
+      // the backtick key reveals it for layout work.
+      hud.renderHandle(ctx);
+      if (hud.visible) {
+        hud.render(ctx, {
+          scene: router.currentName,
+          fps: loop.fps,
+          dpr: viewport.metrics.deviceScale,
+          viewScale: viewport.metrics.viewScale,
+          fit: 'fill',
+          insets: viewport.safeInsetsLogical(),
+        });
+      }
     },
   });
 

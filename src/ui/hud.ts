@@ -12,10 +12,10 @@ export interface HudInfo {
 }
 
 export class DebugHud {
-  visible = true;
+  visible = false;
   private history: number[] = [];
-  /** Tap rect for the hide/show chip. */
-  toggleRect: Rect = { x: LOGICAL_WIDTH - 190, y: 22, w: 168, h: 52 };
+  /** Small corner handle; also the tap target that shows/hides the panel. */
+  toggleRect: Rect = { x: LOGICAL_WIDTH - 116, y: 20, w: 96, h: 40 };
   offsetY = 0;
 
   toggleAt(x: number, y: number): boolean {
@@ -23,29 +23,30 @@ export class DebugHud {
     return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   }
 
+  /** Tiny corner handle, dimmed so it never competes with the art. */
+  renderHandle(ctx: CanvasRenderingContext2D): void {
+    const chip = this.toggleRect;
+    ctx.save();
+    ctx.globalAlpha = this.visible ? 0.75 : 0.28;
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.strokeStyle = COLORS.hairline;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(chip.x, chip.y, chip.w, chip.h, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = FONTS.mono(18, 600);
+    ctx.fillStyle = COLORS.textMuted;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this.visible ? 'HUD' : '···', chip.x + chip.w / 2, chip.y + chip.h / 2 + 1);
+    ctx.restore();
+  }
+
   render(ctx: CanvasRenderingContext2D, info: HudInfo): void {
     this.history.push(info.fps);
     if (this.history.length > 40) this.history.shift();
     const avg = this.history.reduce((a, b) => a + b, 0) / Math.max(1, this.history.length);
-
-    // Always-visible chip, even when the panel is closed.
-    const chip = this.toggleRect;
-    ctx.save();
-    ctx.globalAlpha = 0.9;
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.strokeStyle = COLORS.hairline;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(chip.x, chip.y, chip.w, chip.h, 10);
-    ctx.fill();
-    ctx.stroke();
-    ctx.font = FONTS.mono(22);
-    ctx.fillStyle = COLORS.textMuted;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(this.visible ? 'HUD ON' : 'HUD OFF', chip.x + chip.w / 2, chip.y + chip.h / 2 + 1);
-    ctx.restore();
-
     if (!this.visible) return;
 
     const x = 24;
