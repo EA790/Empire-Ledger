@@ -181,6 +181,36 @@ Order matters: `npm run build` must run **before** `npx cap add android`
 (otherwise Capacitor warns the web assets are missing) and before
 `npx cap sync android` (which errors out without `dist/`).
 
+### Making the keystore (once, on a computer with Java)
+
+If there is no keystore yet, create one and keep the file safe — losing it
+means every future build needs an uninstall first:
+
+```sh
+keytool -genkeypair -v \
+  -keystore empire-release.jks \
+  -alias empire \
+  -keyalg RSA -keysize 4096 -validity 10000 \
+  -storepass 'CHOOSE_A_PASSWORD' \
+  -keypass 'CHOOSE_A_PASSWORD' \
+  -dname "CN=Empire Ledger, O=Empire Ledger, C=US"
+
+base64 -w0 empire-release.jks > empire-release.b64   # macOS: base64 -i
+```
+
+Then add four secrets in GitHub → Settings → Secrets and variables → Actions:
+
+1. `ANDROID_KEYSTORE_BASE64` — the whole contents of `empire-release.b64`
+2. `ANDROID_KEYSTORE_PASSWORD` — the password you chose
+3. `ANDROID_KEY_ALIAS` — `empire`
+4. `ANDROID_KEY_PASSWORD` — the same password
+
+Re-run the workflow (Actions → Android release → Re-run jobs) or push again.
+
+**First install only:** if the APK already on the phone was signed with a
+debug key, Android refuses to replace it with a differently-signed build.
+Uninstall once, then every later build upgrades in place.
+
 Local dry run:
 
 ```sh
