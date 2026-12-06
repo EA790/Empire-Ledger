@@ -25,11 +25,12 @@ import erasJson from '../data/eras.json';
 import researchJson from '../data/research.json';
 import unitsJson from '../data/units.json';
 import adjacencyJson from '../data/adjacency.json';
+import materialsJson from '../data/materials.json';
 
 const loaded = loadData({
   world: worldJson, places: placesJson, figures: figuresJson, events: eventsJson,
   civs: civsJson, buildings: buildingsJson, eras: erasJson, research: researchJson,
-  units: unitsJson, adjacency: adjacencyJson,
+  units: unitsJson, adjacency: adjacencyJson, materials: materialsJson,
 });
 if (!loaded.ok) throw new Error('data invalid');
 const data = loaded.data;
@@ -53,7 +54,7 @@ describe('Game creation', () => {
 
   it('serializes to plain JSON with no undefined or class instances', () => {
     const json = serialize(newGame());
-    expect(json).toContain('"version":5');
+    expect(json).toContain('"version":6');
     const back = deserialize(json);
     expect(back).toEqual(newGame());
   });

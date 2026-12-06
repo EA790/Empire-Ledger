@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "buildings": [
     {
       "id": "house",
@@ -10,7 +10,15 @@
         1
       ],
       "cost": {
-        "coin": 20,
+        "materials": {
+          "wood": 6,
+          "stone": 0,
+          "clay": 4,
+          "copper": 0,
+          "tin": 0,
+          "iron": 0,
+          "marble": 0
+        },
         "manpower": 0
       },
       "workers": 0,
@@ -37,7 +45,15 @@
         1
       ],
       "cost": {
-        "coin": 25,
+        "materials": {
+          "wood": 4,
+          "stone": 0,
+          "clay": 2,
+          "copper": 0,
+          "tin": 0,
+          "iron": 0,
+          "marble": 0
+        },
         "manpower": 1
       },
       "workers": 2,
@@ -64,7 +80,15 @@
         1
       ],
       "cost": {
-        "coin": 40,
+        "materials": {
+          "wood": 10,
+          "stone": 4,
+          "clay": 6,
+          "copper": 0,
+          "tin": 0,
+          "iron": 0,
+          "marble": 0
+        },
         "manpower": 1
       },
       "workers": 2,
@@ -91,7 +115,15 @@
         1
       ],
       "cost": {
-        "coin": 60,
+        "materials": {
+          "wood": 12,
+          "stone": 6,
+          "clay": 8,
+          "copper": 0,
+          "tin": 0,
+          "iron": 0,
+          "marble": 0
+        },
         "manpower": 1
       },
       "workers": 3,
@@ -118,7 +150,15 @@
         1
       ],
       "cost": {
-        "coin": 70,
+        "materials": {
+          "wood": 14,
+          "stone": 12,
+          "clay": 0,
+          "copper": 0,
+          "tin": 0,
+          "iron": 0,
+          "marble": 0
+        },
         "manpower": 2
       },
       "workers": 2,
@@ -145,7 +185,15 @@
         1
       ],
       "cost": {
-        "coin": 90,
+        "materials": {
+          "wood": 8,
+          "stone": 16,
+          "clay": 0,
+          "copper": 0,
+          "tin": 0,
+          "iron": 0,
+          "marble": 8
+        },
         "manpower": 1
       },
       "workers": 3,
@@ -172,7 +220,15 @@
         1
       ],
       "cost": {
-        "coin": 45,
+        "materials": {
+          "wood": 0,
+          "stone": 14,
+          "clay": 0,
+          "copper": 0,
+          "tin": 0,
+          "iron": 0,
+          "marble": 6
+        },
         "manpower": 1
       },
       "workers": 1,
@@ -193,7 +249,15 @@
         1
       ],
       "cost": {
-        "coin": 120,
+        "materials": {
+          "wood": 0,
+          "stone": 10,
+          "clay": 0,
+          "copper": 0,
+          "tin": 0,
+          "iron": 0,
+          "marble": 18
+        },
         "manpower": 3
       },
       "workers": 0,
@@ -214,7 +278,15 @@
         1
       ],
       "cost": {
-        "coin": 40,
+        "materials": {
+          "wood": 0,
+          "stone": 16,
+          "clay": 0,
+          "copper": 0,
+          "tin": 0,
+          "iron": 0,
+          "marble": 0
+        },
         "manpower": 2
       },
       "workers": 0,
@@ -235,7 +307,15 @@
         1
       ],
       "cost": {
-        "coin": 5,
+        "materials": {
+          "wood": 0,
+          "stone": 1,
+          "clay": 1,
+          "copper": 0,
+          "tin": 0,
+          "iron": 0,
+          "marble": 0
+        },
         "manpower": 0
       },
       "workers": 0,

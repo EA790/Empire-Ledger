@@ -13,6 +13,8 @@ import type { ZoneType } from '../game/zones';
 import { ZONE_META } from '../game/zones';
 import type { ArmyView, PopGroup, SocietyView } from '../game/society';
 import type { Demand } from '../game/growth';
+import { shortMaterialCost, type MaterialMeta } from '../game/materials';
+import type { CraftOrder } from '../game/state';
 
 /** Tray occupies the bottom 40% of the live design height. */
 export function trayTop(): number {
@@ -27,11 +29,12 @@ export function tabHeight(): number {
   return Math.round(Math.max(132, Math.min(150, LOGICAL_HEIGHT * 0.055)));
 }
 
-export type CityTab = 'build' | 'people' | 'army' | 'research' | 'city';
+export type CityTab = 'build' | 'people' | 'army' | 'craft' | 'research' | 'city';
 
 export const TABS: Array<{ id: CityTab; label: string }> = [
   { id: 'build', label: 'BUILD' },
   { id: 'people', label: 'PEOPLE' },
+  { id: 'craft', label: 'CRAFT' },
   { id: 'army', label: 'ARMY' },
   { id: 'research', label: 'CITY' },
 ];
@@ -86,6 +89,13 @@ export interface TrayView {
   demand?: Demand;
   /** Whether the city simulation is running. */
   paused?: boolean;
+  /** Material names/colours, for palette cards and the craft queue. */
+  materialMeta?: Record<string, MaterialMeta>;
+  /** This city's stock, for affordability colouring. */
+  materials?: Record<string, number>;
+  /** Recipes the queue can fill, and the live production line. */
+  recipes?: Array<{ id: string; name: string; station: string; seconds: number; needs: Record<string, number> }>;
+  craftQueue?: CraftOrder[];
 }
 
 /** Rows in the research tab: one card per node, 3 per row. */
@@ -165,6 +175,7 @@ export function drawTray(ctx: CanvasRenderingContext2D, view: TrayView, pressed:
   else if (view.tab === 'people') drawWorkerTab(ctx, view);
   else if (view.tab === 'army') drawArmyTab(ctx, view);
   else if (view.tab === 'research') drawResearchTab(ctx, view);
+  else if (view.tab === 'craft') drawCraftTab(ctx, view);
   else drawStubTab(ctx, view);
 }
 
@@ -261,27 +272,68 @@ function drawBuildTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
       color: selected ? COLORS.goldBright : COLORS.text,
       align: 'center',
     });
-    drawText(ctx, `${def.cost.coin}c · ${def.workers}w`, r.x + r.w / 2, r.y + r.h - 12, {
-      font: FONTS.mono(17, 500),
+    const costText = shortMaterialCost(def.cost.materials);
+    drawText(ctx, costText, r.x + r.w / 2, r.y + r.h - 12, {
+      font: FONTS.mono(15, 600),
       color: COLORS.textMuted,
       align: 'center',
+      maxWidth: r.w - 8,
     });
   });
 }
 
+/**
+ * Craft queue panel: the live line at the top, recipe cards underneath in a
+ * 2-column grid. Fits the 40% tray without scrolling on a 390px phone.
+ */
+export function craftRecipeRect(index: number): { x: number; y: number; w: number; h: number } {
+  const cols = 2;
+  const gap = 12;
+  const top = trayTop() + 206;
+  const bodyH = LOGICAL_HEIGHT - tabHeight() - top - 12;
+  const w = (LOGICAL_WIDTH - 40 - gap * (cols - 1)) / cols;
+  const h = Math.max(96, Math.min(168, (bodyH - gap) / 2));
+  const col = index % cols;
+  const row = Math.floor(index / cols);
+  return { x: 20 + col * (w + gap), y: top + row * (h + gap), w, h };
+}
+
+export function hitCraftRecipe(x: number, y: number, count: number): number | null {
+  for (let i = 0; i < count; i++) {
+    if (rectContains(craftRecipeRect(i), x, y)) return i;
+  }
+  return null;
+}
+
+/** The "+5 / +20" order-size buttons on a recipe card. */
+export function craftQtyButton(index: number, which: 0 | 1): { x: number; y: number; w: number; h: number } {
+  const r = craftRecipeRect(index);
+  const bw = 62;
+  return { x: r.x + r.w - bw * (which === 0 ? 2 : 1) - 10, y: r.y + r.h - 44, w: bw - 8, h: 36 };
+}
+
+/** The queue rows at the top of the craft tab (head order first). */
+export function craftQueueRow(index: number): { x: number; y: number; w: number; h: number } {
+  return { x: 20, y: trayTop() + 46 + index * 44, w: LOGICAL_WIDTH - 40, h: 40 };
+}
+
 export interface PeopleLayout {
-  give: { x: number; y: number; w: number; h: number };
+  /** Donate food from the granary. */
+  food: { x: number; y: number; w: number; h: number };
+  /** Donate coin from the treasury. */
+  coin: { x: number; y: number; w: number; h: number };
   ignore: { x: number; y: number; w: number; h: number };
 }
 
 export function peopleButtons(): PeopleLayout {
-  const h = 132;
+  const h = 128;
   const y = LOGICAL_HEIGHT - tabHeight() - h - 20;
-  const gap = 16;
-  const w = (LOGICAL_WIDTH - 64 - gap) / 2;
+  const gap = 12;
+  const w = (LOGICAL_WIDTH - 64 - gap * 2) / 3;
   return {
-    give: { x: 32, y, w, h },
-    ignore: { x: 32 + w + gap, y, w, h },
+    food: { x: 32, y, w, h },
+    coin: { x: 32 + w + gap, y, w, h },
+    ignore: { x: 32 + (w + gap) * 2, y, w, h },
   };
 }
 
@@ -352,8 +404,12 @@ function drawWorkerTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
       COLORS.text,
     );
     const b = peopleButtons();
-    const cost = `−${g.problem.cost.coin}c${g.problem.cost.food ? ` −${g.problem.cost.food}f` : ''}`;
-    drawActionButton(ctx, b.give, 'Give supplies', cost, true);
+    const foodNeed = Math.max(6, g.problem.cost.food || 0);
+    const coinNeed = Math.max(4, g.problem.cost.coin || 0);
+    const canFood = (view.materials && view.materials.food ? 0 : 0) + 0; // stock check happens in scene
+    void canFood;
+    drawActionButton(ctx, b.food, 'Give food', `−${foodNeed} food`, true);
+    drawActionButton(ctx, b.coin, 'Give coin', `−${coinNeed} coin`, false);
     drawActionButton(ctx, b.ignore, 'Ignore', `+${g.problem.unrest} unrest`, false);
     return;
   }
@@ -428,7 +484,7 @@ function drawResearchTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
     color: COLORS.textMuted,
     letterSpacing: 2.4,
   });
-  drawText(ctx, `${done}/${research.research.length} KNOWN · ${Math.floor(state.resources.coin)} COIN`, LOGICAL_WIDTH - 32, trayTop() + 22, {
+  drawText(ctx, `${done}/${research.research.length} KNOWN · ${Math.floor(state.researchPoints)} RP`, LOGICAL_WIDTH - 32, trayTop() + 22, {
     font: FONTS.mono(18, 600),
     color: COLORS.gold,
     align: 'right',
@@ -449,7 +505,7 @@ function drawResearchTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
     const r = researchCardRect(i);
     const known = completed.has(id);
     const prereqMet = node.requires.every((req) => completed.has(req));
-    const affordable = state.resources.coin >= node.cost;
+    const affordable = state.researchPoints >= node.rp;
     const available = !known && prereqMet;
 
     fillRoundRect(ctx, r, 12, known ? 'rgba(123,191,138,0.12)' : COLORS.panelRaised);
@@ -479,7 +535,7 @@ function drawResearchTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
         align: 'right',
       });
     } else {
-      drawText(ctx, `${node.cost}c`, r.x + r.w - 12, r.y + 54, {
+      drawText(ctx, `${node.rp} RP`, r.x + r.w - 12, r.y + 54, {
         font: FONTS.mono(17, 700),
         color: affordable ? COLORS.gold : COLORS.danger,
         align: 'right',
@@ -498,7 +554,7 @@ function drawResearchTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
     });
   });
 
-  drawText(ctx, 'TAP A CARD TO SPEND COIN AND LEARN IT', LOGICAL_WIDTH / 2, LOGICAL_HEIGHT - tabHeight() - 20, {
+  drawText(ctx, 'TAP A CARD TO SPEND RESEARCH POINTS', LOGICAL_WIDTH / 2, LOGICAL_HEIGHT - tabHeight() - 20, {
     font: FONTS.mono(15, 600),
     color: 'rgba(243,230,208,0.45)',
     align: 'center',
@@ -506,6 +562,126 @@ function drawResearchTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
   });
 }
 
+
+/**
+ * CRAFT tab. The production line sits at the top, so "what is being made and
+ * how long" is the first thing read. Below it, one card per recipe with its
+ * inputs, time per unit and two order-size buttons.
+ */
+function drawCraftTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
+  const queue = view.craftQueue ?? [];
+  const recipes = view.recipes ?? [];
+  const meta = view.materialMeta ?? {};
+  const store = view.materials ?? {};
+
+  drawText(ctx, 'WORKSHOP', 32, trayTop() + 26, {
+    font: FONTS.mono(18, 700),
+    color: COLORS.textMuted,
+    letterSpacing: 2.4,
+  });
+  drawText(
+    ctx,
+    queue.length === 0 ? 'LINE IDLE' : `${queue.length} ORDER${queue.length === 1 ? '' : 'S'} QUEUED`,
+    LOGICAL_WIDTH - 32,
+    trayTop() + 26,
+    {
+      font: FONTS.mono(16, 700),
+      color: queue.length === 0 ? 'rgba(160,141,120,0.7)' : COLORS.gold,
+      align: 'right',
+      letterSpacing: 1.4,
+    },
+  );
+
+  // Production line rows (up to 3 visible), head first with a progress bar.
+  if (queue.length === 0) {
+    fillRoundRect(ctx, { x: 20, y: trayTop() + 40, w: LOGICAL_WIDTH - 40, h: 62 }, 12, 'rgba(255,255,255,0.03)');
+    drawText(ctx, 'Tap a recipe below to start a batch.', 34, trayTop() + 78, {
+      font: FONTS.body(20),
+      color: 'rgba(160,141,120,0.85)',
+    });
+  } else {
+    queue.slice(0, 3).forEach((o, i) => {
+      const r = craftQueueRow(i);
+      fillRoundRect(ctx, r, 10, i === 0 ? 'rgba(217,164,65,0.13)' : 'rgba(255,255,255,0.035)');
+      if (i === 0) strokeRoundRect(ctx, r, 10, COLORS.gold, 1.5);
+      const progress = Math.min(1, (o.done + (o.remaining > 0 ? 1 - o.remaining / Math.max(1, o.perUnit) : 0)) / Math.max(1, o.qty));
+      drawText(ctx, `${o.done}/${o.qty} ${o.goodName}`, r.x + 14, r.y + 26, {
+        font: FONTS.body(19, 600),
+        color: i === 0 ? COLORS.parchment : COLORS.parchmentDim,
+        maxWidth: r.w - 190,
+      });
+      drawText(ctx, `${formatCraftTime(o.remaining)} · ${o.station}`, r.x + r.w - 14, r.y + 26, {
+        font: FONTS.mono(14, 600),
+        color: i === 0 ? COLORS.goldBright : 'rgba(160,141,120,0.8)',
+        align: 'right',
+      });
+      fillRoundRect(ctx, { x: r.x + 14, y: r.y + 32, w: r.w - 28, h: 5 }, 3, 'rgba(0,0,0,0.4)');
+      fillRoundRect(ctx, { x: r.x + 14, y: r.y + 32, w: Math.max(2, (r.w - 28) * progress), h: 5 }, 3, COLORS.gold);
+    });
+  }
+
+  // Recipe cards, 2 columns.
+  recipes.forEach((recipe, i) => {
+    const r = craftRecipeRect(i);
+    if (r.y + r.h > LOGICAL_HEIGHT - tabHeight()) return;
+    const affordable = canPayRecipe(store, recipe.needs);
+    fillRoundRect(ctx, r, 12, COLORS.panelRaised);
+    strokeRoundRect(ctx, r, 12, affordable ? COLORS.hairline : 'rgba(217,86,63,0.35)', 1);
+
+    drawText(ctx, recipe.name, r.x + 12, r.y + 26, {
+      font: FONTS.body(19, 700),
+      color: affordable ? COLORS.parchment : COLORS.parchmentDim,
+      maxWidth: r.w - 24,
+    });
+    const needText = Object.entries(recipe.needs)
+      .filter(([, n]) => n > 0)
+      .map(([id, n]) => `${n}${meta[id]?.short ?? id.slice(0, 2).toUpperCase()}`)
+      .join('  ');
+    drawText(ctx, needText, r.x + 12, r.y + 50, {
+      font: FONTS.mono(13, 600),
+      color: affordable ? COLORS.text : COLORS.danger,
+      maxWidth: r.w - 110,
+    });
+    drawText(ctx, `${formatCraftTime(recipe.seconds)}/u`, r.x + r.w - 12, r.y + 50, {
+      font: FONTS.mono(13, 600),
+      color: COLORS.textMuted,
+      align: 'right',
+    });
+
+    // Order-size buttons.
+    [5, 20].forEach((qty, which) => {
+      const b = craftQtyButton(i, which as 0 | 1);
+      const ok = canPayRecipe(store, recipe.needs, qty);
+      fillRoundRect(ctx, b, 8, ok ? 'rgba(217,164,65,0.22)' : 'rgba(255,255,255,0.04)');
+      drawText(ctx, `+${qty}`, b.x + b.w / 2, b.y + b.h / 2 + 1, {
+        font: FONTS.mono(16, 700),
+        color: ok ? COLORS.goldBright : 'rgba(160,141,120,0.55)',
+        align: 'center',
+        baseline: 'middle',
+      });
+    });
+    drawText(ctx, recipe.station.toUpperCase(), r.x + 12, r.y + r.h - 16, {
+      font: FONTS.mono(12, 600),
+      color: 'rgba(160,141,120,0.7)',
+      letterSpacing: 1.2,
+    });
+  });
+}
+
+function canPayRecipe(store: Record<string, number>, needs: Record<string, number>, qty = 1): boolean {
+  for (const [id, n] of Object.entries(needs)) {
+    if (n > 0 && (store[id] ?? 0) < n * qty) return false;
+  }
+  return true;
+}
+
+function formatCraftTime(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return rem > 0 ? `${m}m ${rem}s` : `${m}m`;
+}
 
 export function armyPayButton(): { x: number; y: number; w: number; h: number } {
   const h = 132;

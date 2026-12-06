@@ -29,6 +29,12 @@ export interface CityEconomy {
   taxBonus: number;
   /** Buildings at each level, for the HUD. */
   levels: { one: number; two: number; three: number };
+  /** Research Points per turn from academies and temples. */
+  researchPoints: number;
+  /** Crafting stations the city can staff, from workshop levels. */
+  stations: string[];
+  /** Scholars and priests feeding the RP trickle. */
+  scholars: number;
 }
 
 const ZERO: ResourcePool = { food: 0, coin: 0, manpower: 0, influence: 0 };
@@ -162,6 +168,9 @@ export function computeEconomy(
   let landTotal = 0;
   let landCount = 0;
   const levels = { one: 0, two: 0, three: 0 };
+  let researchPoints = 0;
+  let scholars = 0;
+  const stations = new Set<string>();
 
   for (let i = 0; i < map.tiles.length; i++) {
     const t = map.tiles[i];
@@ -170,6 +179,33 @@ export function computeEconomy(
     const y = Math.floor(t.i / CITY_SIZE);
     if (t.buildingId === 'temple' && t.anchor !== false) temples++;
     if (t.buildingId === 'house' && t.anchor !== false) houses++;
+
+    // Research Points: an academy is the engine, a temple a slow trickle.
+    // Both scale with level and with how well they are staffed, because a
+    // half-empty academy should not read as a full one.
+    if ((t.buildingId === 'academy' || t.buildingId === 'temple') && t.anchor !== false) {
+      const def = buildingById(defs, t.buildingId);
+      const lvl = Math.max(1, Math.min(3, t.level || 1));
+      const staff = def && def.workers > 0 ? Math.min(1, t.workers / def.workers) : 1;
+      const seat = def?.workers ?? 0;
+      if (t.buildingId === 'academy') {
+        researchPoints += Math.round((2 + seat * 1.2) * lvl * staff);
+        scholars += Math.round(seat * staff);
+      } else {
+        researchPoints += Math.round(0.6 * lvl * (0.5 + staff * 0.5));
+        scholars += Math.round(staff);
+      }
+    }
+
+    // A workshop is the town's general industry. Its level gates the tools:
+    // a kiln at level 1, a forge at 2, a smithy at 3.
+    if (t.buildingId === 'workshop' && t.anchor !== false) {
+      const lvl = Math.max(1, Math.min(3, t.level || 1));
+      stations.add('workshop');
+      if (lvl >= 1) stations.add('kiln');
+      if (lvl >= 2) stations.add('forge');
+      if (lvl >= 3) stations.add('smithy');
+    }
     if (!t.buildingId || t.anchor === false) continue;
     const def = buildingById(defs, t.buildingId);
     if (!def) continue;
@@ -236,6 +272,9 @@ export function computeEconomy(
     landValue: landCount === 0 ? 0 : Math.round(landTotal / landCount),
     taxBonus,
     levels,
+    researchPoints,
+    stations: [...stations],
+    scholars,
   };
 }
 

@@ -30,6 +30,7 @@ import erasJson from '../data/eras.json';
 import researchJson from '../data/research.json';
 import unitsJson from '../data/units.json';
 import adjacencyJson from '../data/adjacency.json';
+import materialsJson from '../data/materials.json';
 
 function fatal(title: string, detail: string): void {
   const layer = document.getElementById('dom-layer') ?? document.body;
@@ -62,6 +63,7 @@ function boot(): void {
     research: researchJson,
     units: unitsJson,
     adjacency: adjacencyJson,
+    materials: materialsJson,
   });
 
   if (!loaded.ok) {

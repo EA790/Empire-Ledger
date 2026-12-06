@@ -15,10 +15,39 @@
 import type { HistDate } from '../core/histDate';
 import type { RngState } from '../core/rng';
 import type { CityMap } from './cityMap';
+import { MATERIAL_IDS, type MaterialId } from '../data/schemas';
 
 export const RESOURCE_KEYS = ['food', 'coin', 'manpower', 'influence'] as const;
 export type ResourceKey = (typeof RESOURCE_KEYS)[number];
 export type ResourcePool = Record<ResourceKey, number>;
+
+/** Physical stock: raw materials plus crafted goods, all plain numbers. */
+export type MaterialPool = Record<MaterialId, number>;
+export type MaterialStore = Record<MaterialId, number> & Record<string, number>;
+
+export function emptyMaterials(): MaterialPool {
+  return { wood: 0, stone: 0, clay: 0, copper: 0, tin: 0, iron: 0, marble: 0 };
+}
+
+export { MATERIAL_IDS };
+export type { MaterialId };
+
+/** A queued craft order. Materials are paid when the order is placed. */
+export interface CraftOrder {
+  id: string;
+  recipeId: string;
+  goodId: string;
+  goodName: string;
+  qty: number;
+  done: number;
+  /** Sim seconds still needed for the unit in progress. */
+  remaining: number;
+  /** Sim seconds each unit takes, after station/tooling modifiers. */
+  perUnit: number;
+  station: string;
+  /** Materials spent, kept for the queue UI. */
+  spent: Partial<Record<MaterialId, number>>;
+}
 
 export type OwnerId = string; // civ id, or 'player'
 
@@ -31,6 +60,10 @@ export interface City {
   id: string;
   name: string;
   regionId: string;
+  /** Materials this city's land actually yields; geography gates the build. */
+  deposits?: Partial<Record<MaterialId, number>>;
+  /** Unspent stockpile, per city. Absent on older saves until normalized. */
+  materials?: MaterialStore;
   foundedTurn: number;
   isValidated: boolean;
   /** 24x24 tile grid, persisted with the save. */
@@ -68,7 +101,7 @@ export interface WinCondition {
 export type Relation = 'peace' | 'war';
 
 export interface GameState {
-  version: 5;
+  version: 6;
   seed: string;
   mode: GameMode;
   turn: number;
@@ -77,6 +110,12 @@ export interface GameState {
   resources: ResourcePool;
   /** Projected per-turn delta, recomputed after every change. */
   income: ResourcePool;
+  /** Research Points, spent by the research tab instead of coin. */
+  researchPoints: number;
+  /** RP earned per turn, from academies, temples and scholars. */
+  researchIncome: number;
+  /** Production queue, oldest first; only the head is being worked. */
+  craftQueue: CraftOrder[];
   regions: Record<string, RegionState>;
   cities: Record<string, City>;
   stacks: Stack[];
@@ -97,6 +136,8 @@ export interface GameState {
 export type GameMode = 'free' | 'story';
 
 export const FOUNDING_COST: ResourcePool = { food: 20, coin: 60, manpower: 10, influence: 0 };
+/** Coin the treasury starts with: trades, bribes and donations only. */
+export const STARTING_RESEARCH_POINTS = 12;
 export const NO_INCOME: ResourcePool = { food: 0, coin: 0, manpower: 0, influence: 0 };
 
 export type RegionYields = ResourcePool;

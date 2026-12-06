@@ -13,6 +13,7 @@ import erasJson from '../data/eras.json';
 import researchJson from '../data/research.json';
 import unitsJson from '../data/units.json';
 import adjacencyJson from '../data/adjacency.json';
+import materialsJson from '../data/materials.json';
 
 const raw = {
   world: worldJson,
@@ -24,7 +25,7 @@ const raw = {
   eras: erasJson,
   research: researchJson,
   units: unitsJson,
-  adjacency: adjacencyJson,
+  adjacency: adjacencyJson, materials: materialsJson,
 };
 
 describe('Data loader — shipped data', () => {
@@ -104,7 +105,8 @@ describe('Data loader — failure is loud', () => {
   });
 
   it('covers every declared data file', () => {
-    expect(DATA_FILES).toHaveLength(10);
+    expect(DATA_FILES).toHaveLength(11);
+    expect(DATA_FILES).toContain('materials');
     expect(new Set(DATA_FILES).size).toBe(DATA_FILES.length);
   });
 });

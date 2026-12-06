@@ -1,11 +1,10 @@
 {
-  "version": 2,
+  "version": 3,
   "research": [
     {
       "id": "irrigation",
       "name": "Irrigation",
       "eraId": "bronze",
-      "cost": 70,
       "requires": [],
       "effects": {
         "food": 1,
@@ -16,13 +15,13 @@
       "unlocksBuildings": [],
       "unlocksUnits": [],
       "warBonus": 0.0,
-      "moraleBonus": 0
+      "moraleBonus": 0,
+      "rp": 20
     },
     {
       "id": "wheel",
       "name": "The Wheel",
       "eraId": "bronze",
-      "cost": 95,
       "requires": [
         "irrigation"
       ],
@@ -37,13 +36,13 @@
         "chariots"
       ],
       "warBonus": 0.02,
-      "moraleBonus": 0
+      "moraleBonus": 0,
+      "rp": 27
     },
     {
       "id": "masonry",
       "name": "Masonry",
       "eraId": "bronze",
-      "cost": 110,
       "requires": [
         "irrigation"
       ],
@@ -58,13 +57,13 @@
       ],
       "unlocksUnits": [],
       "warBonus": 0.0,
-      "moraleBonus": 0
+      "moraleBonus": 0,
+      "rp": 31
     },
     {
       "id": "ironworking",
       "name": "Ironworking",
       "eraId": "iron",
-      "cost": 150,
       "requires": [
         "masonry"
       ],
@@ -79,13 +78,13 @@
         "hoplites"
       ],
       "warBonus": 0.03,
-      "moraleBonus": 0
+      "moraleBonus": 0,
+      "rp": 42
     },
     {
       "id": "riding",
       "name": "Riding",
       "eraId": "iron",
-      "cost": 170,
       "requires": [
         "wheel"
       ],
@@ -100,13 +99,13 @@
         "cavalry"
       ],
       "warBonus": 0.02,
-      "moraleBonus": 0
+      "moraleBonus": 0,
+      "rp": 48
     },
     {
       "id": "code_of_laws",
       "name": "Code of Laws",
       "eraId": "iron",
-      "cost": 160,
       "requires": [
         "masonry"
       ],
@@ -119,13 +118,13 @@
       "unlocksBuildings": [],
       "unlocksUnits": [],
       "warBonus": 0.0,
-      "moraleBonus": 3
+      "moraleBonus": 3,
+      "rp": 45
     },
     {
       "id": "phalanx",
       "name": "Phalanx Drill",
       "eraId": "classical",
-      "cost": 240,
       "requires": [
         "ironworking"
       ],
@@ -141,13 +140,13 @@
         "companions"
       ],
       "warBonus": 0.04,
-      "moraleBonus": 0
+      "moraleBonus": 0,
+      "rp": 67
     },
     {
       "id": "siegecraft",
       "name": "Siegecraft",
       "eraId": "classical",
-      "cost": 260,
       "requires": [
         "phalanx"
       ],
@@ -162,13 +161,13 @@
         "legionaries"
       ],
       "warBonus": 0.05,
-      "moraleBonus": 0
+      "moraleBonus": 0,
+      "rp": 73
     },
     {
       "id": "philosophy",
       "name": "Philosophy",
       "eraId": "classical",
-      "cost": 230,
       "requires": [
         "code_of_laws"
       ],
@@ -183,13 +182,13 @@
       ],
       "unlocksUnits": [],
       "warBonus": 0.0,
-      "moraleBonus": 2
+      "moraleBonus": 2,
+      "rp": 64
     },
     {
       "id": "stirrup",
       "name": "Stirrup",
       "eraId": "medieval",
-      "cost": 330,
       "requires": [
         "phalanx"
       ],
@@ -204,13 +203,13 @@
         "cataphracts"
       ],
       "warBonus": 0.03,
-      "moraleBonus": 0
+      "moraleBonus": 0,
+      "rp": 92
     },
     {
       "id": "castles",
       "name": "Castles",
       "eraId": "medieval",
-      "cost": 350,
       "requires": [
         "siegecraft"
       ],
@@ -223,13 +222,13 @@
       "unlocksBuildings": [],
       "unlocksUnits": [],
       "warBonus": 0.0,
-      "moraleBonus": 4
+      "moraleBonus": 4,
+      "rp": 98
     },
     {
       "id": "banking",
       "name": "Banking",
       "eraId": "medieval",
-      "cost": 340,
       "requires": [
         "philosophy"
       ],
@@ -242,13 +241,13 @@
       "unlocksBuildings": [],
       "unlocksUnits": [],
       "warBonus": 0.0,
-      "moraleBonus": 0
+      "moraleBonus": 0,
+      "rp": 95
     },
     {
       "id": "ballistics",
       "name": "Ballistics",
       "eraId": "gunpowder",
-      "cost": 450,
       "requires": [
         "stirrup"
       ],
@@ -263,13 +262,13 @@
         "musketeers"
       ],
       "warBonus": 0.06,
-      "moraleBonus": 0
+      "moraleBonus": 0,
+      "rp": 126
     },
     {
       "id": "logistics",
       "name": "Logistics",
       "eraId": "gunpowder",
-      "cost": 470,
       "requires": [
         "castles"
       ],
@@ -282,13 +281,13 @@
       "unlocksBuildings": [],
       "unlocksUnits": [],
       "warBonus": 0.02,
-      "moraleBonus": 0
+      "moraleBonus": 0,
+      "rp": 132
     },
     {
       "id": "cartography",
       "name": "Cartography",
       "eraId": "gunpowder",
-      "cost": 430,
       "requires": [
         "banking"
       ],
@@ -301,7 +300,8 @@
       "unlocksBuildings": [],
       "unlocksUnits": [],
       "warBonus": 0.0,
-      "moraleBonus": 0
+      "moraleBonus": 0,
+      "rp": 120
     }
   ]
 }

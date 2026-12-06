@@ -31,6 +31,8 @@ import {
   hitTrayTab,
   hitZoneChip,
   hitCommanderRow,
+  hitCraftRecipe,
+  craftQtyButton,
   peopleButtons,
   armyPayButton,
   trayTop,
@@ -42,9 +44,17 @@ import {
 import { BuildingSheet } from '../ui/buildingSheet';
 import { cityHudBackHit, drawCityHud } from '../ui/cityHud';
 import type { GameState, ResourcePool } from '../game/state';
-import type { BuildingsData, ErasData, ResearchData, WorldData } from '../data/schemas';
+import type { BuildingsData, ErasData, RecipesData, ResearchData, WorldData } from '../data/schemas';
 import { startResearch } from '../game/rules';
 import { paintZone, ZONES, type ZoneType } from '../game/zones';
+import {
+  advanceCrafting,
+  queueSummary,
+  formatDuration,
+  recipeById,
+  placeOrder,
+} from '../game/crafting';
+import { addMaterials } from '../game/materials';
 import {
   advanceGrowth,
   anchorOf,
@@ -59,7 +69,6 @@ import { landValueMap, landValueBreakdown, MAX_BUILDING_LEVEL, UPGRADE_LAND_REQU
 import {
   armyView,
   distributePay,
-  giveSupplies,
   groupAt,
   ignoreProblem,
   societyView,
@@ -68,6 +77,14 @@ import {
   type SocietyView,
 } from '../game/society';
 import { pickTile as pickTileAt } from '../city/renderer';
+import {
+  MATERIAL_ORDER,
+  materialGapText,
+  materialMeta,
+  normalizeStore,
+  subtractMaterials,
+  type MaterialMeta,
+} from '../game/materials';
 import { format } from '../core/histDate';
 
 const MAP_TOP = TOP_SAFE_PX + 92;
@@ -90,7 +107,13 @@ interface PointerTrack {
 
 export class CityScene implements Scene {
   readonly name = 'CityScene';
-  private data: { world: WorldData; buildings: BuildingsData; eras: ErasData; research: ResearchData };
+  private data: {
+    world: WorldData;
+    buildings: BuildingsData;
+    eras: ErasData;
+    research: ResearchData;
+    materials: RecipesData;
+  };
   private params: CitySceneParams | null = null;
   private camera: CityCamera;
   private tab: CityTab = 'build';
@@ -117,6 +140,9 @@ export class CityScene implements Scene {
     landValue: 0,
     taxBonus: 0,
     levels: { one: 0, two: 0, three: 0 },
+    researchPoints: 0,
+    stations: [],
+    scholars: 0,
   };
   private toast = '';
   private toastTimer = 0;
@@ -140,13 +166,18 @@ export class CityScene implements Scene {
   private showLandValue = false;
   private landRect = { x: 0, y: 0, w: 0, h: 0 };
   private needsEconomy = true;
+  /** Craft orders are paid once; the scene owns the queue, the state saves it. */
+  private craftClock = 0;
   private hudBack = { x: 0, y: 0, w: 0, h: 0 };
+  /** Material names/colours for this scene's data, resolved once. */
+  private meta: Record<string, MaterialMeta> = {};
 
   constructor(
     _host: SceneHost,
-    data: { world: WorldData; buildings: BuildingsData; eras: ErasData; research: ResearchData },
+    data: { world: WorldData; buildings: BuildingsData; eras: ErasData; research: ResearchData; materials: RecipesData },
   ) {
     this.data = data;
+    this.meta = materialMeta(data.materials);
     this.camera = new CityCamera(LOGICAL_WIDTH, trayTop() - MAP_TOP);
     warmTextures();
     warmSprites();
@@ -284,28 +315,56 @@ export class CityScene implements Scene {
     this.sheet.hide();
   }
 
-  /** Give supplies to the selected district. */
-  private doGiveSupplies(): void {
+  /**
+   * Donate to a district. Two kinds of help, both paid from the city's stores:
+   * food from the granary, or coin from the treasury. Coin cannot build or
+   * research, but it can buy goodwill — this is the clearest of its three uses.
+   */
+  private doDonate(kind: 'food' | 'coin'): void {
     const g = this.selectedGroup;
     const state = this.params?.state;
-    if (!g || !state) return;
-    const result = giveSupplies(g, state);
-    if (!result.ok) {
-      this.showToast(result.reason ?? 'Cannot help them');
-      return;
+    const city = this.city();
+    if (!g || !state || !city) return;
+
+    const foodNeed = Math.max(6, g.problem.cost.food || 0);
+    const coinNeed = Math.max(4, g.problem.cost.coin || 0);
+    if (kind === 'food') {
+      if (state.resources.food < foodNeed) {
+        this.showToast(`Granary short: need ${foodNeed} food`);
+        return;
+      }
+      state.resources = { ...state.resources, food: state.resources.food - foodNeed };
+    } else {
+      if (state.resources.coin < coinNeed) {
+        this.showToast(`Treasury short: need ${coinNeed} coin`);
+        return;
+      }
+      state.resources = { ...state.resources, coin: state.resources.coin - coinNeed };
     }
-    state.resources = {
-      ...state.resources,
-      coin: state.resources.coin - result.spend.coin,
-      food: state.resources.food - result.spend.food,
-    };
+
+    const lift = Math.max(6, Math.round(g.problem.happiness * 0.8));
+    const calm = Math.max(3, Math.round(g.problem.unrest * 0.5));
     this.economy = {
       ...this.economy,
-      happiness: Math.min(100, this.economy.happiness + Math.round(result.happiness / 2)),
-      unrest: Math.max(0, this.economy.unrest - 4),
+      happiness: Math.min(100, this.economy.happiness + Math.round(lift / 2)),
+      unrest: Math.max(0, this.economy.unrest - calm),
     };
-    this.selectedGroup = { ...g, problem: { ...g.problem, kind: 'none', title: 'Content, for now', detail: 'The quarter is quiet this season.', cost: { coin: 0, food: 0 }, happiness: 0, unrest: 0 } };
-    this.showToast(result.message);
+    this.selectedGroup = {
+      ...g,
+      problem: {
+        ...g.problem,
+        kind: 'none',
+        title: 'Content, for now',
+        detail:
+          kind === 'food'
+            ? 'The grain carts reached the quarter before dusk. The children eat tonight.'
+            : 'Coin changed hands quietly. Grumbling turned to talk of better days.',
+        cost: { coin: 0, food: 0 },
+        happiness: 0,
+        unrest: 0,
+      },
+    };
+    this.showToast(kind === 'food' ? 'Food donated' : 'Coin donated');
     this.commit();
   }
 
@@ -336,6 +395,66 @@ export class CityScene implements Scene {
     this.armyMorale = Math.min(100, this.armyMorale + result.morale);
     this.armySupply = Math.min(100, this.armySupply + 6);
     this.showToast(result.message);
+    this.commit();
+  }
+
+  /** One-line craft chip for the HUD, or null when the line is empty. */
+  private craftLabel(): string | null {
+    const queue = this.params?.state.craftQueue ?? [];
+    const head = queue[0];
+    if (!head) return null;
+    const summary = queueSummary(queue);
+    const name = head.goodName;
+    return `${head.done}/${head.qty} ${name}${summary.orders > 1 ? ` +${summary.orders - 1}` : ''} · ${formatDuration(summary.seconds)}`;
+  }
+
+  /** Advance the production line by real seconds, scaled by sim speed. */
+  private stepCrafting(dtMs: number): void {
+    const state = this.params?.state;
+    if (!state) return;
+    this.craftClock += dtMs * this.speed;
+    // Small quanta keep the progress bar smooth without per-frame churn.
+    if (this.craftClock < 250) return;
+    const dtSec = this.craftClock / 1000;
+    this.craftClock = 0;
+    const result = advanceCrafting(state.craftQueue, dtSec);
+    if (result.queue.length === state.craftQueue.length && Object.keys(result.produced).length === 0) {
+      state.craftQueue = result.queue;
+      return;
+    }
+    state.craftQueue = result.queue;
+    const city = this.city();
+    if (city) {
+      let store = normalizeStore(city.materials);
+      for (const [goodId, n] of Object.entries(result.produced)) store = addMaterials(store, { [goodId]: n });
+      state.cities[city.id] = { ...city, materials: store };
+    }
+    for (const done of result.completed) this.showToast(`Finished ${done.qty} ${done.goodName}`);
+    this.commit();
+  }
+
+  /** Queue a craft order from the tray, paying its materials up front. */
+  private queueCraft(recipeId: string, qty: number): void {
+    const state = this.params?.state;
+    const city = this.city();
+    const recipe = recipeById(this.data.materials, recipeId);
+    if (!state || !city || !recipe) return;
+    const store = normalizeStore(city.materials);
+    const result = placeOrder(
+      state.craftQueue,
+      store,
+      recipe,
+      city.deposits ?? {},
+      qty,
+      `craft_${state.turn}_${state.craftQueue.length}_${recipe.id}`,
+    );
+    if (!result.ok) {
+      this.showToast(result.reason ?? 'Cannot queue that order');
+      return;
+    }
+    state.craftQueue = result.queue;
+    state.cities[city.id] = { ...city, materials: result.store };
+    this.showToast(`Queued ${qty} ${recipe.goodName}`);
     this.commit();
   }
 
@@ -377,6 +496,7 @@ export class CityScene implements Scene {
       eras: this.data.eras,
       buildings: this.data.buildings,
       adjacency: { adjacency: {} },
+      materials: this.data.materials,
     };
     // startResearch only reads research/completion, but it is typed against the
     // full rules bundle; the empty stubs above are never touched.
@@ -403,14 +523,19 @@ export class CityScene implements Scene {
       this.showToast(check.reason ?? 'Cannot build here');
       return;
     }
-    if (this.params!.state.resources.coin < def.cost.coin) {
-      this.showToast(`Need ${def.cost.coin} coin (you have ${Math.floor(this.params!.state.resources.coin)})`);
+    const state = this.params!.state;
+    const store = normalizeStore(city.materials);
+    const missing = materialGapText(store, def.cost.materials, this.meta);
+    if (missing) {
+      this.showToast(`Need ${missing} — buy the gap from a caravan`);
       return;
     }
     stampBuilding(this.tiles, check.cells, def.id, def.workers);
-    const state = this.params!.state;
-    state.resources = { ...state.resources, coin: state.resources.coin - def.cost.coin };
-    state.cities[city.id] = { ...city, map: this.tiles };
+    state.cities[city.id] = {
+      ...city,
+      map: this.tiles,
+      materials: subtractMaterials(normalizeStore(store), def.cost.materials),
+    };
     this.needsEconomy = true;
     this.commit();
   }
@@ -501,6 +626,7 @@ export class CityScene implements Scene {
     if (this.needsEconomy) this.refreshEconomy();
 
     if (this.tiles && !this.paused && !this.sheet.open) {
+      this.stepCrafting(dtMs);
       this.simClock += dtMs;
       // Ten sim steps a second is plenty for growth and keeps the frame cheap.
       const step = 100 * this.speed;
@@ -635,12 +761,31 @@ export class CityScene implements Scene {
       }
       if (this.tab === 'people' && this.selectedGroup) {
         const b = peopleButtons();
-        if (rectContains(b.give, ev.x, ev.y)) {
-          this.doGiveSupplies();
+        if (rectContains(b.food, ev.x, ev.y)) {
+          this.doDonate('food');
+          return;
+        }
+        if (rectContains(b.coin, ev.x, ev.y)) {
+          this.doDonate('coin');
           return;
         }
         if (rectContains(b.ignore, ev.x, ev.y)) {
           this.doIgnore();
+          return;
+        }
+      }
+      if (ev.y >= trayTop() && ev.y < LOGICAL_HEIGHT - tabHeight() && this.tab === 'craft') {
+        const recipes = this.data.materials.recipes;
+        const idx = hitCraftRecipe(ev.x, ev.y, recipes.length);
+        if (idx !== null) {
+          const recipe = recipes[idx];
+          if (recipe) {
+            // Which half of the button pair was tapped decides the batch size.
+            const b5 = craftQtyButton(idx, 0);
+            const b20 = craftQtyButton(idx, 1);
+            const qty = rectContains(b20, ev.x, ev.y) ? 20 : rectContains(b5, ev.x, ev.y) ? 5 : 0;
+            if (qty > 0) this.queueCraft(recipe.id, qty);
+          }
           return;
         }
       }
@@ -860,6 +1005,12 @@ export class CityScene implements Scene {
           speed: this.speed,
           levels: this.economy.levels,
           showLandValue: this.showLandValue,
+          materials: city.materials ?? {},
+          materialOrder: [...MATERIAL_ORDER],
+          materialMeta: this.meta,
+          researchPoints: state.researchPoints,
+          researchIncome: state.researchIncome,
+          craftLabel: this.craftLabel(),
         },
         this.pressed,
       );
@@ -890,6 +1041,10 @@ export class CityScene implements Scene {
       selectedCommander: this.selectedCommander,
       demand: this.demand,
       paused: this.paused,
+      materials: (city?.materials ?? {}) as Record<string, number>,
+      materialMeta: this.meta,
+      recipes: this.data.materials.recipes,
+      craftQueue: state?.craftQueue,
     };
     drawTray(ctx, view2, this.pressed);
 

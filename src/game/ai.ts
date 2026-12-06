@@ -38,7 +38,8 @@ function full(data: AiData): never {
     ...battleData(data),
     places: { version: 1, places: [] },
     eras: { version: 2, eras: [] },
-    buildings: { version: 1, buildings: [] },
+    buildings: { version: 2, buildings: [] },
+    materials: { version: 1, materials: [], biomes: {}, regions: {}, recipes: [] },
   } as never;
 }
 

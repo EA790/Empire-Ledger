@@ -1,0 +1,671 @@
+{
+  "version": 1,
+  "materials": [
+    {
+      "id": "wood",
+      "name": "Wood",
+      "short": "WOD",
+      "color": "#8a6a44",
+      "source": "Forests and trade"
+    },
+    {
+      "id": "stone",
+      "name": "Stone",
+      "short": "STN",
+      "color": "#9a9a92",
+      "source": "Mountains and deserts"
+    },
+    {
+      "id": "clay",
+      "name": "Clay",
+      "short": "CLY",
+      "color": "#b5713f",
+      "source": "River banks and flood plains"
+    },
+    {
+      "id": "copper",
+      "name": "Copper",
+      "short": "CPR",
+      "color": "#c07a3a",
+      "source": "Hills and mountain veins"
+    },
+    {
+      "id": "tin",
+      "name": "Tin",
+      "short": "TIN",
+      "color": "#a8b0b8",
+      "source": "Rare; Cornwall and the East"
+    },
+    {
+      "id": "iron",
+      "name": "Iron",
+      "short": "IRN",
+      "color": "#7c7f86",
+      "source": "Mountain ore"
+    },
+    {
+      "id": "marble",
+      "name": "Marble",
+      "short": "MRB",
+      "color": "#e4ddd0",
+      "source": "Quarried stone, prized for temples"
+    }
+  ],
+  "biomes": {
+    "forest": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "mountain": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "desert": {
+      "wood": 0,
+      "stone": 1,
+      "clay": 2,
+      "copper": 1,
+      "tin": 1,
+      "iron": 0,
+      "marble": 0
+    },
+    "river": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 4,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "fertile": {
+      "wood": 2,
+      "stone": 1,
+      "clay": 2,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "coast": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "steppe": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    }
+  },
+  "regions": {
+    "aegyptus": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 6,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 2
+    },
+    "nubia": {
+      "wood": 1,
+      "stone": 2,
+      "clay": 2,
+      "copper": 0,
+      "tin": 0,
+      "iron": 1,
+      "marble": 2
+    },
+    "britannia": {
+      "wood": 5,
+      "stone": 1,
+      "clay": 0,
+      "copper": 0,
+      "tin": 3,
+      "iron": 2,
+      "marble": 0
+    },
+    "hibernia": {
+      "wood": 5,
+      "stone": 1,
+      "clay": 0,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "gaul": {
+      "wood": 4,
+      "stone": 0,
+      "clay": 3,
+      "copper": 0,
+      "tin": 0,
+      "iron": 1,
+      "marble": 0
+    },
+    "germania": {
+      "wood": 6,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "italia": {
+      "wood": 2,
+      "stone": 3,
+      "clay": 3,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 2
+    },
+    "graecia": {
+      "wood": 1,
+      "stone": 3,
+      "clay": 2,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 4
+    },
+    "macedonia": {
+      "wood": 3,
+      "stone": 2,
+      "clay": 2,
+      "copper": 0,
+      "tin": 0,
+      "iron": 1,
+      "marble": 0
+    },
+    "thracia": {
+      "wood": 4,
+      "stone": 0,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 1,
+      "marble": 0
+    },
+    "scandinavia": {
+      "wood": 7,
+      "stone": 0,
+      "clay": 0,
+      "copper": 0,
+      "tin": 0,
+      "iron": 1,
+      "marble": 0
+    },
+    "illyria": {
+      "wood": 1,
+      "stone": 3,
+      "clay": 0,
+      "copper": 0,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "anatolia": {
+      "wood": 2,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 3,
+      "marble": 2
+    },
+    "mesopotamia": {
+      "wood": 0,
+      "stone": 0,
+      "clay": 7,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "arabia": {
+      "wood": 0,
+      "stone": 2,
+      "clay": 2,
+      "copper": 2,
+      "tin": 1,
+      "iron": 0,
+      "marble": 0
+    },
+    "caucasia": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 3,
+      "marble": 1
+    },
+    "persia": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 3,
+      "copper": 2,
+      "tin": 2,
+      "iron": 1,
+      "marble": 2
+    },
+    "media": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 0,
+      "tin": 0,
+      "iron": 2,
+      "marble": 3
+    },
+    "bactria": {
+      "wood": 0,
+      "stone": 0,
+      "clay": 0,
+      "copper": 2,
+      "tin": 2,
+      "iron": 2,
+      "marble": 3
+    },
+    "tarim": {
+      "wood": 0,
+      "stone": 2,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 0,
+      "marble": 2
+    },
+    "indus": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 6,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "indochina": {
+      "wood": 5,
+      "stone": 0,
+      "clay": 2,
+      "copper": 0,
+      "tin": 2,
+      "iron": 0,
+      "marble": 0
+    },
+    "mauretania": {
+      "wood": 2,
+      "stone": 2,
+      "clay": 0,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 3
+    },
+    "cyrenaica": {
+      "wood": 0,
+      "stone": 2,
+      "clay": 2,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 2
+    },
+    "aethiopia": {
+      "wood": 3,
+      "stone": 2,
+      "clay": 0,
+      "copper": 0,
+      "tin": 0,
+      "iron": 1,
+      "marble": 2
+    },
+    "guinea": {
+      "wood": 5,
+      "stone": 0,
+      "clay": 2,
+      "copper": 0,
+      "tin": 0,
+      "iron": 1,
+      "marble": 0
+    },
+    "libya": {
+      "wood": 0,
+      "stone": 1,
+      "clay": 2,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "sahara": {
+      "wood": 0,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "iberia": {
+      "wood": 2,
+      "stone": 1,
+      "clay": 2,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "sicilia": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "dacia": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "scythia": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "levant": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "sogdiana": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "steppe": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "ganges": {
+      "wood": 2,
+      "stone": 1,
+      "clay": 2,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "deccan": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "mongolia": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "han_china": {
+      "wood": 2,
+      "stone": 1,
+      "clay": 2,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "numidia": {
+      "wood": 2,
+      "stone": 1,
+      "clay": 2,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "tripolitania": {
+      "wood": 0,
+      "stone": 1,
+      "clay": 2,
+      "copper": 1,
+      "tin": 1,
+      "iron": 0,
+      "marble": 0
+    },
+    "azania": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "zimbabwe_plateau": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "caput": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    }
+  },
+  "recipes": [
+    {
+      "id": "clay_pots",
+      "name": "Clay Pots",
+      "goodId": "clay_pots",
+      "goodName": "Clay Pots",
+      "qty": 1,
+      "needs": {
+        "wood": 0,
+        "stone": 0,
+        "clay": 3,
+        "copper": 0,
+        "tin": 0,
+        "iron": 0,
+        "marble": 0
+      },
+      "seconds": 25,
+      "station": "kiln",
+      "blurb": "Pots for grain, oil and water; the first thing every household buys."
+    },
+    {
+      "id": "mud_bricks",
+      "name": "Mud Bricks",
+      "goodId": "mud_bricks",
+      "goodName": "Mud Bricks",
+      "qty": 2,
+      "needs": {
+        "wood": 0,
+        "stone": 0,
+        "clay": 4,
+        "copper": 0,
+        "tin": 0,
+        "iron": 0,
+        "marble": 0
+      },
+      "seconds": 30,
+      "station": "kiln",
+      "blurb": "Sun-dried brick for walls and ovens."
+    },
+    {
+      "id": "planks",
+      "name": "Sawn Planks",
+      "goodId": "planks",
+      "goodName": "Sawn Planks",
+      "qty": 2,
+      "needs": {
+        "wood": 3,
+        "stone": 0,
+        "clay": 0,
+        "copper": 0,
+        "tin": 0,
+        "iron": 0,
+        "marble": 0
+      },
+      "seconds": 20,
+      "station": "workshop",
+      "blurb": "Dressed timber for roofs and scaffolding."
+    },
+    {
+      "id": "bronze_ingots",
+      "name": "Bronze Ingots",
+      "goodId": "bronze",
+      "goodName": "Bronze Ingots",
+      "qty": 1,
+      "needs": {
+        "wood": 0,
+        "stone": 0,
+        "clay": 0,
+        "copper": 2,
+        "tin": 1,
+        "iron": 0,
+        "marble": 0
+      },
+      "seconds": 45,
+      "station": "forge",
+      "blurb": "Copper is soft; tin makes it hard. Two parts to one."
+    },
+    {
+      "id": "iron_ingots",
+      "name": "Iron Ingots",
+      "goodId": "iron_bar",
+      "goodName": "Iron Ingots",
+      "qty": 1,
+      "needs": {
+        "wood": 2,
+        "stone": 0,
+        "clay": 0,
+        "copper": 0,
+        "tin": 0,
+        "iron": 2,
+        "marble": 0
+      },
+      "seconds": 60,
+      "station": "forge",
+      "blurb": "Ore smelted over charcoal burned from wood."
+    },
+    {
+      "id": "bronze_swords",
+      "name": "Bronze Swords",
+      "goodId": "bronze_sword",
+      "goodName": "Bronze Swords",
+      "qty": 1,
+      "needs": {
+        "wood": 1,
+        "stone": 0,
+        "clay": 0,
+        "copper": 0,
+        "tin": 0,
+        "iron": 0,
+        "marble": 0
+      },
+      "seconds": 90,
+      "station": "smithy",
+      "blurb": "Cast, hammered and fitted with a wooden grip."
+    },
+    {
+      "id": "iron_swords",
+      "name": "Iron Swords",
+      "goodId": "iron_sword",
+      "goodName": "Iron Swords",
+      "qty": 1,
+      "needs": {
+        "wood": 1,
+        "stone": 0,
+        "clay": 0,
+        "copper": 0,
+        "tin": 0,
+        "iron": 0,
+        "marble": 0
+      },
+      "seconds": 120,
+      "station": "smithy",
+      "blurb": "Slower to forge than bronze, and it holds an edge."
+    },
+    {
+      "id": "marble_statues",
+      "name": "Marble Statues",
+      "goodId": "statue",
+      "goodName": "Marble Statues",
+      "qty": 1,
+      "needs": {
+        "wood": 0,
+        "stone": 0,
+        "clay": 0,
+        "copper": 0,
+        "tin": 0,
+        "iron": 0,
+        "marble": 4
+      },
+      "seconds": 150,
+      "station": "workshop",
+      "blurb": "Quarried, dragged and carved. A monument in miniature."
+    }
+  ]
+}

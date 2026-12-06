@@ -3,6 +3,7 @@
 import { COLORS, FONTS, LOGICAL_WIDTH, TOP_SAFE_PX } from '../core/theme';
 import { drawText, fillRoundRect, rectContains, strokeRoundRect } from '../ui/draw';
 import type { ResourcePool } from '../game/state';
+import type { MaterialMeta } from '../game/materials';
 import { format } from '../core/histDate';
 import type { HistDate } from '../core/histDate';
 
@@ -25,6 +26,15 @@ export interface CityHudModel {
   levels: { one: number; two: number; three: number };
   /** Overlay state for the land strip button. */
   showLandValue: boolean;
+  /** Material stock for this city, and the order it draws in. */
+  materials: Record<string, number>;
+  materialOrder: readonly string[];
+  materialMeta: Record<string, MaterialMeta>;
+  /** Research Points banked and per turn, from scholars. */
+  researchPoints: number;
+  researchIncome: number;
+  /** Craft queue head, for a single-line status chip. */
+  craftLabel: string | null;
 }
 
 export interface CityHudRects {
@@ -32,6 +42,7 @@ export interface CityHudRects {
   pause: { x: number; y: number; w: number; h: number };
   speed: { x: number; y: number; w: number; h: number };
   land: { x: number; y: number; w: number; h: number };
+  materials: { x: number; y: number; w: number; h: number };
 }
 
 /** Pause + speed buttons live opposite the back button, both reachable. */
@@ -46,6 +57,7 @@ export function cityHudRects(paused: boolean): CityHudRects {
     pause,
     speed,
     land: { x: 20, y: TOP_SAFE_PX + 84, w: LOGICAL_WIDTH - 40, h: 58 },
+    materials: { x: 0, y: TOP_SAFE_PX + 156, w: LOGICAL_WIDTH, h: 72 },
   };
 }
 
@@ -179,6 +191,52 @@ export function drawCityHud(
     font: FONTS.mono(14, 600),
     color: COLORS.textMuted,
   });
+  // Materials strip: the physical stock that gates every build and craft.
+  const matY = stripY + 66;
+  const count = m.materialOrder.length;
+  const cellW2 = (LOGICAL_WIDTH - 40) / Math.max(1, count);
+  fillRoundRect(ctx, { x: 20, y: matY, w: LOGICAL_WIDTH - 40, h: 64 }, 12, 'rgba(14,12,10,0.9)');
+  strokeRoundRect(ctx, { x: 20, y: matY, w: LOGICAL_WIDTH - 40, h: 64 }, 12, COLORS.hairline, 1);
+  m.materialOrder.forEach((id, i) => {
+    const meta = m.materialMeta[id];
+    if (!meta) return;
+    const x = 20 + i * cellW2;
+    const have = Math.floor(m.materials[id] ?? 0);
+    drawText(ctx, meta.short, x + 12, matY + 22, {
+      font: FONTS.mono(12, 700),
+      color: 'rgba(160,141,120,0.9)',
+      letterSpacing: 1,
+    });
+    drawText(ctx, String(have), x + 12, matY + 50, {
+      font: FONTS.display(22, 700),
+      color: have > 0 ? meta.color : 'rgba(160,141,120,0.5)',
+    });
+    if (i < count - 1) {
+      ctx.strokeStyle = 'rgba(58,43,31,0.6)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + cellW2 - 2, matY + 12);
+      ctx.lineTo(x + cellW2 - 2, matY + 52);
+      ctx.stroke();
+    }
+  });
+
+  // Scholar line + queue chip sit right under the stock row.
+  drawText(
+    ctx,
+    `RP ${Math.floor(m.researchPoints)}  +${m.researchIncome}/t`,
+    LOGICAL_WIDTH - 38,
+    matY + 84,
+    { font: FONTS.mono(15, 700), color: COLORS.gold, align: 'right' },
+  );
+  if (m.craftLabel) {
+    drawText(ctx, `⚒ ${m.craftLabel}`, 38, matY + 84, {
+      font: FONTS.mono(14, 600),
+      color: 'rgba(243,230,208,0.75)',
+      maxWidth: LOGICAL_WIDTH - 220,
+    });
+  }
+
   drawText(
     ctx,
     m.showLandValue ? 'HEAT MAP ON' : 'TAP FOR HEAT MAP',

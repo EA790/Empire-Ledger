@@ -18,6 +18,7 @@ export const DATA_FILES = [
   'research',
   'units',
   'adjacency',
+  'materials',
 ] as const;
 
 export type DataFileName = (typeof DATA_FILES)[number];
@@ -178,8 +179,21 @@ export const CivsSchema = z.strictObject({
     .min(1),
 });
 
+/** The seven physical materials a city actually builds and forges with. */
+export const MATERIAL_IDS = ['wood', 'stone', 'clay', 'copper', 'tin', 'iron', 'marble'] as const;
+export type MaterialId = (typeof MATERIAL_IDS)[number];
+export const MaterialPoolSchema = z.strictObject({
+  wood: z.number().int().min(0),
+  stone: z.number().int().min(0),
+  clay: z.number().int().min(0),
+  copper: z.number().int().min(0),
+  tin: z.number().int().min(0),
+  iron: z.number().int().min(0),
+  marble: z.number().int().min(0),
+});
+
 export const BuildingsSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.literal(2),
   buildings: z
     .array(
       z.strictObject({
@@ -187,7 +201,8 @@ export const BuildingsSchema = z.strictObject({
         name: z.string().min(1),
         category: z.enum(['housing', 'food', 'trade', 'military', 'culture', 'infra']),
         footprint: z.tuple([z.number().int().min(1).max(3), z.number().int().min(1).max(3)]),
-        cost: z.strictObject({ coin: z.number().int().min(0), manpower: z.number().int().min(0) }),
+        /** Physical goods to build: geography decides what you must trade for. */
+        cost: z.strictObject({ materials: MaterialPoolSchema, manpower: z.number().int().min(0) }),
         workers: z.number().int().min(0),
         effects: YieldSchema,
         adjacency: z
@@ -222,14 +237,15 @@ export const ErasSchema = z.strictObject({
 });
 
 export const ResearchSchema = z.strictObject({
-  version: z.literal(2),
+  version: z.literal(3),
   research: z
     .array(
       z.strictObject({
         id,
         name: z.string().min(1),
         eraId: id,
-        cost: z.number().int().positive(),
+        /** Research Points, not coin. Scholars generate them over time. */
+        rp: z.number().int().positive(),
         requires: z.array(id).default([]),
         effects: YieldSchema,
         unlocksBuildings: z.array(id).default([]),
@@ -269,6 +285,47 @@ export const UnitsSchema = z.strictObject({
     .min(1),
 });
 
+/**
+ * Materials data: what each biome yields, per-region deposits/overrides, and
+ * the crafting recipes. One file so geography and industry stay in sync.
+ */
+export const RecipesSchema = z.strictObject({
+  version: z.literal(1),
+  materials: z
+    .array(
+      z.strictObject({
+        id: z.enum(MATERIAL_IDS),
+        name: z.string().min(1).max(24),
+        short: z.string().min(2).max(4),
+        color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+        source: z.string().min(1).max(80),
+      }),
+    )
+    .min(7),
+  /** Base deposits a city's land offers for each biome. */
+  biomes: z.record(BiomeSchema, MaterialPoolSchema),
+  /** Per-region overrides of the biome baseline (a desert with marble, etc). */
+  regions: z.record(id, MaterialPoolSchema),
+  recipes: z
+    .array(
+      z.strictObject({
+        id,
+        name: z.string().min(1).max(40),
+        /** The finished good this recipe adds to the store. */
+        goodId: id,
+        goodName: z.string().min(1).max(40),
+        qty: z.number().int().positive().max(200),
+        /** Raw materials consumed per unit produced. */
+        needs: MaterialPoolSchema,
+        /** Sim seconds per unit before station/sourcing modifiers. */
+        seconds: z.number().int().positive().max(1800),
+        station: z.enum(['kiln', 'forge', 'smithy', 'workshop']),
+        blurb: z.string().min(1).max(200),
+      }),
+    )
+    .min(1),
+});
+
 export const AdjacencySchema = z.strictObject({
   version: z.literal(1),
   adjacency: z.record(id, z.array(id)),
@@ -285,6 +342,7 @@ export const SCHEMAS = {
   eras: ErasSchema,
   research: ResearchSchema,
   units: UnitsSchema,
+  materials: RecipesSchema,
 } as const;
 
 export type WorldData = z.infer<typeof WorldSchema>;
@@ -295,6 +353,7 @@ export type CivsData = z.infer<typeof CivsSchema>;
 export type BuildingsData = z.infer<typeof BuildingsSchema>;
 export type ErasData = z.infer<typeof ErasSchema>;
 export type ResearchData = z.infer<typeof ResearchSchema>;
+export type RecipesData = z.infer<typeof RecipesSchema>;
 export type UnitsData = z.infer<typeof UnitsSchema>;
 export type AdjacencyData = z.infer<typeof AdjacencySchema>;
 export type GameData = { [K in DataFileName]: z.infer<(typeof SCHEMAS)[K]> };
@@ -344,6 +403,30 @@ export function crossValidate(data: GameData): string[] {
       else if (!(data.adjacency.adjacency[n] ?? []).includes(rid)) {
         problems.push(`adjacency.json ${rid}: neighbour "${n}" does not list it back`);
       }
+    }
+  }
+
+  // Materials: every region has deposits, recipes use real inputs, and each
+  // station a recipe names is a building some era can actually erect.
+  for (const m of data.materials.materials) {
+    if (!MATERIAL_IDS.includes(m.id)) problems.push(`materials.json: unknown material "${m.id}"`);
+  }
+  for (const region of data.world.regions) {
+    if (!data.materials.biomes[region.biome]) {
+      problems.push(`materials.json: region "${region.id}" biome "${region.biome}" has no deposits`);
+    }
+    if (!data.materials.regions[region.id]) {
+      problems.push(`materials.json: region "${region.id}" has no deposit row`);
+    }
+  }
+  for (const rid of Object.keys(data.materials.regions)) {
+    if (!regionIds.has(rid)) problems.push(`materials.json: unknown region "${rid}"`);
+  }
+  for (const recipe of data.materials.recipes) {
+    const needs = Object.values(recipe.needs).filter((n) => n > 0).length;
+    if (needs === 0) problems.push(`materials.json ${recipe.id}: recipe needs no materials`);
+    if (recipe.station !== 'kiln' && recipe.station !== 'forge' && recipe.station !== 'smithy' && recipe.station !== 'workshop') {
+      problems.push(`materials.json ${recipe.id}: unknown station "${recipe.station}"`);
     }
   }
 

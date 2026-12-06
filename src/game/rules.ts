@@ -10,7 +10,8 @@ import { computeEconomy } from './cityEconomy';
 import { houseCapacity } from './growth';
 import { Rng, type RngState } from '../core/rng';
 import type { WorldData, PlacesData, CivsData } from '../data/schemas';
-import type { UnitsData, ResearchData, ErasData, BuildingsData } from '../data/schemas';
+import type { UnitsData, ResearchData, ErasData, BuildingsData, RecipesData } from '../data/schemas';
+import { depositsFor, startingStore } from './materials';
 import {
   FOUNDING_COST,
   NO_INCOME,
@@ -24,6 +25,8 @@ import {
   type WinCondition,
   type OwnerId,
 } from './state';
+
+import { STARTING_RESEARCH_POINTS } from './state';
 
 export const STARTING_RESOURCES: ResourcePool = {
   food: 120,
@@ -59,6 +62,7 @@ export interface RulesData {
   eras: ErasData;
   buildings: BuildingsData;
   adjacency: { adjacency: Record<string, string[]> };
+  materials: RecipesData;
 }
 
 export function eraForYear(eras: ErasData, year: number): string {
@@ -80,6 +84,7 @@ function seedCivCity(
   regionId: string,
   world: WorldData,
   places: PlacesData,
+  materials: RecipesData,
   rng: Rng,
   regions: Record<string, RegionState>,
   cities: GameState['cities'],
@@ -88,11 +93,14 @@ function seedCivCity(
   while (cities[id]) id = `city_${regionId}_${rng.int(100000, 999999)}`;
   const anchor = places.places.find((p) => p.regionId === regionId);
   const biome = world.regions.find((r) => r.id === regionId)?.biome ?? 'fertile';
+  const deposits = depositsFor(materials, regionId, biome);
   regions[regionId] = { owner: civId, cityId: id };
   cities[id] = {
     id,
     name: anchor ? anchor.name : regionName(world, regionId),
     regionId,
+    deposits,
+    materials: startingStore(deposits),
     foundedTurn: 0,
     isValidated: true,
     map: generateCityMap(id, biome),
@@ -117,13 +125,13 @@ export function createGame(
   if (opts.rivalCivs) {
     for (const civ of data.civs.civs) {
       if (civ.capital === opts.startedRegionId) continue; // player took this seat
-      seedCivCity(civ.id, civ.capital, world, data.places, rng, regions, cities);
+      seedCivCity(civ.id, civ.capital, world, data.places, data.materials, rng, regions, cities);
       activeCivs.push(civ.id);
     }
   }
 
   const state: GameState = {
-    version: 5,
+    version: 6,
     seed: opts.seed,
     mode: opts.mode ?? 'free',
     turn: 0,
@@ -131,6 +139,9 @@ export function createGame(
     player: { civId: playerCivId, name: opts.playerName ?? 'Your Realm', color: '#d9a441' },
     resources: { ...STARTING_RESOURCES },
     income: { ...NO_INCOME },
+    researchPoints: STARTING_RESEARCH_POINTS,
+    researchIncome: 0,
+    craftQueue: [],
     regions,
     cities,
     stacks: [],
@@ -207,6 +218,8 @@ export function foundCity(
       map: generateCityMap(id, biome),
       population: 40,
       owner: state.player.civId,
+      deposits: depositsFor(data.materials, regionId, biome),
+      materials: startingStore(depositsFor(data.materials, regionId, biome)),
     },
   };
   const next: GameState = {
@@ -245,6 +258,7 @@ export function researchYield(state: GameState, research: ResearchData): Resourc
 
 export function recomputeIncome(state: GameState, data: RulesData): GameState {
   const income = zero();
+  let researchIncome = 0;
 
   for (const region of data.world.regions) {
     const owned = state.regions[region.id]?.owner === state.player.civId;
@@ -256,11 +270,12 @@ export function recomputeIncome(state: GameState, data: RulesData): GameState {
     if (city.owner !== state.player.civId) continue;
     const eco = computeEconomy(city.map, data.buildings);
     for (const k of RESOURCE_KEYS) income[k] += eco.production[k];
+    researchIncome += eco.researchPoints;
   }
   const bonus = researchYield(state, data.research);
   for (const k of RESOURCE_KEYS) income[k] += bonus[k];
 
-  return { ...state, income };
+  return { ...state, income, researchIncome };
 }
 
 // ---------------------------------------------------------------- research
@@ -278,8 +293,9 @@ export function canResearch(state: GameState, research: ResearchData, nodeId: st
   return node.requires.every((req) => state.research.completed.includes(req));
 }
 
+/** Cost in Research Points. Coin plays no part in learning. */
 export function researchCost(research: ResearchData, nodeId: string): number {
-  return research.research.find((r) => r.id === nodeId)?.cost ?? 0;
+  return research.research.find((r) => r.id === nodeId)?.rp ?? 0;
 }
 
 export function startResearch(
@@ -291,12 +307,12 @@ export function startResearch(
     return { ok: false, reason: 'Prerequisites not met', state };
   }
   const cost = researchCost(data.research, nodeId);
-  if (state.resources.coin < cost) {
-    return { ok: false, reason: `Need ${cost} coin`, state };
+  if (state.researchPoints < cost) {
+    return { ok: false, reason: `Need ${cost} RP (you have ${Math.floor(state.researchPoints)})`, state };
   }
   const next: GameState = {
     ...state,
-    resources: { ...state.resources, coin: state.resources.coin - cost },
+    researchPoints: state.researchPoints - cost,
     research: { completed: [...state.research.completed, nodeId] },
   };
   return { ok: true, state: recomputeIncome(next, data) };
@@ -568,9 +584,37 @@ export function advanceTurn(state: GameState, data: RulesData): GameState {
     turn: state.turn + 1,
     date: addSeasons(state.date, 1),
     resources: add(state.resources, state.income),
+    // Scholars deliver their RP on the same beat as tax and harvest.
+    researchPoints: state.researchPoints + Math.max(0, state.researchIncome),
+    cities: accrueMaterials(state.cities, data.materials),
     stacks: state.stacks.map((s) => ({ ...s, movedThisTurn: false })),
   };
   return checkWin(recomputeIncome(next, data));
+}
+
+/**
+ * Each city digs its own deposits every turn. This is the geography gate: a
+ * river city accumulates clay, a forest city timber, a desert city almost
+ * nothing and must buy wood from a caravan.
+ */
+function accrueMaterials(
+  cities: GameState['cities'],
+  recipes: RecipesData,
+): GameState['cities'] {
+  const out: GameState['cities'] = {};
+  for (const [id, city] of Object.entries(cities)) {
+    if (!city.deposits || !city.materials) {
+      out[id] = city;
+      continue;
+    }
+    const store = { ...city.materials };
+    for (const [mat, per] of Object.entries(city.deposits)) {
+      if (per > 0) store[mat] = (store[mat] ?? 0) + per;
+    }
+    out[id] = { ...city, materials: store };
+  }
+  void recipes;
+  return out;
 }
 
 export function winProgress(state: GameState): { current: number; target: number; label: string } {

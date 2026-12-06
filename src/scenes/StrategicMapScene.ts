@@ -104,6 +104,7 @@ export class StrategicMapScene implements Scene {
       eras: data.eras,
       buildings: data.buildings,
       adjacency: data.adjacency,
+      materials: data.materials,
     };
     this.aiData = {
       world: data.world,

@@ -11,11 +11,32 @@
  * means key order from JSON.parse never changes the hash.
  */
 
-import type { GameState } from './state';
+import { emptyMaterials, type GameState } from './state';
 import { normalizeCityMap } from './cityMap';
+import { normalizeStore } from './materials';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const SAVE_KEY_PREFIX = 'empire-ledger.save.';
+
+/**
+ * Backfill anything a save written by an older build is missing. Kept here (not
+ * in the scenes) so every load path normalizes identically.
+ */
+export function normalizeState(state: GameState): GameState {
+  for (const city of Object.values(state.cities)) {
+    city.map = normalizeCityMap(city.map);
+    city.materials = normalizeStore(city.materials ?? emptyMaterials());
+    if (!city.deposits) city.deposits = {};
+  }
+  if (typeof state.researchPoints !== 'number' || !Number.isFinite(state.researchPoints)) {
+    state.researchPoints = 0;
+  }
+  if (typeof state.researchIncome !== 'number' || !Number.isFinite(state.researchIncome)) {
+    state.researchIncome = 0;
+  }
+  if (!Array.isArray(state.craftQueue)) state.craftQueue = [];
+  return state;
+}
 
 export interface SaveEnvelope {
   version: number;
@@ -76,15 +97,14 @@ export function parseEnvelope(raw: string): LoadResult {
     return { ok: false, reason: `Save version ${String(env.version)} is not supported` };
   }
   const state = env.state as GameState;
-  if (state.version !== 5) {
+  if (state.version !== 6) {
     return { ok: false, reason: `Game state version ${String(state.version)} is not supported` };
   }
   const actual = checksum(state);
   if (actual !== env.checksum) {
     return { ok: false, reason: 'Save checksum does not match (file may be corrupted)' };
   }
-  // Backfill fields added after the save was written (zone, anchor, growth).
-  for (const city of Object.values(state.cities)) city.map = normalizeCityMap(city.map);
+  normalizeState(state);
   return { ok: true, state };
 }
 
