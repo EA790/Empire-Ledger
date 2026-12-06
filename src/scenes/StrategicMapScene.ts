@@ -1,14 +1,29 @@
 /**
  * StrategicMapScene — real geography, camera gestures, region inspection,
- * founding, armies, battles, diplomacy, the season turn loop, and autosave.
+ * founding, armies, battles, diplomacy, and a real-time clock.
+ *
+ * The map is not turn-based any more. A fixed-size season elapses on a wall
+ * clock, the date at the top advances by itself, and the player controls time
+ * the way they control a recording: pause, play, 2×. Armies and the AI resolve
+ * on each season boundary, so nothing about the simulation changed — only who
+ * decides when a season ends.
  */
 
 import type { Scene, SceneHost } from '../core/router';
-import { COLORS, FONTS, LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/theme';
+import { COLORS, FONTS, LOGICAL_HEIGHT, LOGICAL_WIDTH, TOP_SAFE_PX } from '../core/theme';
 import { drawText, fillRoundRect } from '../ui/draw';
 import { DebugHud } from '../ui/hud';
 import { RegionSheet } from '../ui/regionSheet';
-import { drawMapHud, hudHit, mapHudLayout, type MapHudLayout } from '../ui/mapHud';
+import {
+  CLOCK_SPEEDS,
+  drawMapHud,
+  hudHit,
+  mapHudLayout,
+  type ClockSpeed,
+  type ClockView,
+  type MapHudLayout,
+} from '../ui/mapHud';
+import { PauseMenu, type PauseMenuSettings } from '../ui/pauseMenu';
 import { ArmyPanel } from '../ui/armyPanel';
 import { WorldModel } from '../world/worldModel';
 import { Camera } from '../world/camera';
@@ -23,6 +38,8 @@ import {
   makePeace,
   mergeStacks,
   moveStack,
+  ownerColor,
+  ownerName,
   raiseUnits,
   recomputeIncome,
   relationOf,
@@ -34,12 +51,16 @@ import {
 import { resolveBattle, type WarDetail } from '../game/war';
 import { runAiTurn, offeredPeaces } from '../game/ai';
 import { saveGame } from '../game/save';
+import { historicalMap } from '../game/history';
 import type { GameMode, GameState } from '../game/state';
 import type { GameData } from '../data/schemas';
 import type { HistDate } from '../core/histDate';
 
-const MAP_TOP = 190;
-const MAP_BOTTOM = LOGICAL_HEIGHT - 210;
+const MAP_TOP = 200;
+const MAP_BOTTOM = LOGICAL_HEIGHT - 250;
+
+/** Real seconds per season at 1×. Slow enough to read, fast enough to progress. */
+export const SEASON_SECONDS = 9;
 
 export interface StrategicParams {
   mode: GameMode;
@@ -49,6 +70,8 @@ export interface StrategicParams {
   data?: GameData;
   /** Continue an existing save instead of creating a new game. */
   resumeState?: GameState;
+  /** The player's chosen homeland; claimed at start. */
+  startedRegionId?: string;
   onBack(): void;
   onOpenCity(cityId: string): void;
   /** Pushes the battle report screen so a resolved fight can be read. */
@@ -64,6 +87,7 @@ export class StrategicMapScene implements Scene {
   private gestures: MapGestures;
   private sheet = new RegionSheet();
   private army = new ArmyPanel();
+  private menu = new PauseMenu();
   private state: GameState;
   private params: StrategicParams;
   private touched = false;
@@ -75,6 +99,12 @@ export class StrategicMapScene implements Scene {
   private orderingStack: string | null = null;
   private saveTimer = 0;
   private saveStatus = '';
+
+  // --- clock
+  private playing = true;
+  private speed: ClockSpeed = 1;
+  private seasonElapsed = 0;
+  private settings: PauseMenuSettings = { labels: true, hints: true };
 
   private log: string[] = [];
   private readonly aiData;
@@ -105,6 +135,7 @@ export class StrategicMapScene implements Scene {
       buildings: data.buildings,
       adjacency: data.adjacency,
       materials: data.materials,
+      historical_borders: data.historical_borders,
     };
     this.aiData = {
       world: data.world,
@@ -112,6 +143,7 @@ export class StrategicMapScene implements Scene {
       research: data.research,
       civs: data.civs,
       adjacency: data.adjacency.adjacency,
+      borders: data.historical_borders,
     };
     this.battleData = {
       world: data.world,
@@ -149,18 +181,23 @@ export class StrategicMapScene implements Scene {
         seed: this.params.seed,
         mode: this.params.mode,
         startDate: this.params.startDate,
-        rivalCivs: true,
+        startedRegionId: this.params.startedRegionId,
       });
     this.camera.reset();
     this.camera.centerY = this.model.height * 0.42;
     this.camera.clamp();
     this.sheet.hide();
     this.army.hide();
+    this.menu.hide();
     this.touched = false;
     this.toast = '';
     this.log = [];
     this.orderingStack = null;
     this.layout = mapHudLayout();
+    // The clock starts running so the date is moving the moment the map opens.
+    this.playing = true;
+    this.speed = 1;
+    this.seasonElapsed = 0;
   }
 
   exit(): void {}
@@ -168,6 +205,7 @@ export class StrategicMapScene implements Scene {
   update(dtMs: number): void {
     this.sheet.update(dtMs);
     this.army.update(dtMs);
+    this.menu.update(dtMs);
     if (this.toastTimer > 0) {
       this.toastTimer -= dtMs;
       if (this.toastTimer <= 0) this.toast = '';
@@ -176,11 +214,40 @@ export class StrategicMapScene implements Scene {
       this.state = recomputeIncome(this.state, this.rules);
       this.needsIncomeRefresh = false;
     }
-    // Debounced autosave: every turn change and every city edit lands here.
+    this.tickClock(dtMs);
+    // Debounced autosave: every season and every city edit lands here.
     if (this.saveTimer > 0) {
       this.saveTimer -= dtMs;
       if (this.saveTimer <= 0) void this.persist();
     }
+  }
+
+  /**
+   * The real-time clock. A modal, a pending move order, or victory stops the
+   * map from advancing: time only passes while the player is playing.
+   */
+  private tickClock(dtMs: number): void {
+    if (!this.playing) return;
+    if (this.menu.isOpen || this.army.isOpen) return;
+    if (this.state.winAchievedTurn !== null) return;
+
+    this.seasonElapsed += (dtMs / 1000) * this.speed;
+    let guard = 0;
+    while (this.seasonElapsed >= SEASON_SECONDS && guard < 4) {
+      this.seasonElapsed -= SEASON_SECONDS;
+      this.endSeason();
+      guard++;
+    }
+    if (guard >= 4) this.seasonElapsed = 0;
+  }
+
+  private clockView(): ClockView {
+    return {
+      playing: this.playing,
+      speed: this.speed,
+      progress: Math.max(0, Math.min(1, this.seasonElapsed / SEASON_SECONDS)),
+      seasonSeconds: SEASON_SECONDS,
+    };
   }
 
   private requestSave(): void {
@@ -202,7 +269,11 @@ export class StrategicMapScene implements Scene {
   }
 
   private civName(civId: string): string {
-    return this.data.civs.civs.find((c) => c.id === civId)?.name ?? civId;
+    return ownerName(this.state, this.rules, civId);
+  }
+
+  private civColor(civId: string): string {
+    return ownerColor(this.state, this.rules, civId);
   }
 
   // --------------------------------------------------------------- pointer
@@ -218,6 +289,7 @@ export class StrategicMapScene implements Scene {
   }
 
   private handleTap(x: number, y: number): void {
+    if (this.menu.isOpen) return;
     if (this.sheet.isOpen && this.sheet.rect.y <= y) return;
     if (this.army.isOpen) return;
     if (y < MAP_TOP || y > MAP_BOTTOM) return;
@@ -266,6 +338,13 @@ export class StrategicMapScene implements Scene {
   }
 
   onPointer(ev: { type: string; id: number; x: number; y: number }): void {
+    // The pause menu owns every pointer while it is open.
+    if (this.menu.isOpen) {
+      if (ev.type === 'down' || ev.type === 'up') {
+        this.menu.handlePointer(ev.type, ev.x, ev.y, this.state);
+      }
+      return;
+    }
     if (this.army.isOpen) {
       if (ev.type === 'down' || ev.type === 'up') {
         if (this.army.handlePointer(ev.type, ev.x, ev.y)) return;
@@ -295,12 +374,46 @@ export class StrategicMapScene implements Scene {
       const pressed = this.pressed;
       this.pressed = null;
       if (pressed && hud === pressed) {
-        if (pressed === 'endTurn') this.endTurn();
-        else if (pressed === 'home') this.params.onBack();
+        if (pressed === 'home') this.openMenu();
+        else if (pressed === 'play') this.togglePlay();
+        else if (pressed === 'speed1') this.setSpeed(1);
+        else if (pressed === 'speed2') this.setSpeed(2);
       }
       return;
     }
     this.gestures.cancel(ev.id);
+  }
+
+  // ---------------------------------------------------------------- clock
+
+  private togglePlay(): void {
+    this.playing = !this.playing;
+  }
+
+  private setSpeed(speed: ClockSpeed): void {
+    this.speed = CLOCK_SPEEDS.includes(speed) ? speed : 1;
+    // Choosing a speed is also an intent to play.
+    this.playing = true;
+  }
+
+  private openMenu(): void {
+    this.playing = false;
+    this.menu.show(this.state, {
+      onSave: () => {
+        void this.persist();
+        this.menu.flash('Empire saved');
+      },
+      onQuit: () => {
+        this.requestSave();
+        this.params.onBack();
+      },
+      onClose: () => {
+        this.playing = true;
+      },
+      onToggleSetting: (key, value) => {
+        this.settings = { ...this.settings, [key]: value };
+      },
+    }, this.settings);
   }
 
   // ---------------------------------------------------------------- actions
@@ -315,75 +428,31 @@ export class StrategicMapScene implements Scene {
     this.state = result.state;
     this.needsIncomeRefresh = true;
     this.requestSave();
-    this.showToast(`Founded ${name}`);
-    this.sheet.hide();
-  }
-
-  private playerCapital(): string | null {
-    const owned = Object.entries(this.state.cities).find(
-      ([, c]) => c.owner === this.state.player.civId,
-    );
-    return owned?.[0] ?? null;
+    this.showToast(`${name} founded`);
   }
 
   private openArmy(regionId: string, stackId: string | null): void {
-    this.sheet.hide();
     this.army.show(regionId, this.state, this.rules, {
-      onRaise: (rid, unitId, count) => {
-        const res = raiseUnits(this.state, this.rules, rid, unitId, count);
-        if (!res.ok) {
-          this.showToast(res.reason ?? 'Cannot raise troops');
-          return;
-        }
-        this.state = res.state;
-        this.army.updateState(this.state);
-        this.needsIncomeRefresh = true;
-        this.requestSave();
-      },
+      onRaise: (rid, unitId, count) => this.raise(rid, unitId, count),
       onMove: (sid) => this.beginMove(sid),
-      onSplit: (sid) => {
-        const stack = this.state.stacks.find((s) => s.id === sid);
-        if (!stack) return;
-        const one: Record<string, number> = {};
-        const first = Object.entries(stack.units).find(([, n]) => n > 1);
-        if (!first) {
-          this.showToast('Nothing to split off');
-          return;
-        }
-        one[first[0]] = 1;
-        const res = splitStack(this.state, this.rules, sid, one);
-        if (!res.ok) {
-          this.showToast(res.reason ?? 'Cannot split');
-          return;
-        }
-        this.state = res.state;
-        this.army.updateState(this.state);
-        this.requestSave();
-      },
-      onMerge: (aId, bId) => {
-        const res = mergeStacks(this.state, this.rules, aId, bId);
-        if (!res.ok) {
-          this.showToast(res.reason ?? 'Cannot merge');
-          return;
-        }
-        this.state = res.state;
-        this.army.updateState(this.state);
-        this.requestSave();
-      },
-      onDeclareWar: (civId) => {
-        this.state = declareWar(this.state, civId);
-        this.army.updateState(this.state);
-        this.requestSave();
-        this.showToast(`War declared on ${this.civName(civId)}`);
-      },
-      onMakePeace: (civId) => {
-        this.state = makePeace(this.state, civId);
-        this.army.updateState(this.state);
-        this.requestSave();
-        this.showToast(`Peace with ${this.civName(civId)}`);
-      },
+      onSplit: (sid) => this.split(sid),
+      onMerge: (aId, bId) => this.merge(aId, bId),
+      onDeclareWar: (civId) => this.war(civId),
+      onMakePeace: (civId) => this.peace(civId),
       onClose: () => this.army.hide(),
     }, stackId);
+  }
+
+  private raise(regionId: string, unitId: string, count: number): void {
+    const result = raiseUnits(this.state, this.rules, regionId, unitId, count);
+    if (!result.ok) {
+      this.showToast(result.reason ?? 'Cannot raise troops');
+      return;
+    }
+    this.state = result.state;
+    this.army.updateState(this.state);
+    this.needsIncomeRefresh = true;
+    this.requestSave();
   }
 
   private beginMove(stackId: string): void {
@@ -429,13 +498,62 @@ export class StrategicMapScene implements Scene {
     }
   }
 
+  private split(stackId: string): void {
+    const stack = this.state.stacks.find((s) => s.id === stackId);
+    if (!stack) return;
+    const first = Object.entries(stack.units).find(([, n]) => n > 1);
+    if (!first) {
+      this.showToast('Nothing to split off');
+      return;
+    }
+    const result = splitStack(this.state, this.rules, stackId, { [first[0]]: 1 });
+    if (!result.ok) {
+      this.showToast(result.reason ?? 'Cannot split');
+      return;
+    }
+    this.state = result.state;
+    this.army.updateState(this.state);
+    this.requestSave();
+  }
+
+  private merge(aId: string, bId: string): void {
+    const result = mergeStacks(this.state, this.rules, aId, bId);
+    if (!result.ok) {
+      this.showToast(result.reason ?? 'Cannot merge');
+      return;
+    }
+    this.state = result.state;
+    this.army.updateState(this.state);
+    this.requestSave();
+  }
+
+  private war(civId: string): void {
+    this.state = declareWar(this.state, civId);
+    this.army.updateState(this.state);
+    this.requestSave();
+    this.showToast(`War declared on ${this.civName(civId)}`);
+  }
+
+  private peace(civId: string): void {
+    this.state = makePeace(this.state, civId);
+    this.army.updateState(this.state);
+    this.requestSave();
+    this.showToast(`Peace with ${this.civName(civId)}`);
+  }
+
+  private playerCapital(): string | null {
+    const city = Object.values(this.state.cities).find((c) => c.owner === this.state.player.civId);
+    return city?.id ?? null;
+  }
+
   private regionLabel(regionId: string): string {
     return this.data.world.regions.find((r) => r.id === regionId)?.name ?? regionId;
   }
 
-  private endTurn(): void {
+  /** One season: the AI acts, then the economy ticks, then time moves on. */
+  private endSeason(): void {
     if (this.state.winAchievedTurn !== null) {
-      this.showToast('Victory achieved — the ledger is closed');
+      this.playing = false;
       return;
     }
 
@@ -451,16 +569,17 @@ export class StrategicMapScene implements Scene {
 
     if (this.state.winAchievedTurn !== null) {
       const p = winProgress(this.state);
+      this.playing = false;
       this.showToast(`VICTORY — ${p.label}`);
       return;
     }
 
+    // Only narrate the notable: peace offers and new wars. Quiet seasons just
+    // tick the date, which is the point of a clock.
     const peaces = offeredPeaces(this.state, this.aiData);
     const firstPeace = peaces[0];
     if (firstPeace) {
       this.showToast(`${this.civName(firstPeace)} offers peace — open the army panel`);
-    } else {
-      this.showToast(`Turn ${this.state.turn} — ${this.state.date.year < 0 ? `${-this.state.date.year} BCE` : `${this.state.date.year} CE`}`);
     }
   }
 
@@ -477,17 +596,19 @@ export class StrategicMapScene implements Scene {
     ctx.clip();
     drawMap(ctx, this.model, this.camera, this.state, {
       selectedRegionId: this.sheet.isOpen ? this.cityRegion() : null,
-      showLabels: true,
+      showLabels: this.settings.labels,
       civs: this.data.civs,
+      borders: this.data.historical_borders,
+      ownerColor: (civId) => this.civColor(civId),
     });
     ctx.restore();
 
-    // Soft vignette so the HUD reads over the map
-    const vg = ctx.createLinearGradient(0, MAP_TOP, 0, MAP_TOP + 140);
-    vg.addColorStop(0, 'rgba(8,7,10,0.55)');
+    // Soft vignette so the HUD reads over the map.
+    const vg = ctx.createLinearGradient(0, MAP_TOP, 0, MAP_TOP + 120);
+    vg.addColorStop(0, 'rgba(8,7,10,0.5)');
     vg.addColorStop(1, 'rgba(8,7,10,0)');
     ctx.fillStyle = vg;
-    ctx.fillRect(0, MAP_TOP, LOGICAL_WIDTH, 140);
+    ctx.fillRect(0, MAP_TOP, LOGICAL_WIDTH, 120);
 
     this.sheet.render(ctx);
     this.army.render(ctx);
@@ -495,63 +616,84 @@ export class StrategicMapScene implements Scene {
     const owned = Object.values(this.state.regions).filter(
       (r) => r.owner === this.state.player.civId,
     ).length;
-    drawMapHud(ctx, this.state, this.pressed, owned, this.sheet.isOpen || this.army.isOpen);
+    drawMapHud(
+      ctx,
+      this.state,
+      this.pressed,
+      owned,
+      this.clockView(),
+      this.eraLabel(),
+    );
 
-    // Win-progress ticker above the tray
     this.renderObjective(ctx);
-
-    // Zoom badge (bottom-left above tray)
     drawZoomBadge(ctx, this.camera);
 
     if (this.orderingStack) this.renderOrderHint(ctx);
     if (this.toast) drawToast(ctx, this.toast);
     else if (this.saveStatus) {
-      drawText(ctx, this.saveStatus.toUpperCase(), LOGICAL_WIDTH - 44, MAP_BOTTOM + 34, {
+      drawText(ctx, this.saveStatus.toUpperCase(), LOGICAL_WIDTH - 44, MAP_BOTTOM + 30, {
         font: FONTS.mono(16, 600),
         color: 'rgba(160,141,120,0.55)',
         align: 'right',
         letterSpacing: 2,
       });
     }
-    if (!this.sheet.isOpen && !this.army.isOpen && !this.touched) drawHint(ctx);
+    if (!this.sheet.isOpen && !this.army.isOpen && !this.touched && this.settings.hints) {
+      drawHint(ctx);
+    }
+
+    this.menu.render(ctx, this.state);
 
     void DebugHud;
     void fillRoundRect;
     void relationOf;
     void startResearch;
+    void TOP_SAFE_PX;
+    void this.regionLabel;
+  }
+
+  /** Snapshot label for the current start year, e.g. "Alexander invades Asia". */
+  private eraLabel(): string {
+    const map = historicalMap(
+      this.data.historical_borders,
+      this.state.date.year,
+      this.data.world.regions.map((r) => r.id),
+    );
+    return map.snapshot.label;
   }
 
   private renderObjective(ctx: CanvasRenderingContext2D): void {
     const p = winProgress(this.state);
-    const y = LOGICAL_HEIGHT - 300;
+    const y = LOGICAL_HEIGHT - 340;
     const w = LOGICAL_WIDTH - 48;
-    fillRoundRect(ctx, { x: 24, y, w, h: 70 }, 14, 'rgba(16,12,9,0.88)');
+    fillRoundRect(ctx, { x: 24, y, w, h: 66 }, 14, 'rgba(16,12,9,0.9)');
     ctx.strokeStyle = COLORS.hairline;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.roundRect(24, y, w, 70, 14);
+    ctx.roundRect(24, y, w, 66, 14);
     ctx.stroke();
 
     const label = this.state.winAchievedTurn !== null ? `VICTORY · ${p.label}` : p.label.toUpperCase();
     drawText(ctx, label, 48, y + 30, {
-      font: FONTS.mono(19, 600),
+      font: FONTS.mono(18, 600),
       color: this.state.winAchievedTurn !== null ? COLORS.goldBright : COLORS.textMuted,
       letterSpacing: 2,
+      maxWidth: w - 160,
     });
     if (p.target > 0) {
       const frac = Math.max(0, Math.min(1, p.current / p.target));
       drawText(ctx, `${p.current} / ${p.target}`, LOGICAL_WIDTH - 48, y + 30, {
-        font: FONTS.mono(19, 600),
+        font: FONTS.mono(18, 600),
         color: COLORS.text,
         align: 'right',
       });
-      fillRoundRect(ctx, { x: 48, y: y + 44, w: w - 48, h: 10 }, 5, COLORS.panelRaised);
-      fillRoundRect(ctx, { x: 48, y: y + 44, w: (w - 48) * frac, h: 10 }, 5, COLORS.gold);
+      fillRoundRect(ctx, { x: 48, y: y + 44, w: w - 48, h: 8 }, 4, COLORS.panelRaised);
+      fillRoundRect(ctx, { x: 48, y: y + 44, w: (w - 48) * frac, h: 8 }, 4, COLORS.gold);
     }
   }
 
   private renderOrderHint(ctx: CanvasRenderingContext2D): void {
-    fillRoundRect(ctx, { x: 24, y: MAP_TOP + 18, w: LOGICAL_WIDTH - 48, h: 76 }, 14, 'rgba(217,164,65,0.92)');
+    fillRoundRect(ctx, { x: 24, y: MAP_TOP + 18, w: LOGICAL_WIDTH - 48, h: 76 }, 14, 'rgba(217,164,65,0.94)');
     drawText(ctx, 'TAP AN ADJACENT REGION TO MARCH', LOGICAL_WIDTH / 2, MAP_TOP + 66, {
       font: FONTS.mono(20, 700),
       color: COLORS.ink,
@@ -561,6 +703,11 @@ export class StrategicMapScene implements Scene {
   }
 
   onBack(): boolean {
+    if (this.menu.isOpen) {
+      this.menu.hide();
+      this.playing = true;
+      return true;
+    }
     if (this.army.isOpen) {
       this.army.hide();
       return true;
@@ -583,10 +730,10 @@ export class StrategicMapScene implements Scene {
 }
 
 function drawZoomBadge(ctx: CanvasRenderingContext2D, camera: Camera): void {
-  const y = MAP_BOTTOM - 72;
-  fillRoundRect(ctx, { x: 28, y, w: 150, h: 56 }, 12, 'rgba(12,10,9,0.8)');
-  drawText(ctx, `${camera.zoom.toFixed(1)}× ZOOM`, 44, y + 36, {
-    font: FONTS.mono(20, 600),
+  const y = MAP_BOTTOM - 64;
+  fillRoundRect(ctx, { x: 28, y, w: 150, h: 52 }, 12, 'rgba(12,10,9,0.82)');
+  drawText(ctx, `${camera.zoom.toFixed(1)}× ZOOM`, 44, y + 34, {
+    font: FONTS.mono(19, 600),
     color: COLORS.textMuted,
     letterSpacing: 2,
   });
@@ -594,25 +741,25 @@ function drawZoomBadge(ctx: CanvasRenderingContext2D, camera: Camera): void {
 
 function drawHint(ctx: CanvasRenderingContext2D): void {
   const y = MAP_TOP + 30;
-  drawText(ctx, 'DRAG TO PAN · PINCH OR SCROLL TO ZOOM · TAP A REGION', LOGICAL_WIDTH / 2, y, {
-    font: FONTS.mono(19, 500),
-    color: 'rgba(243,230,208,0.55)',
+  drawText(ctx, 'DRAG TO PAN · PINCH TO ZOOM · TAP A REGION', LOGICAL_WIDTH / 2, y, {
+    font: FONTS.mono(18, 500),
+    color: 'rgba(243,230,208,0.5)',
     align: 'center',
-    letterSpacing: 1.5,
+    letterSpacing: 1.4,
   });
 }
 
 function drawToast(ctx: CanvasRenderingContext2D, text: string): void {
   const w = LOGICAL_WIDTH - 120;
-  const r = { x: 60, y: MAP_BOTTOM - 190, w, h: 78 };
-  fillRoundRect(ctx, r, 14, 'rgba(20,16,12,0.94)');
+  const r = { x: 60, y: MAP_BOTTOM - 180, w, h: 74 };
+  fillRoundRect(ctx, r, 14, 'rgba(20,16,12,0.95)');
   ctx.strokeStyle = COLORS.gold;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.roundRect(r.x, r.y, r.w, r.h, 14);
   ctx.stroke();
   drawText(ctx, text, LOGICAL_WIDTH / 2, r.y + r.h / 2 + 2, {
-    font: FONTS.body(26, 600),
+    font: FONTS.body(25, 600),
     color: COLORS.parchment,
     align: 'center',
     baseline: 'middle',

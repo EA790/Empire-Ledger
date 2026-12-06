@@ -1,0 +1,241 @@
+{
+  "version": 1,
+  "note": "Hand-authored political geography of the playable world, in snapshots. Each entry owns a set of regions from `from` (inclusive) until the next entry for that region. Years are astronomical-free: -334 means 334 BCE. Regions not claimed in a snapshot are unowned land, which is exactly what the player is meant to find and settle.",
+  "civs": {
+    "persia": {
+      "name": "Achaemenid Persia",
+      "color": "#8a4f9e",
+      "capital": "persia"
+    },
+    "macedon": {
+      "name": "Kingdom of Macedon",
+      "color": "#c9a227",
+      "capital": "macedonia"
+    },
+    "rome": {
+      "name": "Roman Republic",
+      "color": "#a8332a",
+      "capital": "italia"
+    },
+    "carthage": {
+      "name": "Carthage",
+      "color": "#2f7fa0",
+      "capital": "numidia"
+    },
+    "egypt": {
+      "name": "Egypt",
+      "color": "#1e8a70",
+      "capital": "aegyptus"
+    },
+    "sparta": {
+      "name": "Sparta",
+      "color": "#a06430",
+      "capital": "graecia"
+    },
+    "maurya": {
+      "name": "Maurya",
+      "color": "#c07a2c",
+      "capital": "ganges"
+    },
+    "mongols": {
+      "name": "Steppe Nomads",
+      "color": "#4a6a92",
+      "capital": "mongolia"
+    },
+    "han": {
+      "name": "Han China",
+      "color": "#b8443c",
+      "capital": "han_china"
+    },
+    "scythia": {
+      "name": "Scythians",
+      "color": "#6d7f4a",
+      "capital": "scythia"
+    }
+  },
+  "snapshots": [
+    {
+      "from": -550,
+      "label": "Rise of Cyrus",
+      "ownership": {
+        "persia": ["persia", "media", "mesopotamia", "bactria", "sogdiana", "caucasia", "anatolia", "levant"],
+        "egypt": ["aegyptus"],
+        "carthage": ["numidia", "tripolitania"],
+        "sparta": ["graecia"],
+        "macedon": ["macedonia"],
+        "maurya": ["ganges"]
+      }
+    },
+    {
+      "from": -525,
+      "label": "Achaemenid high tide",
+      "ownership": {
+        "persia": [
+          "persia",
+          "media",
+          "mesopotamia",
+          "bactria",
+          "sogdiana",
+          "caucasia",
+          "anatolia",
+          "levant",
+          "aegyptus",
+          "cyrenaica",
+          "thracia",
+          "indus",
+          "tarim"
+        ],
+        "carthage": ["numidia", "tripolitania", "mauretania"],
+        "sparta": ["graecia"],
+        "macedon": ["macedonia"],
+        "maurya": ["ganges"],
+        "scythia": ["scythia", "steppe"]
+      }
+    },
+    {
+      "from": -334,
+      "label": "Alexander invades Asia",
+      "ownership": {
+        "persia": [
+          "persia",
+          "media",
+          "mesopotamia",
+          "bactria",
+          "sogdiana",
+          "caucasia",
+          "anatolia",
+          "levant",
+          "aegyptus",
+          "cyrenaica",
+          "thracia",
+          "indus",
+          "tarim"
+        ],
+        "carthage": ["numidia", "tripolitania", "mauretania"],
+        "sparta": ["graecia"],
+        "macedon": ["macedonia", "illyria"],
+        "maurya": ["ganges", "deccan"],
+        "scythia": ["scythia", "steppe"],
+        "mongols": [],
+        "rome": []
+      }
+    },
+    {
+      "from": -323,
+      "label": "Death of Alexander",
+      "ownership": {
+        "macedon": ["macedonia", "graecia", "illyria", "thracia", "anatolia", "levant", "mesopotamia", "persia", "media", "bactria", "sogdiana"],
+        "egypt": ["aegyptus", "cyrenaica"],
+        "carthage": ["numidia", "tripolitania", "mauretania"],
+        "maurya": ["ganges", "deccan", "indus"],
+        "scythia": ["scythia", "steppe"],
+        "rome": ["italia"],
+        "sparta": []
+      }
+    },
+    {
+      "from": -280,
+      "label": "The Successors",
+      "ownership": {
+        "egypt": ["aegyptus", "cyrenaica", "levant"],
+        "persia": ["persia", "media", "mesopotamia", "bactria", "sogdiana", "caucasia"],
+        "macedon": ["macedonia", "graecia", "thracia", "illyria", "anatolia"],
+        "carthage": ["numidia", "tripolitania", "mauretania", "iberia", "sicilia"],
+        "rome": ["italia"],
+        "maurya": ["ganges", "deccan", "indus"],
+        "scythia": ["scythia", "steppe"]
+      }
+    },
+    {
+      "from": -218,
+      "label": "Carthage and Rome",
+      "ownership": {
+        "rome": ["italia", "illyria", "macedonia", "graecia"],
+        "carthage": ["numidia", "tripolitania", "mauretania", "iberia"],
+        "egypt": ["aegyptus", "cyrenaica", "levant"],
+        "persia": ["persia", "media", "mesopotamia", "bactria", "sogdiana", "caucasia"],
+        "maurya": ["ganges", "deccan", "indus"],
+        "scythia": ["scythia", "steppe"],
+        "macedon": []
+      }
+    },
+    {
+      "from": -146,
+      "label": "Mare Nostrum",
+      "ownership": {
+        "rome": ["italia", "iberia", "gaul", "macedonia", "graecia", "illyria", "sicilia", "numidia", "tripolitania", "anatolia"],
+        "egypt": ["aegyptus", "cyrenaica", "levant"],
+        "carthage": ["mauretania"],
+        "persia": ["persia", "media", "mesopotamia", "bactria", "sogdiana", "caucasia"],
+        "maurya": ["ganges", "deccan", "indus"],
+        "scythia": ["scythia", "steppe"]
+      }
+    },
+    {
+      "from": -44,
+      "label": "Caesar's world",
+      "ownership": {
+        "rome": ["italia", "iberia", "gaul", "britannia", "macedonia", "graecia", "illyria", "sicilia", "numidia", "tripolitania", "anatolia", "levant", "aegyptus", "cyrenaica"],
+        "persia": ["persia", "media", "mesopotamia", "caucasia", "bactria", "sogdiana"],
+        "maurya": ["ganges", "deccan", "indus"],
+        "scythia": ["scythia", "steppe"],
+        "carthage": []
+      }
+    },
+    {
+      "from": 117,
+      "label": "The empire at its height",
+      "ownership": {
+        "rome": ["italia", "iberia", "gaul", "britannia", "germania", "macedonia", "graecia", "illyria", "sicilia", "numidia", "tripolitania", "mauretania", "anatolia", "levant", "aegyptus", "cyrenaica", "dacia", "caucasia"],
+        "persia": ["persia", "media", "mesopotamia", "bactria", "sogdiana"],
+        "maurya": ["ganges", "deccan", "indus"],
+        "scythia": ["scythia", "steppe"],
+        "mongols": ["mongolia", "tarim"]
+      }
+    },
+    {
+      "from": 476,
+      "label": "Fall of the West",
+      "ownership": {
+        "rome": ["italia", "gaul", "iberia", "britannia", "sicilia", "numidia", "tripolitania"],
+        "persia": ["persia", "media", "mesopotamia", "caucasia", "anatolia", "levant", "aegyptus"],
+        "maurya": ["ganges", "deccan", "indus"],
+        "mongols": ["mongolia", "steppe", "tarim"],
+        "scythia": ["scythia"]
+      }
+    },
+    {
+      "from": 800,
+      "label": "The medieval world",
+      "ownership": {
+        "persia": ["persia", "media", "mesopotamia", "caucasia", "anatolia", "levant", "aegyptus", "cyrenaica", "tripolitania"],
+        "rome": ["italia", "gaul", "iberia", "germania", "britannia"],
+        "mongols": ["mongolia", "steppe", "tarim", "sogdiana", "bactria"],
+        "maurya": ["ganges", "deccan", "indus"],
+        "sparta": ["graecia", "macedonia"]
+      }
+    },
+    {
+      "from": 1200,
+      "label": "The great khanates",
+      "ownership": {
+        "mongols": ["mongolia", "steppe", "tarim", "sogdiana", "bactria", "persia", "media", "caucasia", "mesopotamia", "han_china"],
+        "rome": ["italia", "gaul", "iberia", "germania", "britannia", "scandinavia"],
+        "egypt": ["aegyptus", "levant", "cyrenaica"],
+        "maurya": ["ganges", "deccan", "indus"],
+        "persia": []
+      }
+    },
+    {
+      "from": 1500,
+      "label": "Age of sail",
+      "ownership": {
+        "rome": ["italia", "gaul", "iberia", "germania", "britannia", "scandinavia", "sicilia"],
+        "persia": ["persia", "media", "mesopotamia", "caucasia", "anatolia", "levant", "aegyptus", "cyrenaica", "tripolitania", "bactria", "sogdiana"],
+        "mongols": ["mongolia", "steppe", "tarim", "han_china"],
+        "maurya": ["ganges", "deccan", "indus"],
+        "carthage": ["numidia", "mauretania", "guinea"]
+      }
+    }
+  ]
+}

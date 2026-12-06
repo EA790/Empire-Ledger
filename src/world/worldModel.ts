@@ -4,7 +4,7 @@
  */
 
 import type { ProjectedPolygon } from './projection';
-import { pointInPolygon } from './projection';
+import { pointInShape } from './projection';
 import { Projection as ProjectionClass } from './projection';
 import type { WorldData, PlacesData, Biome } from '../data/schemas';
 
@@ -60,7 +60,7 @@ function snapIntoPolygon(
   poly: ProjectedPolygon,
   p: { x: number; y: number },
 ): { x: number; y: number } {
-  if (pointInPolygon(poly.points, p.x, p.y)) return p;
+  if (pointInShape(poly, p.x, p.y)) return p;
   let cx = 0;
   let cy = 0;
   for (const q of poly.points) {
@@ -73,7 +73,7 @@ function snapIntoPolygon(
     const t = step / 40;
     const x = p.x + (cx - p.x) * t;
     const y = p.y + (cy - p.y) * t;
-    if (pointInPolygon(poly.points, x, y)) return { x, y };
+    if (pointInShape(poly, x, y)) return { x, y };
   }
   return { x: cx, y: cy };
 }
@@ -94,15 +94,21 @@ export class WorldModel {
     this.height = this.projection.height;
 
     this.regions = world.regions.map((r) => {
-      const polygon = this.projection.projectPolygon(r.polygon);
+      const polygon = this.projection.projectPolygon(r.polygons);
       const bb = polygon.bbox;
+      // Label at the centre of the largest ring, not the average of every ring
+      // (which drifts out to sea when a region has far-flung islands).
+      const main = polygon.rings.reduce<ReadonlyArray<{ x: number; y: number }> | null>(
+        (best, ring) => (best === null || ring.length > best.length ? ring : best),
+        null,
+      );
       let sumX = 0;
       let sumY = 0;
-      for (const p of polygon.points) {
+      for (const p of main ?? polygon.points) {
         sumX += p.x;
         sumY += p.y;
       }
-      const n = Math.max(1, polygon.points.length);
+      const n = Math.max(1, (main ?? polygon.points).length);
       const area = (bb.maxX - bb.minX) * (bb.maxY - bb.minY);
       return {
         id: r.id,
@@ -142,7 +148,7 @@ export class WorldModel {
 
     this.landmasses = world.landmasses.map((l) => ({
       id: l.id,
-      polygon: this.projection.projectPolygon(l.polygon),
+      polygon: this.projection.projectPolygon(l.polygons),
     }));
   }
 

@@ -6,6 +6,14 @@
  *  - Culling by projected bbox before any path work.
  *  - Region fills are flat colours (no gradients/shadows inside loops).
  *  - Labels are only drawn for regions above a screen-size threshold.
+ *
+ * The map has three layers, in painting order:
+ *  1. Sea and land, from real Natural Earth geometry (data/world.json).
+ *  2. Region fills: biome tint, then an ownership wash so empires read at a
+ *     glance without hiding the terrain.
+ *  3. Ownership borders: a thick coloured stroke just inside each region's
+ *     coast, so the empire outline follows the real coastline but stays
+ *     visibly inland instead of bleeding into the sea.
  */
 
 import type { Camera } from './camera';
@@ -13,6 +21,7 @@ import { biomeTint, type WorldModel, type RegionGeo } from './worldModel';
 import type { GameState } from '../game/state';
 import { totalUnits } from '../game/state';
 import type { CivsData } from '../data/schemas';
+import type { HistoricalBorders } from '../game/history';
 import { COLORS, FONTS } from '../core/theme';
 
 interface CachedPaths {
@@ -48,6 +57,14 @@ export interface MapViewOptions {
   showLabels?: boolean;
   /** Civ colours for rival territory fills and stack badges. */
   civs?: CivsData;
+  /** Era civs that are not in civs.json but hold land. */
+  borders?: HistoricalBorders;
+  /** Owner colour by civ id, supplied by the scene (player gold included). */
+  ownerColor?: (civId: string) => string;
+}
+
+function ownerOf(state: GameState, regionId: string): string | null {
+  return state.regions[regionId]?.owner ?? null;
 }
 
 export function drawMap(
@@ -60,10 +77,21 @@ export function drawMap(
   const { viewWidth: w, viewHeight: h } = camera;
   const paths = pathsFor(model);
 
-  // Sea
+  const colorFor = (civId: string): string => {
+    if (opts.ownerColor) return opts.ownerColor(civId);
+    if (civId === state.player.civId) return state.player.color;
+    return (
+      opts.civs?.civs.find((c) => c.id === civId)?.color ??
+      opts.borders?.civs[civId]?.color ??
+      '#8f4a56'
+    );
+  };
+
+  // Sea: a cool, deep field so warm land and gold borders pop.
   const sea = ctx.createLinearGradient(0, 0, 0, h);
-  sea.addColorStop(0, '#0d1b26');
-  sea.addColorStop(1, '#0a141c');
+  sea.addColorStop(0, '#0b1a24');
+  sea.addColorStop(0.6, '#0a1620');
+  sea.addColorStop(1, '#081019');
   ctx.fillStyle = sea;
   ctx.fillRect(0, 0, w, h);
 
@@ -73,54 +101,74 @@ export function drawMap(
   ctx.scale(camera.scale, camera.scale);
   ctx.translate(-camera.centerX, -camera.centerY);
 
-  // Land shadow/outline pass
+  // Land base. A lighter fill under the regions gives a coastal shelf effect
+  // where a region does not reach the coast (cells leave thin gaps at times).
   ctx.lineJoin = 'round';
   for (const l of model.landmasses) {
     const path = paths.land.get(l.id);
     if (!path || !camera.isVisible(l.polygon.bbox)) continue;
-    ctx.fillStyle = '#1b2a26';
+    ctx.fillStyle = '#243229';
     ctx.fill(asPath(path));
   }
 
-  // Region fills
   const visible: RegionGeo[] = [];
   for (const r of model.regions) {
     if (!camera.isVisible(r.polygon.bbox)) continue;
     visible.push(r);
     const path = paths.region.get(r.id);
     if (!path) continue;
-    const owned = state.regions[r.id]?.owner;
     ctx.fillStyle = biomeTint(r.biome);
     ctx.fill(asPath(path));
-    if (owned) {
-      const civColor = opts.civs?.civs.find((c) => c.id === owned)?.color;
+
+    const owner = ownerOf(state, r.id);
+    if (owner) {
       ctx.save();
-      ctx.globalAlpha = 0.5;
-      ctx.fillStyle = owned === state.player.civId ? state.player.color : civColor ?? '#8f4a56';
+      ctx.globalAlpha = 0.42;
+      ctx.fillStyle = colorFor(owner);
       ctx.fill(asPath(path));
       ctx.restore();
     }
     if (opts.selectedRegionId === r.id) {
       ctx.save();
-      ctx.globalAlpha = 0.28;
+      ctx.globalAlpha = 0.3;
       ctx.fillStyle = COLORS.goldBright;
       ctx.fill(asPath(path));
       ctx.restore();
     }
   }
 
-  // Borders, in world space so line width is compensated.
-  const borderW = 1.4 / camera.scale;
-  ctx.lineWidth = borderW;
-  ctx.strokeStyle = 'rgba(12,10,8,0.55)';
+  // Thin neutral seams so neighbouring cells of the same owner stay legible.
+  const seam = 1.1 / camera.scale;
+  ctx.lineWidth = seam;
+  ctx.strokeStyle = 'rgba(10,9,7,0.45)';
   for (const r of visible) {
     const path = paths.region.get(r.id);
     if (path) ctx.stroke(asPath(path));
   }
 
-  // Coastline highlight
-  ctx.lineWidth = 2.2 / camera.scale;
-  ctx.strokeStyle = 'rgba(214,196,152,0.28)';
+  // Ownership borders: thick, coloured, one pass per civ so shared edges
+  // between two regions of the same empire do not draw internal lines twice.
+  const owned = visible.filter((r) => ownerOf(state, r.id));
+  if (owned.length > 0) {
+    const width = Math.max(3.2, 5.6 / Math.max(0.55, camera.scale));
+    for (const r of owned) {
+      const path = paths.region.get(r.id);
+      if (!path) continue;
+      const owner = ownerOf(state, r.id)!;
+      // Dark casing under the colour keeps the stroke readable over any biome.
+      ctx.lineWidth = width * 1.9;
+      ctx.strokeStyle = 'rgba(6,5,4,0.5)';
+      ctx.stroke(asPath(path));
+      ctx.lineWidth = width;
+      ctx.strokeStyle = colorFor(owner);
+      ctx.stroke(asPath(path));
+    }
+  }
+
+  // Coastline: bright, twice the seam width, drawn last so it caps borders at
+  // the water's edge and the map reads as land against sea.
+  ctx.lineWidth = 2.4 / camera.scale;
+  ctx.strokeStyle = 'rgba(226,208,166,0.5)';
   for (const l of model.landmasses) {
     const path = paths.land.get(l.id);
     if (path && camera.isVisible(l.polygon.bbox)) ctx.stroke(asPath(path));
@@ -132,15 +180,12 @@ export function drawMap(
     if (!region) continue;
     const p = region.label;
     if (!camera.isVisible({ minX: p.x, minY: p.y, maxX: p.x, maxY: p.y })) continue;
-    const color =
-      stack.owner === state.player.civId
-        ? state.player.color
-        : opts.civs?.civs.find((c) => c.id === stack.owner)?.color ?? '#8f4a56';
-    drawStackBadge(ctx, p.x, p.y, 1 / camera.scale, color, totalUnits(stack));
+    drawStackBadge(ctx, p.x, p.y, 1 / camera.scale, colorFor(stack.owner), totalUnits(stack));
   }
 
-  // City pins
+  // City pins, only for the player: rival capitals are found on the sheet.
   for (const city of Object.values(state.cities)) {
+    if (city.owner !== state.player.civId) continue;
     const region = model.region(city.regionId);
     if (!region) continue;
     const p = region.label;
@@ -154,18 +199,18 @@ export function drawMap(
   if (opts.showLabels !== false) {
     for (const r of model.regions) {
       if (!camera.isVisible(r.polygon.bbox)) continue;
-      if (r.name.includes(' ')) continue;
       const s = camera.worldToScreen(r.label.x, r.label.y);
       if (s.x < -80 || s.y < -40 || s.x > w + 80 || s.y > h + 40) continue;
       const size = Math.max(0, Math.min(30, r.weight * camera.scale * 0.11));
       if (size < 11) continue;
+      const owner = ownerOf(state, r.id);
       ctx.save();
       ctx.font = FONTS.display(size, 600);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(10,8,6,0.55)';
+      ctx.fillStyle = 'rgba(6,5,4,0.72)';
       ctx.fillText(r.name.toUpperCase(), s.x + 1.5, s.y + 1.5);
-      ctx.fillStyle = 'rgba(243,230,208,0.88)';
+      ctx.fillStyle = owner ? 'rgba(250,242,226,0.95)' : 'rgba(243,230,208,0.8)';
       ctx.fillText(r.name.toUpperCase(), s.x, s.y);
       ctx.restore();
     }
@@ -266,6 +311,7 @@ export function hitTestPins(
 ): string | null {
   const r = 26;
   for (const city of Object.values(state.cities)) {
+    if (city.owner !== state.player.civId) continue;
     const region = model.region(city.regionId);
     if (!region) continue;
     const s = camera.worldToScreen(region.label.x, region.label.y);

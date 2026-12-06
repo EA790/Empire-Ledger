@@ -14,6 +14,7 @@
 import { Rng } from '../core/rng';
 import type { CivsData, ResearchData, UnitsData, WorldData } from '../data/schemas';
 import type { GameState, OwnerId, ResourcePool, Stack } from '../game/state';
+import type { HistoricalBorders } from './history';
 import { totalUnits } from '../game/state';
 import { averageMorale, relationOf } from './rules';
 import { estimateStrength, resolveBattle } from './war';
@@ -25,6 +26,37 @@ export interface AiData {
   research: ResearchData;
   civs: CivsData;
   adjacency: Record<string, string[]>;
+  /** Era-only civs (e.g. Achaemenid Persia) hold land but are not in civs.json. */
+  borders?: HistoricalBorders;
+}
+
+/** Every civ with a presence: authored civs first, then era-only holdings. */
+interface AiCiv {
+  id: string;
+  name: string;
+  aggression: number;
+}
+
+/** Authored aggression, or a cautious default for era-only empires. */
+const ERA_ONLY_AGGRESSION = 0.42;
+
+function aiCivs(data: AiData, state: GameState): AiCiv[] {
+  const seen = new Set<string>();
+  const out: AiCiv[] = [];
+  for (const civ of data.civs.civs) {
+    seen.add(civ.id);
+    out.push({ id: civ.id, name: civ.name, aggression: civ.aggression });
+  }
+  for (const civId of state.activeCivs) {
+    if (seen.has(civId)) continue;
+    seen.add(civId);
+    out.push({
+      id: civId,
+      name: data.borders?.civs[civId]?.name ?? civId,
+      aggression: ERA_ONLY_AGGRESSION,
+    });
+  }
+  return out;
 }
 
 /** resolveBattle wants the civ list as an array, not the file wrapper. */
@@ -40,6 +72,7 @@ function full(data: AiData): never {
     eras: { version: 2, eras: [] },
     buildings: { version: 2, buildings: [] },
     materials: { version: 1, materials: [], biomes: {}, regions: {}, recipes: [] },
+    historical_borders: { version: 1, note: '', civs: {}, snapshots: [] },
   } as never;
 }
 
@@ -141,7 +174,8 @@ function reinforceCapital(
   civId: OwnerId,
   budget: CivBudget,
 ): { state: GameState; events: string[] } {
-  const capital = data.civs.civs.find((c) => c.id === civId)?.capital;
+  const capital =
+    data.civs.civs.find((c) => c.id === civId)?.capital ?? data.borders?.civs[civId]?.capital;
   if (!capital || state.regions[capital]?.owner !== civId) return { state, events: [] };
   const unitId = recruitUnitId(data, state);
   const unit = data.units.units.find((u) => u.id === unitId)!;
@@ -235,7 +269,11 @@ function march(
 }
 
 function civName(data: AiData, civId: OwnerId): string {
-  return data.civs.civs.find((c) => c.id === civId)?.name ?? civId;
+  return (
+    data.civs.civs.find((c) => c.id === civId)?.name ??
+    data.borders?.civs[civId]?.name ??
+    civId
+  );
 }
 
 /**
@@ -247,7 +285,7 @@ export function runAiTurn(state: GameState, data: AiData): AiOutcome {
   const events: string[] = [];
   const rng = Rng.fromState(next.rng);
 
-  for (const civ of data.civs.civs) {
+  for (const civ of aiCivs(data, state)) {
     if (civ.id === state.player.civId) continue;
     const holdings = civRegions(next, civ.id);
     if (holdings.length === 0) continue;
@@ -260,7 +298,7 @@ export function runAiTurn(state: GameState, data: AiData): AiOutcome {
     void AI_TRICKLE;
 
     // 1. War declaration: ahead in strength and aggressive enough.
-    for (const other of data.civs.civs) {
+    for (const other of aiCivs(data, state)) {
       if (other.id === civ.id) continue;
       if (!civRegions(next, other.id).length) continue;
       if (relationOf(next, other.id) === 'war') continue;
@@ -282,7 +320,7 @@ export function runAiTurn(state: GameState, data: AiData): AiOutcome {
     }
 
     // 2. Peace: losing a region or badly outnumbered ends the war.
-    for (const other of data.civs.civs) {
+    for (const other of aiCivs(data, state)) {
       if (other.id === civ.id) continue;
       if (relationOf(next, other.id) !== 'war') continue;
       const myPower = civRegions(next, civ.id).reduce(
@@ -325,7 +363,7 @@ export function runAiTurn(state: GameState, data: AiData): AiOutcome {
 /** Peace overtures the player can accept: AI asks for peace when losing. */
 export function offeredPeaces(state: GameState, data: AiData): string[] {
   const out: string[] = [];
-  for (const civ of data.civs.civs) {
+  for (const civ of aiCivs(data, state)) {
     if (civ.id === state.player.civId) continue;
     if (relationOf(state, civ.id) !== 'war') continue;
     const theirPower = civRegions(state, civ.id).reduce(

@@ -26,11 +26,12 @@ import researchJson from '../data/research.json';
 import unitsJson from '../data/units.json';
 import adjacencyJson from '../data/adjacency.json';
 import materialsJson from '../data/materials.json';
+import historicalBordersJson from '../data/historical_borders.json';
 
 const loaded = loadData({
   world: worldJson, places: placesJson, figures: figuresJson, events: eventsJson,
   civs: civsJson, buildings: buildingsJson, eras: erasJson, research: researchJson,
-  units: unitsJson, adjacency: adjacencyJson, materials: materialsJson,
+  units: unitsJson, adjacency: adjacencyJson, materials: materialsJson, historical_borders: historicalBordersJson,
 });
 if (!loaded.ok) throw new Error('data invalid');
 const data = loaded.data;
@@ -42,10 +43,13 @@ function newGame(seed = 'test-seed'): GameState {
 }
 
 describe('Game creation', () => {
-  it('starts with all regions unclaimed and the authored pool', () => {
+  it('starts on the historical map with the authored pool', () => {
     const s = newGame();
     expect(Object.keys(s.regions)).toHaveLength(44);
-    expect(Object.values(s.regions).every((r) => r.owner === null)).toBe(true);
+    // 336 BCE resolves to the Achaemenid snapshot: Persia and rivals hold land.
+    expect(s.regions.persia?.owner).toBe('persia');
+    expect(s.regions.gaul?.owner).toBeNull();
+    expect(s.activeCivs.length).toBeGreaterThan(0);
     expect(s.resources).toEqual(STARTING_RESOURCES);
     expect(s.income).toEqual({ food: 0, coin: 0, manpower: 0, influence: 0 });
     expect(s.date).toEqual({ year: -336, season: 0 });
@@ -64,31 +68,31 @@ describe('Founding a city', () => {
   it('claims a region, adds a pin, and charges the cost', () => {
     const s = newGame();
     const before = s.resources;
-    const res = foundCity(s, data, 'macedonia');
+    const res = foundCity(s, data, 'gaul');
     expect(res.ok).toBe(true);
-    expect(res.state.regions['macedonia']?.owner).toBe('player');
-    const cityId = res.state.regions['macedonia']?.cityId;
+    expect(res.state.regions['gaul']?.owner).toBe('player');
+    const cityId = res.state.regions['gaul']?.cityId;
     expect(cityId).toBeTruthy();
-    expect(res.state.cities[cityId!]?.name).toBe('Pella');
+    expect(res.state.cities[cityId!]?.name).toBeTruthy();
     expect(res.state.resources.coin).toBe(before.coin - FOUNDING_COST.coin);
     expect(res.state.resources.food).toBe(before.food - FOUNDING_COST.food);
   });
 
   it('recomputes income from the new region immediately', () => {
-    const res = foundCity(newGame(), data, 'macedonia');
-    expect(res.state.income).toEqual(world.regions.find((r) => r.id === 'macedonia')!.yields);
+    const res = foundCity(newGame(), data, 'gaul');
+    expect(res.state.income).toEqual(world.regions.find((r) => r.id === 'gaul')!.yields);
   });
 
   it('refuses a second founding in the same region', () => {
-    const first = foundCity(newGame(), data, 'macedonia');
-    const second = foundCity(first.state, data, 'macedonia');
+    const first = foundCity(newGame(), data, 'gaul');
+    const second = foundCity(first.state, data, 'gaul');
     expect(second.ok).toBe(false);
     expect(second.reason).toMatch(/already/i);
   });
 
   it('refuses when the player cannot pay', () => {
     const broke = { ...newGame(), resources: { food: 0, coin: 0, manpower: 0, influence: 0 } };
-    const res = foundCity(broke, data, 'macedonia');
+    const res = foundCity(broke, data, 'gaul');
     expect(res.ok).toBe(false);
     expect(res.reason).toMatch(/not enough/i);
   });
@@ -131,7 +135,7 @@ describe('Turns and income', () => {
   });
 
   it('accrues income every turn from owned regions', () => {
-    const founded = foundCity(newGame(), data, 'macedonia');
+    const founded = foundCity(newGame(), data, 'gaul');
     const yields = founded.state.income;
     const s1 = advanceTurn(founded.state, data);
     expect(s1.resources.food).toBe(founded.state.resources.food + yields.food);
@@ -141,12 +145,12 @@ describe('Turns and income', () => {
   });
 
   it('sums income across multiple owned regions', () => {
-    let s = foundCity(newGame(), data, 'macedonia').state;
-    s = foundCity(s, data, 'gaul').state;
-    const m = world.regions.find((r) => r.id === 'macedonia')!.yields;
-    const g = world.regions.find((r) => r.id === 'gaul')!.yields;
-    expect(s.income.food).toBe(m.food + g.food);
-    expect(s.income.influence).toBe(m.influence + g.influence);
+    let s = foundCity(newGame(), data, 'gaul').state;
+    s = foundCity(s, data, 'iberia').state;
+    const a = world.regions.find((r) => r.id === 'gaul')!.yields;
+    const b = world.regions.find((r) => r.id === 'iberia')!.yields;
+    expect(s.income.food).toBe(a.food + b.food);
+    expect(s.income.influence).toBe(a.influence + b.influence);
   });
 
   it('is deterministic across a long run', () => {
@@ -203,10 +207,10 @@ describe('Guards', () => {
   });
 
   it('model anchors exist for every founded city name', () => {
-    const res = foundCity(newGame(), data, 'aegyptus');
-    const id = res.state.regions['aegyptus']?.cityId ?? '';
+    const res = foundCity(newGame(), data, 'gaul');
+    const id = res.state.regions['gaul']?.cityId ?? '';
     const city = res.state.cities[id];
     expect(city).toBeDefined();
-    expect(model.placesByRegion.get('aegyptus')?.length).toBeGreaterThan(0);
+    expect(model.placesByRegion.get('gaul')?.length).toBeGreaterThan(0);
   });
 });

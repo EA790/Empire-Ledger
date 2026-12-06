@@ -20,13 +20,14 @@ import {
   type GameMode,
   type GameState,
   type ResourcePool,
-  type RegionState,
   type Stack,
   type WinCondition,
   type OwnerId,
 } from './state';
 
 import { STARTING_RESEARCH_POINTS } from './state';
+import { historicalMap, type HistoricalBorders } from './history';
+import { civColor, civName as historicalName, seedHistoricalWorld } from './historicalSeed';
 
 export const STARTING_RESOURCES: ResourcePool = {
   food: 120,
@@ -39,31 +40,6 @@ export const STARTING_RESOURCES: ResourcePool = {
 export const AI_TRICKLE: ResourcePool = { food: 0, coin: 6, manpower: 3, influence: 0 };
 /** AI stack upkeep per unit per turn, in coin. */
 export const AI_UPKEEP_PER_UNIT = 1;
-
-export interface NewGameOptions {
-  seed: string;
-  mode?: GameMode;
-  startDate: { year: number; season: number };
-  startedRegionId?: string;
-  eraId?: string;
-  playerName?: string;
-  win?: WinCondition;
-  /** Seed the eight authored civs with capitals and starting cities. */
-  rivalCivs?: boolean;
-  playerCivId?: OwnerId;
-}
-
-export interface RulesData {
-  world: WorldData;
-  places: PlacesData;
-  civs: CivsData;
-  units: UnitsData;
-  research: ResearchData;
-  eras: ErasData;
-  buildings: BuildingsData;
-  adjacency: { adjacency: Record<string, string[]> };
-  materials: RecipesData;
-}
 
 export function eraForYear(eras: ErasData, year: number): string {
   // HistDate has no year 0; treat 0 as 1 CE-ish for era math.
@@ -78,57 +54,70 @@ function zero(): ResourcePool {
   return { ...NO_INCOME };
 }
 
-/** Creates a rival civ's starting city in its capital region. */
-function seedCivCity(
-  civId: string,
-  regionId: string,
-  world: WorldData,
-  places: PlacesData,
-  materials: RecipesData,
-  rng: Rng,
-  regions: Record<string, RegionState>,
-  cities: GameState['cities'],
-): void {
-  let id = `city_${regionId}_${rng.int(100000, 999999)}`;
-  while (cities[id]) id = `city_${regionId}_${rng.int(100000, 999999)}`;
-  const anchor = places.places.find((p) => p.regionId === regionId);
-  const biome = world.regions.find((r) => r.id === regionId)?.biome ?? 'fertile';
-  const deposits = depositsFor(materials, regionId, biome);
-  regions[regionId] = { owner: civId, cityId: id };
-  cities[id] = {
-    id,
-    name: anchor ? anchor.name : regionName(world, regionId),
-    regionId,
-    deposits,
-    materials: startingStore(deposits),
-    foundedTurn: 0,
-    isValidated: true,
-    map: generateCityMap(id, biome),
-    population: 40,
-    owner: civId,
-  };
+export interface RulesData {
+  historical_borders: HistoricalBorders;
+  world: WorldData;
+  places: PlacesData;
+  civs: CivsData;
+  units: UnitsData;
+  research: ResearchData;
+  eras: ErasData;
+  buildings: BuildingsData;
+  adjacency: { adjacency: Record<string, string[]> };
+  materials: RecipesData;
 }
 
+export interface NewGameOptions {
+  seed: string;
+  mode?: GameMode;
+  startDate: { year: number; season: number };
+  /** The player's chosen homeland. Claimed but not yet urbanised. */
+  startedRegionId?: string;
+  eraId?: string;
+  playerName?: string;
+  win?: WinCondition;
+  playerCivId?: OwnerId;
+}
+
+/**
+ * Start a game on the world as it really was.
+ *
+ * historical_borders.json is resolved at the start year, every named region
+ * gets an owner, and major powers get a capital city plus a small garrison.
+ * The player starts with their chosen region claimed and nothing else: the
+ * empire is built, not granted.
+ */
 export function createGame(
   data: RulesData,
   opts: NewGameOptions,
 ): GameState {
   const rng = new Rng(opts.seed);
   const { world } = data;
-  const regions: Record<string, RegionState> = {};
-  for (const region of world.regions) regions[region.id] = { owner: null, cityId: null };
+
+  const historical = historicalMap(
+    data.historical_borders,
+    opts.startDate.year,
+    world.regions.map((r) => r.id),
+  );
 
   const playerCivId = opts.playerCivId ?? 'player';
-  const cities: GameState['cities'] = {};
-  const activeCivs: string[] = [];
+  const seeded = seedHistoricalWorld({
+    borders: data.historical_borders,
+    world,
+    places: data.places,
+    civs: data.civs,
+    buildings: data.buildings,
+    materials: data.materials,
+    units: data.units,
+    owners: historical.owners,
+    playerCivId,
+    playerRegionId: opts.startedRegionId,
+    rng,
+    date: opts.startDate,
+  });
 
-  if (opts.rivalCivs) {
-    for (const civ of data.civs.civs) {
-      if (civ.capital === opts.startedRegionId) continue; // player took this seat
-      seedCivCity(civ.id, civ.capital, world, data.places, data.materials, rng, regions, cities);
-      activeCivs.push(civ.id);
-    }
-  }
+  // The player's own region must not count as a rival holding.
+  const activeCivs = seeded.activeCivs.filter((c) => c !== playerCivId);
 
   const state: GameState = {
     version: 6,
@@ -142,14 +131,14 @@ export function createGame(
     researchPoints: STARTING_RESEARCH_POINTS,
     researchIncome: 0,
     craftQueue: [],
-    regions,
-    cities,
-    stacks: [],
+    regions: seeded.regions,
+    cities: seeded.cities,
+    stacks: seeded.stacks,
     research: { completed: [] },
     diplomacy: Object.fromEntries(activeCivs.map((c) => [c, 'peace' as const])),
     win: opts.win ?? { kind: 'sandbox', target: 0 },
     winAchievedTurn: null,
-    flags: {},
+    flags: { historicalSnapshot: true },
     rng: rng.getState(),
     eraId: opts.eraId ?? eraForYear(data.eras, opts.startDate.year),
     activeCivs,
@@ -357,7 +346,10 @@ export function stackInRegion(state: GameState, regionId: string, owner: OwnerId
   return state.stacks.find((s) => s.regionId === regionId && s.owner === owner);
 }
 
-export function averageMorale(data: RulesData, units: Record<string, number>): number {
+export function averageMorale(
+  data: { units: { units: ReadonlyArray<{ id: string; morale: number }> } },
+  units: Record<string, number>,
+): number {
   let total = 0;
   let weight = 0;
   for (const [uid, count] of Object.entries(units)) {
@@ -560,6 +552,18 @@ export function declareWar(state: GameState, civId: string): GameState {
 
 export function makePeace(state: GameState, civId: string): GameState {
   return { ...state, diplomacy: { ...state.diplomacy, [civId]: 'peace' } };
+}
+
+/** Display name for any owner, including era-only historical civs. */
+export function ownerName(state: GameState, data: RulesData, civId: string): string {
+  if (civId === state.player.civId) return state.player.name;
+  return historicalName(data.historical_borders, data.civs, civId);
+}
+
+/** Display colour for any owner. */
+export function ownerColor(state: GameState, data: RulesData, civId: string): string {
+  if (civId === state.player.civId) return state.player.color;
+  return civColor(data.historical_borders, data.civs, civId);
 }
 
 export function relationOf(state: GameState, civId: string): 'peace' | 'war' {

@@ -31,6 +31,7 @@ import researchJson from '../data/research.json';
 import unitsJson from '../data/units.json';
 import adjacencyJson from '../data/adjacency.json';
 import materialsJson from '../data/materials.json';
+import historicalBordersJson from '../data/historical_borders.json';
 
 function fatal(title: string, detail: string): void {
   const layer = document.getElementById('dom-layer') ?? document.body;
@@ -64,6 +65,7 @@ function boot(): void {
     units: unitsJson,
     adjacency: adjacencyJson,
     materials: materialsJson,
+    historical_borders: historicalBordersJson,
   });
 
   if (!loaded.ok) {

@@ -22,7 +22,13 @@ export interface Bounds {
 }
 
 export interface ProjectedPolygon {
+  /** First ring, kept for code that only needs a representative outline. */
   points: ReadonlyArray<WorldPoint>;
+  /**
+   * Every ring of the shape, in even-odd order. A ring nested inside another
+   * is a hole: the Caspian, the Great Lakes, Lake Victoria.
+   */
+  rings: ReadonlyArray<ReadonlyArray<WorldPoint>>;
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
   /** Closed path string; scenes rebuild Path2D lazily (not in tests/DOM-free runs). */
   path: string;
@@ -66,25 +72,53 @@ export class Projection {
     return { lng, lat };
   }
 
-  projectPolygon(points: ReadonlyArray<readonly [number, number]>): ProjectedPolygon {
-    const projected = points.map(([lng, lat]) => this.project(lng, lat));
+  /**
+   * Projects one ring or a list of rings. Every ring closes with Z, which keeps
+   * the even-odd nesting intact: islands and lakes both come out right.
+   */
+  projectPolygon(
+    input: ReadonlyArray<readonly [number, number]> | ReadonlyArray<ReadonlyArray<readonly [number, number]>>,
+  ): ProjectedPolygon {
+    const list: ReadonlyArray<ReadonlyArray<readonly [number, number]>> =
+      Array.isArray(input[0]?.[0]) ? (input as ReadonlyArray<ReadonlyArray<readonly [number, number]>>) : [input as ReadonlyArray<readonly [number, number]>];
+
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
-    for (const p of projected) {
-      if (p.x < minX) minX = p.x;
-      if (p.y < minY) minY = p.y;
-      if (p.x > maxX) maxX = p.x;
-      if (p.y > maxY) maxY = p.y;
-    }
     let d = '';
-    projected.forEach((p, i) => {
-      d += `${i === 0 ? 'M' : 'L'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`;
-    });
-    d += 'Z';
-    return { points: projected, bbox: { minX, minY, maxX, maxY }, path: d };
+    const rings: WorldPoint[][] = [];
+
+    for (const ring of list) {
+      if (ring.length < 3) continue;
+      const projected = ring.map(([lng, lat]) => this.project(lng, lat));
+      rings.push(projected);
+      projected.forEach((p, i) => {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+        d += `${i === 0 ? 'M' : 'L'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`;
+      });
+      d += 'Z';
+    }
+
+    return {
+      points: rings[0] ?? [],
+      rings,
+      bbox: { minX, minY, maxX, maxY },
+      path: d,
+    };
   }
+}
+
+/** Even-odd containment across every ring: holes subtract, islands add. */
+export function pointInShape(polygon: ProjectedPolygon, x: number, y: number): boolean {
+  let inside = false;
+  for (const ring of polygon.rings) {
+    if (pointInPolygon(ring, x, y)) inside = !inside;
+  }
+  return inside;
 }
 
 /** Even-odd point in polygon. Polygon may be open or closed. */
@@ -123,7 +157,7 @@ export function hitTestRegions<T extends { polygon: ProjectedPolygon }>(
   for (const r of regions) {
     const bb = r.polygon.bbox;
     if (x < bb.minX || x > bb.maxX || y < bb.minY || y > bb.maxY) continue;
-    if (!pointInPolygon(r.polygon.points, x, y)) continue;
+    if (!pointInShape(r.polygon, x, y)) continue;
     const area = (bb.maxX - bb.minX) * (bb.maxY - bb.minY);
     if (area < bestArea) {
       bestArea = area;

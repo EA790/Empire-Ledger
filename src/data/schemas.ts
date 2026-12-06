@@ -6,6 +6,7 @@
  */
 
 import { z } from 'zod';
+import { HistoricalBordersSchema } from '../game/history';
 
 export const DATA_FILES = [
   'world',
@@ -19,6 +20,7 @@ export const DATA_FILES = [
   'units',
   'adjacency',
   'materials',
+  'historical_borders',
 ] as const;
 
 export type DataFileName = (typeof DATA_FILES)[number];
@@ -59,17 +61,28 @@ export const WorldRegionSchema = z.strictObject({
   /** Optional era-independent seat; places.json holds named anchors. */
   anchor: coord.nullable(),
   yields: YieldSchema,
-  /** Closed ring of [lng, lat] points, at least 3. */
-  polygon: z.array(z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)])).min(3),
+  /**
+   * One or more closed rings of [lng, lat] points. Repeated as even-odd, so a
+   * ring inside another punches a hole (Caspian, Lake Victoria). Built offline
+   * from Natural Earth 50m by tools/build_world_geo.py.
+   */
+  polygons: z
+    .array(z.array(z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)])).min(3))
+    .min(1)
+    .max(40),
 });
 
 export const LandmassSchema = z.strictObject({
   id,
-  polygon: z.array(z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)])).min(3),
+  /** Same even-odd ring list as a region; holes are inland seas and big lakes. */
+  polygons: z
+    .array(z.array(z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)])).min(3))
+    .min(1)
+    .max(256),
 });
 
 export const WorldSchema = z.strictObject({
-  version: z.literal(2),
+  version: z.literal(3),
   name: z.string().min(1),
   projection: z.literal('mercator'),
   bounds: z.strictObject({
@@ -343,6 +356,7 @@ export const SCHEMAS = {
   research: ResearchSchema,
   units: UnitsSchema,
   materials: RecipesSchema,
+  historical_borders: HistoricalBordersSchema,
 } as const;
 
 export type WorldData = z.infer<typeof WorldSchema>;

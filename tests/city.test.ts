@@ -29,11 +29,12 @@ import researchJson from '../data/research.json';
 import unitsJson from '../data/units.json';
 import adjacencyJson from '../data/adjacency.json';
 import materialsJson from '../data/materials.json';
+import historicalBordersJson from '../data/historical_borders.json';
 
 const loaded = loadData({
   world: worldJson, places: placesJson, figures: figuresJson, events: eventsJson,
   civs: civsJson, buildings: buildingsJson, eras: erasJson, research: researchJson,
-  units: unitsJson, adjacency: adjacencyJson, materials: materialsJson,
+  units: unitsJson, adjacency: adjacencyJson, materials: materialsJson, historical_borders: historicalBordersJson,
 });
 if (!loaded.ok) throw new Error('data invalid');
 const buildings = loaded.data.buildings;
