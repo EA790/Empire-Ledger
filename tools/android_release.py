@@ -136,74 +136,71 @@ def install_plugins() -> None:
 
 
 def decode_keystore(raw: str) -> bytes:
-    """Decodes the secret, tolerating how real people paste base64.
+    """Decodes the secret however it was pasted, or explains what is wrong.
 
-    GitHub secrets often arrive with newlines wrapped in from the mobile UI, a
-    leading "echo ... | base64" shell snippet, quotes, or a data: URL prefix.
-    Anything that still fails gets a message naming the actual problem rather
-    than a bare `base64: invalid input`.
+    Real pastes pick up wrapping from the mobile UI, quotes, a leading
+    `echo ... | base64` command, `data:` prefixes, PEM-style armour, or the
+    whole annotated text file. All of those are recoverable. A value that was
+    cut short is not, so that case names the exact character counts.
     """
+    EXPECTED = 5800  # a 4.3 KB PKCS12 file encodes to ~5.8 K characters
     text = raw.strip()
 
     # A pasted command instead of the value: echo '...' | base64 -d
     if "|" in text and "base64" in text:
         match = re.search(r"echo\s+(['\"])(.*?)\1", text, re.DOTALL)
-        if match:
-            text = match.group(2)
-        else:
-            text = text.split("|")[0].strip()
+        text = match.group(2) if match else text.split("|")[0].strip()
 
     # data:application/octet-stream;base64,....
     if text.startswith("data:") and "," in text:
         text = text.split(",", 1)[1]
 
-    # Strip quotes anywhere (mobile paste often wraps each line) and any
-    # PEM-style armour.
+    # Quotes anywhere (mobile paste often wraps each line) and PEM armour.
     text = text.replace("'", "").replace('"', "")
     text = re.sub(r"-----[^-]+-----", "", text)
 
-    # Whitespace (newlines from wrapped copies) is legal to ignore; anything
-    # else that is not base64 is not.
-    text = re.sub(r"\s+", "", text)
-    # Accept the URL-safe alphabet, but only when the standard one is absent;
-    # a "-" is never legal in standard base64 so this cannot corrupt good input.
-    if "-" in text or "_" in text:
-        text = text.replace("-", "+").replace("_", "/")
-
-    if not text:
+    # Whitespace is legal to ignore. Anything else is only acceptable if the
+    # value survives as one contiguous run inside a larger blob of text.
+    compact = re.sub(r"\s+", "", text)
+    if not compact:
         raise SystemExit("ANDROID_KEYSTORE_BASE64 is empty after cleaning.")
 
-    illegal = set(re.findall(r"[^A-Za-z0-9+/=]", text))
-    if illegal:
+    # Accept the URL-safe alphabet first; "-" is never legal in standard
+    # base64, so this cannot corrupt correct input.
+    if "-" in compact or "_" in compact:
+        compact = compact.replace("-", "+").replace("_", "/")
+
+    if re.search(r"[^A-Za-z0-9+/=]", compact):
+        runs = re.findall(r"[A-Za-z0-9+/=]{200,}", text)
+        if runs:
+            longest = max(runs, key=len)
+            print(f"Ignoring surrounding text; kept a {len(longest)}-character value.")
+            compact = re.sub(r"\s+", "", longest)
+        else:
+            junk = sorted(set(re.findall(r"[^A-Za-z0-9+/=]", compact)))
+            raise SystemExit(
+                "ANDROID_KEYSTORE_BASE64 has no base64 value in it "
+                f"(found {', '.join(repr(c) for c in junk[:8])}). "
+                f"It held {len(compact)} characters in total."
+            )
+
+    unpadded = compact.rstrip("=")
+    remainder = len(unpadded) % 4
+    if remainder == 1 or len(unpadded) < 2000:
         raise SystemExit(
-            "ANDROID_KEYSTORE_BASE64 contains characters that are not base64: "
-            + ", ".join(repr(c) for c in sorted(illegal)[:10])
-            + ". Re-copy the value; do not include a shell command or explanation."
+            f"ANDROID_KEYSTORE_BASE64 is incomplete: {len(raw)} characters arrived, "
+            f"which is {len(unpadded)} base64 characters. A full keystore is about "
+            f"{EXPECTED}. The copy was cut short - paste the whole single-line value."
         )
 
-    # Repair padding rather than rejecting it.
-    text = text.rstrip("=")
-    padding = (-len(text)) % 4
-    if padding == 1:
-        raise SystemExit(
-            "ANDROID_KEYSTORE_BASE64 is truncated (length %d mod 4 == 1). "
-            "Re-copy the whole value." % len(text)
-        )
-    text += "=" * padding
-
+    padded = unpadded + "=" * ((-len(unpadded)) % 4)
     try:
-        blob = base64.b64decode(text, validate=True)
-    except Exception as exc:  # noqa: BLE001 - report, do not crash opaquely
+        blob = base64.b64decode(padded, validate=True)
+    except Exception as exc:  # noqa: BLE001 - report, never crash opaquely
         raise SystemExit(f"ANDROID_KEYSTORE_BASE64 is not valid base64: {exc}") from exc
 
-    if len(blob) < 1024:
-        raise SystemExit(
-            f"ANDROID_KEYSTORE_BASE64 decodes to only {len(blob)} bytes; a keystore is a few KB."
-        )
-
     # PKCS12 is DER: 0x30 (SEQUENCE) then a length. Comparing that declared
-    # length with the real size catches a truncated paste exactly, which a
-    # plain size floor cannot.
+    # length with the byte count catches truncation exactly.
     if blob[:1] == b"\x30":
         first = blob[1]
         if first == 0x82:
@@ -216,14 +213,15 @@ def decode_keystore(raw: str) -> bytes:
             raise SystemExit("ANDROID_KEYSTORE_BASE64 has an unsupported DER length header.")
         if declared != len(blob):
             raise SystemExit(
-                "ANDROID_KEYSTORE_BASE64 looks truncated: the keystore declares "
-                f"{declared} bytes but {len(blob)} were received. Re-copy the whole value."
+                f"ANDROID_KEYSTORE_BASE64 is incomplete: the keystore declares "
+                f"{declared} bytes but {len(blob)} arrived. Paste the whole value."
             )
     elif blob[:4] != b"\xfe\xed\xfe\xed":
         raise SystemExit(
             "ANDROID_KEYSTORE_BASE64 does not decode to a keystore "
             f"(first bytes {blob[:4].hex()}). It is probably not the .jks file."
         )
+
     print(f"Keystore decoded: {len(blob)} bytes, header {blob[:4].hex()}")
     return blob
 
