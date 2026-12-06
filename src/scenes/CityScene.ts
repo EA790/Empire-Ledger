@@ -29,7 +29,8 @@ import {
   hitPaletteCard,
   hitResearchCard,
   hitTrayTab,
-  TRAY_TOP,
+  trayTop,
+  tabHeight,
   visibleResearch,
   type CityTab,
   type TrayView,
@@ -96,7 +97,7 @@ export class CityScene implements Scene {
     data: { world: WorldData; buildings: BuildingsData; eras: ErasData; research: ResearchData },
   ) {
     this.data = data;
-    this.camera = new CityCamera(LOGICAL_WIDTH, LOGICAL_HEIGHT - MAP_TOP - (LOGICAL_HEIGHT - TRAY_TOP));
+    this.camera = new CityCamera(LOGICAL_WIDTH, trayTop() - MAP_TOP);
     warmTextures();
     warmSprites();
   }
@@ -113,7 +114,7 @@ export class CityScene implements Scene {
     this.pointers.clear();
     const city = this.city();
     this.tiles = city?.map ?? null;
-    const viewH = LOGICAL_HEIGHT - MAP_TOP - (LOGICAL_HEIGHT - TRAY_TOP);
+    const viewH = trayTop() - MAP_TOP;
     this.camera = new CityCamera(LOGICAL_WIDTH, viewH);
     this.camera.centerOnGrid();
     this.needsEconomy = true;
@@ -319,7 +320,7 @@ export class CityScene implements Scene {
   }
 
   private cityViewRect(): { top: number; bottom: number } {
-    return { top: MAP_TOP, bottom: LOGICAL_HEIGHT - (LOGICAL_HEIGHT - TRAY_TOP) };
+    return { top: MAP_TOP, bottom: trayTop() };
   }
 
   onPointer(ev: { type: string; id: number; x: number; y: number }): void {
@@ -340,7 +341,7 @@ export class CityScene implements Scene {
           return;
         }
       }
-      if (ev.y >= TRAY_TOP && ev.y < LOGICAL_HEIGHT - 96 && this.tab === 'build') {
+      if (ev.y >= trayTop() && ev.y < LOGICAL_HEIGHT - tabHeight() && this.tab === 'build') {
         const list = this.availableBuildings();
         const idx = hitPaletteCard(ev.x, ev.y, list.length);
         if (idx !== null) {
@@ -352,7 +353,7 @@ export class CityScene implements Scene {
           return;
         }
       }
-      if (ev.y >= TRAY_TOP && ev.y < LOGICAL_HEIGHT - 96 && this.tab === 'research') {
+      if (ev.y >= trayTop() && ev.y < LOGICAL_HEIGHT - tabHeight() && this.tab === 'research') {
         const count = this.researchIds().length;
         const idx = hitResearchCard(ev.x, ev.y, count);
         if (idx !== null) {
@@ -567,8 +568,8 @@ export class CityScene implements Scene {
     drawTray(ctx, view2, this.pressed);
 
     if (this.toast) {
-      fillRoundRect(ctx, { x: 60, y: TRAY_TOP - 130, w: LOGICAL_WIDTH - 120, h: 76 }, 14, 'rgba(20,16,12,0.96)');
-      drawText(ctx, this.toast, LOGICAL_WIDTH / 2, TRAY_TOP - 92, {
+      fillRoundRect(ctx, { x: 60, y: trayTop() - 130, w: LOGICAL_WIDTH - 120, h: 76 }, 14, 'rgba(20,16,12,0.96)');
+      drawText(ctx, this.toast, LOGICAL_WIDTH / 2, trayTop() - 92, {
         font: FONTS.body(24, 600),
         color: COLORS.parchment,
         align: 'center',

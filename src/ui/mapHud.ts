@@ -5,7 +5,10 @@ import { drawText, fillRoundRect, rectContains, strokeRoundRect } from '../ui/dr
 import type { GameState, ResourceKey } from '../game/state';
 import { format } from '../core/histDate';
 
-export const TRAY_HEIGHT = 210;
+/** Tray height in design units, scaled to the screen so it stays thumb-sized. */
+export function trayHeight(): number {
+  return Math.round(Math.min(260, Math.max(190, LOGICAL_HEIGHT * 0.11)));
+}
 
 export interface MapHudActions {
   onEndTurn(): void;
@@ -27,9 +30,11 @@ const RES_META: Array<{ key: ResourceKey; label: string; color: string }> = [
 ];
 
 export function mapHudLayout(): MapHudLayout {
-  const trayY = LOGICAL_HEIGHT - TRAY_HEIGHT;
+  const trayY = LOGICAL_HEIGHT - trayHeight();
+  // Respect the notch: the menu chip drops below the status bar inset.
+  const safeTop = Math.max(TOP_SAFE_PX * 0.12, 12);
   return {
-    home: { x: 24, y: TOP_SAFE_PX + 16, w: 108, h: 68 },
+    home: { x: 24, y: safeTop + 8, w: 150, h: 132 },
     endTurn: { x: LOGICAL_WIDTH - 316, y: trayY + 26, w: 292, h: 104 },
     hudChip: { x: LOGICAL_WIDTH - 200, y: 22, w: 176, h: 52 },
   };
@@ -67,12 +72,13 @@ export function drawMapHud(
 
   // Date block
   const dateLabel = format(state.date);
-  drawText(ctx, dateLabel, LOGICAL_WIDTH / 2, 58, {
+  const dateY = Math.max(58, TOP_SAFE_PX * 0.12 + 44);
+  drawText(ctx, dateLabel, LOGICAL_WIDTH / 2, dateY, {
     font: FONTS.display(40, 700),
     color: COLORS.parchment,
     align: 'center',
   });
-  drawText(ctx, `TURN ${state.turn}  ·  ${state.player.name.toUpperCase()}`, LOGICAL_WIDTH / 2, 96, {
+  drawText(ctx, `TURN ${state.turn}  ·  ${state.player.name.toUpperCase()}`, LOGICAL_WIDTH / 2, dateY + 38, {
     font: FONTS.mono(19, 500),
     color: COLORS.textMuted,
     align: 'center',
@@ -115,13 +121,13 @@ export function drawMapHud(
   });
 
   // ---- Bottom tray
-  const trayY = LOGICAL_HEIGHT - TRAY_HEIGHT;
+  const trayY = LOGICAL_HEIGHT - trayHeight();
   const trayGrad = ctx.createLinearGradient(0, trayY - 40, 0, LOGICAL_HEIGHT);
   trayGrad.addColorStop(0, 'rgba(10,8,7,0)');
   trayGrad.addColorStop(0.25, 'rgba(14,11,9,0.95)');
   trayGrad.addColorStop(1, 'rgba(16,12,9,1)');
   ctx.fillStyle = trayGrad;
-  ctx.fillRect(0, trayY - 40, LOGICAL_WIDTH, TRAY_HEIGHT + 40);
+  ctx.fillRect(0, trayY - 40, LOGICAL_WIDTH, trayHeight() + 40);
 
   drawText(ctx, `${ownedCount} REGION${ownedCount === 1 ? '' : 'S'} HELD`, 40, trayY + 40, {
     font: FONTS.mono(18, 600),

@@ -6,7 +6,8 @@ import { GameLoop } from './core/loop';
 import { Viewport } from './core/viewport';
 import { SceneRouter, type SceneFactory, type SceneHost } from './core/router';
 import { InputManager } from './core/input';
-import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from './core/theme';
+import { LOGICAL_HEIGHT, LOGICAL_WIDTH, syncLayoutTokens } from './core/theme';
+import { layout } from './core/layout';
 import { DebugHud } from './ui/hud';
 import { BootScreen } from './scenes/BootScreen';
 import { ModeSelect, type FreeSetup } from './scenes/ModeSelect';
@@ -75,11 +76,14 @@ function boot(): void {
   const hud = new DebugHud();
   const ctx = viewport.ctx;
 
-  const host: SceneHost = {
-    width: LOGICAL_WIDTH,
-    height: LOGICAL_HEIGHT,
+  const host = {
     now: () => performance.now(),
-  };
+  } as SceneHost & { width: number; height: number };
+  // Expose live geometry to scenes that still read host.width/height.
+  Object.defineProperties(host, {
+    width: { get: () => LOGICAL_WIDTH, enumerable: true },
+    height: { get: () => LOGICAL_HEIGHT, enumerable: true },
+  });
 
   let router: SceneRouter;
   const factories = new Map<string, SceneFactory>([
@@ -177,7 +181,7 @@ function boot(): void {
         fps: loop.fps,
         dpr: viewport.metrics.deviceScale,
         viewScale: viewport.metrics.viewScale,
-        fit: viewport.metrics.fit,
+        fit: 'fill',
         insets: viewport.safeInsetsLogical(),
       });
     },
@@ -189,8 +193,18 @@ function boot(): void {
   });
   input.attach();
 
-  window.addEventListener('resize', () => viewport.resize());
-  window.addEventListener('orientationchange', () => viewport.resize());
+  const reflow = () => {
+    layout.refresh();
+    syncLayoutTokens();
+    viewport.resize();
+    router.reflow();
+  };
+  window.addEventListener('resize', reflow);
+  window.addEventListener('orientationchange', () => setTimeout(reflow, 60));
+  // Entering/leaving fullscreen and the URL bar sliding away both change the
+  // real viewport height; visualViewport reports those more reliably.
+  window.visualViewport?.addEventListener('resize', reflow);
+  layout.onChange(reflow);
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' || e.key === 'Backspace') {
       if (router.handleBack()) e.preventDefault();

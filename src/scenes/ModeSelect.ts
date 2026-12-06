@@ -99,7 +99,14 @@ export class ModeSelect implements Scene {
     this.layout();
   }
 
+  private laidOutFor = 0;
+
+  reflow(): void {
+    this.layout();
+  }
+
   private layout(): void {
+    this.laidOutFor = LOGICAL_HEIGHT;
     const gutter = 48;
     const panelTop = Math.round(LOGICAL_HEIGHT * 0.27);
     const panelBottom = Math.round(LOGICAL_HEIGHT * 0.915);
@@ -157,6 +164,7 @@ export class ModeSelect implements Scene {
   exit(): void {}
 
   update(dtMs: number): void {
+    if (this.laidOutFor !== LOGICAL_HEIGHT) this.layout();
     this.now += dtMs;
     if (this.toast && this.now > this.toastUntil) this.toast = '';
   }

@@ -10,33 +10,43 @@ import { RESOURCE_KEYS, type ResourcePool, type GameState } from '../game/state'
 import type { ErasData, ResearchData } from '../data/schemas';
 import { drawSpriteIcon } from '../city/textures';
 
-export const TRAY_TOP = Math.round(LOGICAL_HEIGHT * 0.6);
-export const TRAY_HEIGHT = LOGICAL_HEIGHT - TRAY_TOP;
-export const TAB_HEIGHT = 96;
+/** Tray occupies the bottom 40% of the live design height. */
+export function trayTop(): number {
+  return LOGICAL_HEIGHT - trayHeight();
+}
+/** Kept as a live getter for older call sites. */
+export function trayHeight(): number {
+  return Math.round(LOGICAL_HEIGHT * 0.4);
+}
+export function tabHeight(): number {
+  // Never shorter than a 44 CSS px touch target on the narrowest phone.
+  return Math.round(Math.max(132, Math.min(150, LOGICAL_HEIGHT * 0.055)));
+}
 
-export type CityTab = 'build' | 'workers' | 'research' | 'army' | 'city';
+export type CityTab = 'build' | 'people' | 'army' | 'research' | 'city';
 
 export const TABS: Array<{ id: CityTab; label: string }> = [
   { id: 'build', label: 'BUILD' },
-  { id: 'workers', label: 'WORKERS' },
-  { id: 'research', label: 'RESEARCH' },
+  { id: 'people', label: 'PEOPLE' },
   { id: 'army', label: 'ARMY' },
-  { id: 'city', label: 'CITY' },
+  { id: 'research', label: 'CITY' },
 ];
 
 export function tabRect(index: number): { x: number; y: number; w: number; h: number } {
   const w = (LOGICAL_WIDTH - 32) / TABS.length;
-  return { x: 16 + index * w, y: LOGICAL_HEIGHT - TAB_HEIGHT, w, h: TAB_HEIGHT };
+  const h = tabHeight();
+  return { x: 16 + index * w, y: LOGICAL_HEIGHT - h, w, h };
 }
 
 /** Build palette cards, 2 rows of 4 in the tray body. */
 export function paletteCardRect(index: number): { x: number; y: number; w: number; h: number } {
   const cols = 4;
   const gap = 14;
-  const top = TRAY_TOP + 26;
-  const bodyH = LOGICAL_HEIGHT - TAB_HEIGHT - top - 18;
+  const top = trayTop() + 22;
+  const bodyH = LOGICAL_HEIGHT - tabHeight() - top - 12;
   const w = (LOGICAL_WIDTH - 32 - gap * (cols - 1)) / cols;
-  const h = (bodyH - gap) / 2;
+  // Two rows; on short screens this shrinks instead of overflowing.
+  const h = Math.max(132, (bodyH - gap) / 2);
   const col = index % cols;
   const row = Math.floor(index / cols);
   return { x: 16 + col * (w + gap), y: top + row * (h + gap), w, h };
@@ -64,8 +74,8 @@ export interface TrayView {
 export function researchCardRect(index: number): { x: number; y: number; w: number; h: number } {
   const cols = 3;
   const gap = 12;
-  const top = TRAY_TOP + 78;
-  const bodyH = LOGICAL_HEIGHT - TAB_HEIGHT - top - 12;
+  const top = trayTop() + 74;
+  const bodyH = LOGICAL_HEIGHT - tabHeight() - top - 12;
   const w = (LOGICAL_WIDTH - 32 - gap * (cols - 1)) / cols;
   const h = Math.min(150, (bodyH - gap * 2) / 3);
   const col = index % cols;
@@ -101,16 +111,17 @@ export function hitResearchCard(x: number, y: number, count: number): number | n
 
 export function drawTray(ctx: CanvasRenderingContext2D, view: TrayView, pressed: string | null): void {
   // Panel
-  fillRoundRect(ctx, { x: 0, y: TRAY_TOP - 24, w: LOGICAL_WIDTH, h: TRAY_HEIGHT + 24 }, 26, COLORS.panel);
+  const top = trayTop();
+  fillRoundRect(ctx, { x: 0, y: top - 22, w: LOGICAL_WIDTH, h: LOGICAL_HEIGHT - top + 22 }, 26, COLORS.panel);
   ctx.strokeStyle = COLORS.hairline;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(0, TRAY_TOP - 24);
-  ctx.lineTo(LOGICAL_WIDTH, TRAY_TOP - 24);
+  ctx.moveTo(0, top - 22);
+  ctx.lineTo(LOGICAL_WIDTH, top - 22);
   ctx.stroke();
 
   // Grabber
-  fillRoundRect(ctx, { x: LOGICAL_WIDTH / 2 - 44, y: TRAY_TOP - 16, w: 88, h: 7 }, 4, COLORS.hairline);
+  fillRoundRect(ctx, { x: LOGICAL_WIDTH / 2 - 44, y: top - 14, w: 88, h: 7 }, 4, COLORS.hairline);
 
   // Tab strip
   TABS.forEach((tab, i) => {
@@ -133,7 +144,7 @@ export function drawTray(ctx: CanvasRenderingContext2D, view: TrayView, pressed:
   });
 
   if (view.tab === 'build') drawBuildTab(ctx, view);
-  else if (view.tab === 'workers') drawWorkerTab(ctx, view);
+  else if (view.tab === 'people') drawWorkerTab(ctx, view);
   else if (view.tab === 'research') drawResearchTab(ctx, view);
   else drawStubTab(ctx, view);
 }
@@ -147,7 +158,7 @@ function allowedBuildings(view: TrayView): BuildingDef[] {
 function drawBuildTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
   const list = allowedBuildings(view);
   if (list.length === 0) {
-    drawText(ctx, 'No buildings unlocked in this era.', LOGICAL_WIDTH / 2, TRAY_TOP + 120, {
+    drawText(ctx, 'No buildings unlocked in this era.', LOGICAL_WIDTH / 2, trayTop() + 110, {
       font: FONTS.body(24),
       color: COLORS.textMuted,
       align: 'center',
@@ -175,7 +186,7 @@ function drawBuildTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
 }
 
 function drawWorkerTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
-  const y = TRAY_TOP + 30;
+  const y = trayTop() + 26;
   drawText(ctx, 'POPULATION', 32, y + 8, {
     font: FONTS.mono(18, 600),
     color: COLORS.textMuted,
@@ -210,12 +221,12 @@ function drawResearchTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
   const ids = visibleResearch(view);
   const done = research.research.filter((n) => completed.has(n.id)).length;
 
-  drawText(ctx, 'RESEARCH', 32, TRAY_TOP + 26, {
+  drawText(ctx, 'RESEARCH', 32, trayTop() + 22, {
     font: FONTS.mono(18, 700),
     color: COLORS.textMuted,
     letterSpacing: 2.4,
   });
-  drawText(ctx, `${done}/${research.research.length} KNOWN · ${Math.floor(state.resources.coin)} COIN`, LOGICAL_WIDTH - 32, TRAY_TOP + 26, {
+  drawText(ctx, `${done}/${research.research.length} KNOWN · ${Math.floor(state.resources.coin)} COIN`, LOGICAL_WIDTH - 32, trayTop() + 22, {
     font: FONTS.mono(18, 600),
     color: COLORS.gold,
     align: 'right',
@@ -223,7 +234,7 @@ function drawResearchTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
   });
 
   if (ids.length === 0) {
-    drawText(ctx, 'Every node in this tree is known.', LOGICAL_WIDTH / 2, TRAY_TOP + 150, {
+    drawText(ctx, 'Every node in this tree is known.', LOGICAL_WIDTH / 2, trayTop() + 140, {
       font: FONTS.body(24),
       color: COLORS.textMuted,
       align: 'center',
@@ -285,7 +296,7 @@ function drawResearchTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
     });
   });
 
-  drawText(ctx, 'TAP A CARD TO SPEND COIN AND LEARN IT', LOGICAL_WIDTH / 2, LOGICAL_HEIGHT - TAB_HEIGHT - 22, {
+  drawText(ctx, 'TAP A CARD TO SPEND COIN AND LEARN IT', LOGICAL_WIDTH / 2, LOGICAL_HEIGHT - tabHeight() - 20, {
     font: FONTS.mono(15, 600),
     color: 'rgba(243,230,208,0.45)',
     align: 'center',
@@ -295,7 +306,7 @@ function drawResearchTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
 
 function drawStubTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
   const label = TABS.find((t) => t.id === view.tab)?.label ?? '';
-  drawText(ctx, label, LOGICAL_WIDTH / 2, TRAY_TOP + 130, {
+  drawText(ctx, label, LOGICAL_WIDTH / 2, trayTop() + 120, {
     font: FONTS.display(44, 700),
     color: COLORS.parchment,
     align: 'center',
@@ -304,12 +315,12 @@ function drawStubTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
     ctx,
     view.tab === 'army' ? 'Raise and march armies from the map.' : 'Manage this city from the tabs above.',
     LOGICAL_WIDTH / 2,
-    TRAY_TOP + 182,
+    trayTop() + 172,
     { font: FONTS.body(24), color: COLORS.textMuted, align: 'center' },
   );
 
   // Happiness readout lives here for now.
-  drawText(ctx, `HAPPINESS ${view.happiness}`, LOGICAL_WIDTH / 2, TRAY_TOP + 250, {
+  drawText(ctx, `HAPPINESS ${view.happiness}`, LOGICAL_WIDTH / 2, trayTop() + 230, {
     font: FONTS.mono(24, 700),
     color: view.happiness >= 55 ? COLORS.positive : COLORS.danger,
     align: 'center',
@@ -317,17 +328,17 @@ function drawStubTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
   });
   const barW = 520;
   const barX = LOGICAL_WIDTH / 2 - barW / 2;
-  fillRoundRect(ctx, { x: barX, y: TRAY_TOP + 272, w: barW, h: 14 }, 7, COLORS.panelRaised);
+  fillRoundRect(ctx, { x: barX, y: trayTop() + 252, w: barW, h: 14 }, 7, COLORS.panelRaised);
   fillRoundRect(
     ctx,
-    { x: barX, y: TRAY_TOP + 272, w: (barW * view.happiness) / 100, h: 14 },
+    { x: barX, y: trayTop() + 252, w: (barW * view.happiness) / 100, h: 14 },
     7,
     view.happiness >= 55 ? COLORS.positive : COLORS.danger,
   );
 }
 
 export function hitTrayTab(x: number, y: number): CityTab | null {
-  if (y < LOGICAL_HEIGHT - TAB_HEIGHT) return null;
+  if (y < LOGICAL_HEIGHT - tabHeight()) return null;
   for (let i = 0; i < TABS.length; i++) {
     const r = tabRect(i);
     if (rectContains(r, x, y)) return TABS[i]!.id;

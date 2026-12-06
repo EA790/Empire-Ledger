@@ -27,6 +27,8 @@ export interface Scene {
   onPointer?(ev: PointerEventLike): void;
   /** Optional: return true to swallow Android back nav instead of popping. */
   onBack?(): boolean;
+  /** Optional: recompute geometry after a resize/orientation change. */
+  reflow?(): void;
 }
 
 export type SceneFactory = () => Scene;
@@ -60,6 +62,11 @@ export class SceneRouter {
   }
 
   /** The live scene instance (for read-only inspection by the shell). */
+  /** Ask the visible scene to recompute its rects for the new geometry. */
+  reflow(): void {
+    this.current?.reflow?.();
+  }
+
   get currentScene(): Scene | null {
     return this.current;
   }
