@@ -27,8 +27,18 @@ export interface Tile {
   workerSlots: number;
   /** How many workers are currently assigned. */
   workers: number;
-  /** Building level; 1 for all placed buildings until upgrades land. */
+  /** Building level 1..3; raises output and, for houses, population. */
   level: number;
+  /**
+   * True on the tile that owns a multi-tile building (sprite, output, sheet).
+   * Filler cells of a 2x1 market are false so the footprint produces once.
+   * Absent on older saves; treated as true.
+   */
+  anchor?: boolean;
+  /** 0..1 progress toward the next building level. */
+  growth?: number;
+  /** 0..1 progress toward a painted zone spawning its building. */
+  spawn?: number;
 }
 
 export interface CityMap {
@@ -59,6 +69,9 @@ export function makeTile(x: number, y: number, terrain: Terrain): Tile {
     workerSlots: 0,
     workers: 0,
     level: 1,
+    anchor: true,
+    growth: 0,
+    spawn: 0,
   };
 }
 
@@ -107,6 +120,10 @@ export function generateCityMap(seed: string, biome: string): CityMap {
 export function normalizeCityMap(map: CityMap): CityMap {
   for (const t of map.tiles) {
     if (t.zone === undefined) t.zone = null;
+    if (t.anchor === undefined) t.anchor = true;
+    if (t.growth === undefined) t.growth = 0;
+    if (t.spawn === undefined) t.spawn = 0;
+    if (!t.level || t.level < 1) t.level = 1;
   }
   if (map.tiles.length === TILE_COUNT) return map;
   const tiles = map.tiles.slice(0, TILE_COUNT);

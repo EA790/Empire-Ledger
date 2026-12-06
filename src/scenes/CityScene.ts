@@ -46,6 +46,17 @@ import type { BuildingsData, ErasData, ResearchData, WorldData } from '../data/s
 import { startResearch } from '../game/rules';
 import { paintZone, ZONES, type ZoneType } from '../game/zones';
 import {
+  advanceGrowth,
+  anchorOf,
+  clearBuilding,
+  computeDemand,
+  houseCapacity,
+  stampBuilding,
+  type Demand,
+  type GrowthEvent,
+} from '../game/growth';
+import { landValueMap, landValueBreakdown, MAX_BUILDING_LEVEL, UPGRADE_LAND_REQUIRED } from '../game/landValue';
+import {
   armyView,
   distributePay,
   giveSupplies,
@@ -103,6 +114,9 @@ export class CityScene implements Scene {
     foodSurplus: 0,
     templeCoverage: 0,
     unrest: 0,
+    landValue: 0,
+    taxBonus: 0,
+    levels: { one: 0, two: 0, three: 0 },
   };
   private toast = '';
   private toastTimer = 0;
@@ -111,6 +125,20 @@ export class CityScene implements Scene {
   private selectedCommander: number | null = null;
   private armyMorale = 62;
   private armySupply = 70;
+  private paused = false;
+  /** Latest demand snapshot, refreshed on the sim tick. */
+  private demand: Demand = { residential: 0, commercial: 0, industrial: 0 };
+  /** Tile indices that just spawned/upgraded, with a fading badge. */
+  private badges = new Map<number, { until: number; level: number; kind: 'spawn' | 'upgrade' }>();
+  private simClock = 0;
+  private pauseRect = { x: 0, y: 0, w: 0, h: 0 };
+  private speedRect = { x: 0, y: 0, w: 0, h: 0 };
+  private speed = 1;
+  private lastGrowthToast = 0;
+  /** Cached per-tile land value, rebuilt when the map changes. */
+  private landCache: Uint8Array | null = null;
+  private showLandValue = false;
+  private landRect = { x: 0, y: 0, w: 0, h: 0 };
   private needsEconomy = true;
   private hudBack = { x: 0, y: 0, w: 0, h: 0 };
 
@@ -131,7 +159,13 @@ export class CityScene implements Scene {
     this.sheet.hide();
     this.sheet.onAssign = (i, d) => this.assignWorker(i, d);
     this.sheet.onDemolish = (i) => this.demolish(i);
-    this.sheet.onUpgrade = () => this.showToast('Upgrades are not implemented yet');
+    this.sheet.onUpgrade = () => {
+      if (!this.paused) {
+        this.showToast('Growth happens over time — watch the tile');
+        return;
+      }
+      this.showToast('City is paused. Press play to let it grow.');
+    };
     this.sheet.onClose = () => this.sheet.hide();
     this.pointers.clear();
     const city = this.city();
@@ -141,6 +175,10 @@ export class CityScene implements Scene {
     this.camera.centerOnGrid();
     this.needsEconomy = true;
     this.toast = '';
+    this.badges.clear();
+    this.landCache = null;
+    this.simClock = 0;
+    this.demand = computeDemand(this.tiles ?? { size: CITY_SIZE, tiles: [] });
   }
 
   exit(): void {
@@ -161,6 +199,7 @@ export class CityScene implements Scene {
   private refreshEconomy(): void {
     if (!this.tiles) return;
     this.economy = computeEconomy(this.tiles, this.data.buildings);
+    this.landCache = null;
     this.needsEconomy = false;
   }
 
@@ -170,11 +209,10 @@ export class CityScene implements Scene {
     return city.population + this.houseBonus();
   }
 
+  /** Population added by houses; level 2/3 houses hold more people. */
   private houseBonus(): number {
     if (!this.tiles) return 0;
-    let houses = 0;
-    for (const t of this.tiles.tiles) if (t.buildingId === 'house') houses++;
-    return houses * 4;
+    return houseCapacity(this.tiles);
   }
 
   private society(): SocietyView {
@@ -369,13 +407,7 @@ export class CityScene implements Scene {
       this.showToast(`Need ${def.cost.coin} coin (you have ${Math.floor(this.params!.state.resources.coin)})`);
       return;
     }
-    for (const i of check.cells) {
-      const t = this.tiles.tiles[i];
-      if (!t) continue;
-      t.buildingId = def.id;
-      t.workerSlots = def.workers;
-      t.level = 1;
-    }
+    stampBuilding(this.tiles, check.cells, def.id, def.workers);
     const state = this.params!.state;
     state.resources = { ...state.resources, coin: state.resources.coin - def.cost.coin };
     state.cities[city.id] = { ...city, map: this.tiles };
@@ -400,8 +432,10 @@ export class CityScene implements Scene {
 
   private assignWorker(tileIndex: number, delta: number): void {
     if (!this.tiles) return;
-    const t = this.tiles.tiles[tileIndex];
-    if (!t || !t.buildingId) return;
+    const anchor = anchorOf(this.tiles, tileIndex);
+    if (!anchor?.buildingId) return;
+    tileIndex = anchor.i;
+    const t = anchor;
     const def = this.data.buildings.buildings.find((b) => b.id === t.buildingId);
     if (!def || def.workers === 0) return;
     if (delta > 0) {
@@ -425,11 +459,9 @@ export class CityScene implements Scene {
 
   private demolish(tileIndex: number): void {
     if (!this.tiles) return;
-    const t = this.tiles.tiles[tileIndex];
-    if (!t || !t.buildingId) return;
-    t.buildingId = null;
-    t.workers = 0;
-    t.workerSlots = 0;
+    const anchor = anchorOf(this.tiles, tileIndex);
+    if (!anchor?.buildingId) return;
+    clearBuilding(this.tiles, anchor.i);
     this.sheet.hide();
     const city = this.city();
     if (city) this.params!.state.cities[city.id] = { ...city, map: this.tiles };
@@ -440,8 +472,13 @@ export class CityScene implements Scene {
 
   private openSheetFor(tileIndex: number): void {
     if (!this.tiles) return;
-    const t = this.tiles.tiles[tileIndex];
+    const t = anchorOf(this.tiles, tileIndex);
     if (!t?.buildingId) return;
+    tileIndex = t.i;
+    const x = tileIndex % CITY_SIZE;
+    const y = Math.floor(tileIndex / CITY_SIZE);
+    const land = landValueBreakdown(this.tiles, x, y);
+    const nextLevelAt = t.level < MAX_BUILDING_LEVEL ? UPGRADE_LAND_REQUIRED[t.level + 1] : undefined;
     const def = this.data.buildings.buildings.find((b) => b.id === t.buildingId);
     if (!def) return;
     const entry = this.economy.byBuilding.find((b) => b.tileIndex === tileIndex);
@@ -452,6 +489,9 @@ export class CityScene implements Scene {
       adjacency: entry?.adjacencyBonus ?? { food: 0, coin: 0, manpower: 0, influence: 0 },
       employed: t.workers,
       idle: this.idle(),
+      land,
+      nextLevelAt,
+      growth: t.growth ?? 0,
     });
   }
 
@@ -459,10 +499,83 @@ export class CityScene implements Scene {
   update(dtMs: number): void {
     this.sheet.update(dtMs);
     if (this.needsEconomy) this.refreshEconomy();
+
+    if (this.tiles && !this.paused && !this.sheet.open) {
+      this.simClock += dtMs;
+      // Ten sim steps a second is plenty for growth and keeps the frame cheap.
+      const step = 100 * this.speed;
+      while (this.simClock >= step) {
+        this.simClock -= step;
+        this.stepGrowth(step);
+      }
+    }
+
+    // Expire growth badges.
+    if (this.badges.size > 0) {
+      for (const [i, b] of this.badges) if (performance.now() > b.until) this.badges.delete(i);
+    }
+
     if (this.toastTimer > 0) {
       this.toastTimer -= dtMs;
       if (this.toastTimer <= 0) this.toast = '';
     }
+  }
+
+  /** One growth tick: spawn/upgrade, then surface the news. */
+  private stepGrowth(dtMs: number): void {
+    if (!this.tiles) return;
+    this.demand = computeDemand(this.tiles);
+    const supply = Math.max(0, Math.min(1, this.economy.foodSurplus >= 0 ? 0.9 : 0.45));
+    const result = advanceGrowth(this.tiles, dtMs, {
+      demand: this.demand,
+      supply,
+      maxEvents: 2,
+    });
+    if (result.events.length === 0) return;
+
+    const now = performance.now();
+    for (const ev of result.events) {
+      this.badges.set(ev.tileIndex, { until: now + 2600, level: ev.level, kind: ev.kind });
+    }
+    this.announce(now, result.events);
+    this.persistMap();
+    this.needsEconomy = true;
+  }
+
+  /** One short toast for growth news, without flooding the screen. */
+  private announce(now: number, events: GrowthEvent[]): void {
+    if (now - this.lastGrowthToast < 4000) return;
+    this.lastGrowthToast = now;
+    const first = events[0];
+    if (!first) return;
+    const name =
+      first.buildingId === 'house'
+        ? 'A new house'
+        : first.buildingId === 'market'
+          ? 'A market'
+          : first.buildingId === 'workshop'
+            ? 'A workshop'
+            : `A ${first.buildingId}`;
+    this.showToast(
+      first.kind === 'spawn'
+        ? `${name} rose in the ${first.zone ?? 'city'} quarter`
+        : `${name} reached level ${first.level}`,
+    );
+  }
+
+  private persistMap(): void {
+    const city = this.city();
+    if (city && this.tiles) this.params!.state.cities[city.id] = { ...city, map: this.tiles };
+  }
+
+  private togglePause(): void {
+    this.paused = !this.paused;
+    this.showToast(this.paused ? 'City paused' : 'City running');
+  }
+
+  private cycleSpeed(): void {
+    this.speed = this.speed >= 4 ? 1 : this.speed * 2;
+    this.showToast(`Speed ×${this.speed}`);
   }
 
   private cityViewRect(): { top: number; bottom: number } {
@@ -478,6 +591,18 @@ export class CityScene implements Scene {
     if (ev.type === 'down') {
       if (cityHudBackHit(this.hudBack, ev.x, ev.y)) {
         this.pressed = 'back';
+        return;
+      }
+      if (rectContains(this.pauseRect, ev.x, ev.y)) {
+        this.pressed = this.paused ? 'play' : 'pause';
+        return;
+      }
+      if (rectContains(this.speedRect, ev.x, ev.y)) {
+        this.pressed = 'speed';
+        return;
+      }
+      if (rectContains(this.landRect, ev.x, ev.y)) {
+        this.pressed = 'land';
         return;
       }
       if (ev.y >= LOGICAL_HEIGHT - 96) {
@@ -620,6 +745,21 @@ export class CityScene implements Scene {
         this.params?.onBack(this.params.state);
         return;
       }
+      if (pressed === 'pause' || pressed === 'play') {
+        if (rectContains(this.pauseRect, ev.x, ev.y)) this.togglePause();
+        return;
+      }
+      if (pressed === 'speed') {
+        if (rectContains(this.speedRect, ev.x, ev.y)) this.cycleSpeed();
+        return;
+      }
+      if (pressed === 'land') {
+        if (rectContains(this.landRect, ev.x, ev.y)) {
+          this.showLandValue = !this.showLandValue;
+          this.showToast(this.showLandValue ? 'Land value overlay' : 'Overlay off');
+        }
+        return;
+      }
       if (pressed?.startsWith('tab:')) {
         const tab = pressed.slice(4) as CityTab;
         if (hitTrayTab(ev.x, ev.y) === tab) {
@@ -670,6 +810,12 @@ export class CityScene implements Scene {
             : canPlace(this.tiles, this.data.buildings, ghost, this.hover.x, this.hover.y);
         valid = check.ok;
       }
+      const now = performance.now();
+      const badges = new Map<number, { level: number; kind: 'spawn' | 'upgrade'; remaining: number }>();
+      for (const [i, b] of this.badges) {
+        badges.set(i, { level: b.level, kind: b.kind, remaining: (b.until - now) / 2600 });
+      }
+      this.landCache = this.landCache && !this.needsEconomy ? this.landCache : landValueMap(this.tiles);
       drawCity(ctx, this.tiles, this.camera, {
         hoverTile: this.hover,
         ghostBuildingId: ghost && this.hover ? ghost : null,
@@ -678,6 +824,9 @@ export class CityScene implements Scene {
           ? { x: this.sheet.data.tile.i % CITY_SIZE, y: Math.floor(this.sheet.data.tile.i / CITY_SIZE) }
           : null,
         showGrid: true,
+        landValue: this.landCache,
+        showLandValue: this.showLandValue,
+        badges,
       });
     }
     ctx.restore();
@@ -705,10 +854,19 @@ export class CityScene implements Scene {
           idle: this.idle(),
           income: this.economy.production,
           happiness: this.economy.happiness,
+          landValue: this.economy.landValue,
+          taxBonus: this.economy.taxBonus,
+          paused: this.paused,
+          speed: this.speed,
+          levels: this.economy.levels,
+          showLandValue: this.showLandValue,
         },
         this.pressed,
       );
       this.hudBack = hud.back;
+      this.pauseRect = hud.pause;
+      this.speedRect = hud.speed;
+      this.landRect = hud.land;
     }
 
     const view2: TrayView = {
@@ -730,6 +888,8 @@ export class CityScene implements Scene {
       selectedGroup: this.selectedGroup,
       army: this.tab === 'army' ? this.army() : undefined,
       selectedCommander: this.selectedCommander,
+      demand: this.demand,
+      paused: this.paused,
     };
     drawTray(ctx, view2, this.pressed);
 

@@ -9,6 +9,7 @@
       "buildings": [
         "house",
         "farm",
+        "workshop",
         "temple",
         "monument",
         "wall",
@@ -33,6 +34,7 @@
       "buildings": [
         "house",
         "farm",
+        "workshop",
         "market",
         "temple",
         "monument",
@@ -63,6 +65,7 @@
       "buildings": [
         "house",
         "farm",
+        "workshop",
         "market",
         "barracks",
         "academy",
@@ -100,6 +103,7 @@
       "buildings": [
         "house",
         "farm",
+        "workshop",
         "market",
         "barracks",
         "academy",
@@ -136,6 +140,7 @@
       "buildings": [
         "house",
         "farm",
+        "workshop",
         "market",
         "barracks",
         "academy",

@@ -25,6 +25,11 @@ export interface CityViewOptions {
   selectedTile?: { x: number; y: number } | null;
   roadDragPreview?: number[] | null;
   showGrid?: boolean;
+  /** 0..100 per tile, from game/landValue. Enables the heat overlay. */
+  landValue?: Uint8Array | null;
+  showLandValue?: boolean;
+  /** Fading upgrade/spawn badges: tile index -> level + age (0..1 remaining). */
+  badges?: Map<number, { level: number; kind: 'spawn' | 'upgrade'; remaining: number }> | null;
 }
 
 export interface TileRect {
@@ -86,6 +91,11 @@ export function drawCity(
         ctx.restore();
       }
 
+      if (opts.showLandValue && opts.landValue) {
+        const v = opts.landValue[tile.i] ?? 50;
+        fillDiamond(ctx, p.x, p.y, tw, th, landColour(v));
+      }
+
       if (tile.road) {
         ctx.drawImage(roadTex, drawX, drawY, tw, th);
         // Road needs the underlying terrain at the edges for a natural blend.
@@ -129,9 +139,38 @@ export function drawCity(
     if (!sprite) continue;
     const scale = camera.zoom;
     const baseY = p.y + th * 0.5;
-    const w = sprite.canvas.width * scale * 0.55;
-    const h = sprite.canvas.height * scale * 0.55;
+    // Levels 2 and 3 stand a little taller, so growth is visible at a glance.
+    const lift = 0.55 * (1 + (Math.max(1, t.level) - 1) * 0.09);
+    const w = sprite.canvas.width * scale * lift;
+    const h = sprite.canvas.height * scale * lift;
     ctx.drawImage(sprite.canvas, p.x - w / 2, baseY - h, w, h);
+
+    // Progress toward the next level: a thin gold bar at the base.
+    if (t.anchor !== false && t.level < 3 && (t.growth ?? 0) > 0.02 && camera.zoom > 0.7) {
+      const barW = tw * 0.56;
+      const barH = Math.max(3, 4 * camera.zoom);
+      const bx = p.x - barW / 2;
+      const by = baseY + 2;
+      fillRoundRectLocal(ctx, bx, by, barW, barH, 'rgba(0,0,0,0.45)');
+      fillRoundRectLocal(
+        ctx,
+        bx,
+        by,
+        Math.max(1, barW * Math.min(1, t.growth ?? 0)),
+        barH,
+        t.level >= 2 ? '#f3c766' : '#7bbf8a',
+      );
+    }
+  }
+
+  // Level badges: a small coin with the numeral, fading out after an upgrade.
+  if (opts.badges && opts.badges.size > 0) {
+    for (const [index, badge] of [...opts.badges.entries()]) {
+      const x = index % CITY_SIZE;
+      const y = Math.floor(index / CITY_SIZE);
+      const p = camera.toScreen(x, y);
+      drawLevelBadge(ctx, p.x, p.y + th * 0.42, camera.zoom, badge.level, badge.kind, badge.remaining);
+    }
   }
 
   // Ghost placement preview
@@ -171,6 +210,80 @@ export function drawCity(
   if (opts.showGrid && camera.zoom > 0.9) drawGrid(ctx, camera, range);
 
   return drawn;
+}
+
+/** Land-value heat colours: cheap ground is blue-grey, dear ground is gold. */
+function landColour(v: number): string {
+  if (v >= 80) return 'rgba(240,196,96,0.34)';
+  if (v >= 65) return 'rgba(213,183,98,0.26)';
+  if (v >= 50) return 'rgba(120,150,120,0.18)';
+  if (v >= 35) return 'rgba(96,108,130,0.20)';
+  return 'rgba(72,74,96,0.28)';
+}
+
+function fillRoundRectLocal(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fill: string,
+): void {
+  const r = Math.min(h / 2, 4);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+function drawLevelBadge(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  zoom: number,
+  level: number,
+  kind: 'spawn' | 'upgrade',
+  remaining: number,
+): void {
+  const alpha = Math.max(0, Math.min(1, remaining));
+  const lift = (1 - alpha) * 18 * zoom;
+  const r = 15 * Math.max(0.75, zoom);
+  const px = cx;
+  const py = cy - lift;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.arc(px, py, r, 0, Math.PI * 2);
+  ctx.fillStyle = kind === 'upgrade' ? '#f3c766' : '#7bbf8a';
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, 1.6 * zoom);
+  ctx.strokeStyle = 'rgba(24,18,12,0.7)';
+  ctx.stroke();
+  ctx.fillStyle = '#231a12';
+  ctx.font = `700 ${Math.round(19 * Math.max(0.75, zoom))}px ui-monospace, Menlo, monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(kind === 'upgrade' ? String(level) : '✦', px, py + 1);
+  if (kind === 'upgrade') {
+    // A small arrow above the numeral reads "went up".
+    ctx.fillStyle = '#231a12';
+    ctx.beginPath();
+    ctx.moveTo(px + r * 0.62, py - r * 0.66);
+    ctx.lineTo(px + r * 1.02, py - r * 0.04);
+    ctx.lineTo(px + r * 0.22, py - r * 0.16);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function diamondPath(

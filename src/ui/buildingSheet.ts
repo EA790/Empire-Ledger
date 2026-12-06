@@ -7,6 +7,7 @@ import type { ResourcePool } from '../game/state';
 import { RESOURCE_KEYS } from '../game/state';
 import { formatPool } from './cityTray';
 import type { Tile } from '../game/cityMap';
+import type { LandValueBreakdown } from '../game/landValue';
 
 export const SHEET_H = 420;
 
@@ -17,6 +18,11 @@ export interface SheetData {
   adjacency: ResourcePool;
   employed: number;
   idle: number;
+  land?: LandValueBreakdown;
+  /** Next level's land requirement, if it can still upgrade. */
+  nextLevelAt?: number;
+  /** 0..1 progress toward the next level. */
+  growth?: number;
 }
 
 export class BuildingSheet {
@@ -108,7 +114,8 @@ export class BuildingSheet {
     fillRoundRect(ctx, { x: 0, y: top, w: LOGICAL_WIDTH, h: SHEET_H + 30 }, 30, COLORS.panel);
     fillRoundRect(ctx, { x: LOGICAL_WIDTH / 2 - 44, y: top + 12, w: 88, h: 7 }, 4, COLORS.hairline);
 
-    const { def, tile, output, adjacency, employed, idle } = this.data;
+    const { def, tile, output, adjacency, employed, idle, land, nextLevelAt } = this.data;
+    const maxed = tile.level >= 3;
 
     drawText(ctx, def.category.toUpperCase(), 32, top + 56, {
       font: FONTS.mono(19, 600),
@@ -119,6 +126,34 @@ export class BuildingSheet {
       font: FONTS.display(44, 700),
       color: COLORS.parchment,
     });
+    for (let i = 0; i < 3; i++) {
+      const filled = i < tile.level;
+      fillRoundRect(
+        ctx,
+        { x: 34 + i * 30, y: top + 122, w: 22, h: 9 },
+        4,
+        filled ? COLORS.gold : 'rgba(255,255,255,0.12)',
+      );
+    }
+    if (land) {
+      drawText(ctx, `LAND ${land.value}`, LOGICAL_WIDTH - 40, top + 100, {
+        font: FONTS.mono(20, 700),
+        color:
+          land.value >= 72 ? COLORS.goldBright : land.value >= 50 ? COLORS.positive : COLORS.danger,
+        align: 'right',
+      });
+      drawText(
+        ctx,
+        `water +${land.water} · temple +${land.temple} · monument +${land.monument}`,
+        LOGICAL_WIDTH - 40,
+        top + 126,
+        {
+          font: FONTS.mono(13, 500),
+          color: COLORS.textMuted,
+          align: 'right',
+        },
+      );
+    }
 
     fillRoundRect(ctx, this.closeRect, 18, COLORS.panelRaised);
     drawText(ctx, '✕', this.closeRect.x + 36, this.closeRect.y + 38, {
@@ -170,13 +205,36 @@ export class BuildingSheet {
       });
     }
 
-    drawButton(ctx, this.upgradeRect, 'Upgrade', { disabled: true });
+    // Upgrade status: buildings level up on their own when the land supports it.
+    const canUpgrade = !maxed && nextLevelAt !== undefined && (land?.value ?? 0) >= nextLevelAt;
+    const progress = Math.max(0, Math.min(1, this.data.growth ?? 0));
+    drawButton(
+      ctx,
+      this.upgradeRect,
+      maxed ? 'Max level' : canUpgrade ? `Upgrading ${Math.round(progress * 100)}%` : `Needs land ${nextLevelAt ?? '—'}`,
+      { disabled: !canUpgrade },
+    );
+    if (!maxed) {
+      const bar = { x: this.upgradeRect.x + 14, y: this.upgradeRect.y + this.upgradeRect.h - 14, w: this.upgradeRect.w - 28, h: 6 };
+      fillRoundRect(ctx, bar, 3, 'rgba(0,0,0,0.35)');
+      fillRoundRect(ctx, { ...bar, w: Math.max(3, bar.w * progress) }, 3, COLORS.goldBright);
+    }
     drawButton(ctx, this.demolishRect, 'Demolish');
-    drawText(ctx, 'Upgrades arrive in a later milestone.', LOGICAL_WIDTH / 2, top + SHEET_H - 14, {
-      font: FONTS.body(18),
-      color: 'rgba(160,141,120,0.7)',
-      align: 'center',
-    });
+    drawText(
+      ctx,
+      maxed
+        ? 'This building is fully developed.'
+        : canUpgrade
+          ? 'Road access and good land: it will level up on its own.'
+          : 'Land value here is too low to grow further.',
+      LOGICAL_WIDTH / 2,
+      top + SHEET_H - 14,
+      {
+        font: FONTS.body(18),
+        color: 'rgba(160,141,120,0.8)',
+        align: 'center',
+      },
+    );
     ctx.restore();
   }
 }

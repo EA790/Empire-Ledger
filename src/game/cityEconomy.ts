@@ -6,6 +6,7 @@
 import { CITY_SIZE, TILE_COUNT, type CityMap, type Tile } from './cityMap';
 import type { BuildingsData } from '../data/schemas';
 import type { ResourceKey, ResourcePool } from './state';
+import { landValueAt, levelMultiplier, taxBonusFor } from './landValue';
 
 export type BuildingDef = BuildingsData['buildings'][number];
 export type AdjacencyDef = BuildingDef['adjacency'][number];
@@ -22,6 +23,12 @@ export interface CityEconomy {
   foodSurplus: number;
   templeCoverage: number;
   unrest: number;
+  /** Mean land value of built-up tiles, 0..100. Drives growth + tax. */
+  landValue: number;
+  /** Extra coin per turn from high-value land, already inside production. */
+  taxBonus: number;
+  /** Buildings at each level, for the HUD. */
+  levels: { one: number; two: number; three: number };
 }
 
 const ZERO: ResourcePool = { food: 0, coin: 0, manpower: 0, influence: 0 };
@@ -151,18 +158,42 @@ export function computeEconomy(
   let slots = 0;
   let temples = 0;
   let houses = 0;
+  let taxBonus = 0;
+  let landTotal = 0;
+  let landCount = 0;
+  const levels = { one: 0, two: 0, three: 0 };
 
   for (let i = 0; i < map.tiles.length; i++) {
     const t = map.tiles[i];
     if (!t) continue;
-    if (t.buildingId === 'temple') temples++;
-    if (t.buildingId === 'house') houses++;
-    if (!t.buildingId) continue;
+    const x = t.i % CITY_SIZE;
+    const y = Math.floor(t.i / CITY_SIZE);
+    if (t.buildingId === 'temple' && t.anchor !== false) temples++;
+    if (t.buildingId === 'house' && t.anchor !== false) houses++;
+    if (!t.buildingId || t.anchor === false) continue;
     const def = buildingById(defs, t.buildingId);
     if (!def) continue;
 
-    const adj = adjacencyBonusFor(map, def, t.i % CITY_SIZE, Math.floor(t.i / CITY_SIZE));
+    const level = Math.max(1, Math.min(3, t.level || 1));
+    if (level === 1) levels.one++;
+    else if (level === 2) levels.two++;
+    else levels.three++;
+
+    const adj = adjacencyBonusFor(map, def, x, y);
+    const mult = levelMultiplier(level);
     const output = { ...def.effects };
+    for (const k of ['food', 'coin', 'manpower', 'influence'] as ResourceKey[]) {
+      output[k] = Math.round(output[k] * mult);
+    }
+
+    // Tax on desirable land: only above the neutral line, so a bare map is
+    // unchanged and the bonus always reads as a gain the player earned.
+    const land = landValueAt(map, x, y);
+    const tax = taxBonusFor(output.coin, land);
+    taxBonus += tax;
+    landTotal += land;
+    landCount++;
+
     // Worker bonus: +50% of base production when fully staffed (v1 rule).
     const slotCount = def.workers;
     slots += slotCount;
@@ -177,6 +208,7 @@ export function computeEconomy(
     addInto(production, output);
     addInto(production, workerBonus);
     addInto(production, adj);
+    if (tax > 0) production.coin += tax;
     byBuilding.push({ tileIndex: i, buildingId: def.id, output, adjacencyBonus: adj });
   }
 
@@ -201,6 +233,9 @@ export function computeEconomy(
     foodSurplus,
     templeCoverage,
     unrest: Math.round(unrest),
+    landValue: landCount === 0 ? 0 : Math.round(landTotal / landCount),
+    taxBonus,
+    levels,
   };
 }
 

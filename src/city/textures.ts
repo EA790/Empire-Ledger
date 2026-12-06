@@ -194,6 +194,7 @@ export function drawDiamondOverlay(
 export const SPRITE_IDS = [
   'house',
   'farm',
+  'workshop',
   'market',
   'barracks',
   'academy',
@@ -233,6 +234,18 @@ const SPRITE_ART: Record<SpriteId, { w: number; h: number; parts: Array<{ fill: 
       { fill: '#d9c06a', pts: [[10, 27], [22, 20], [30, 26], [18, 33]] },
       { fill: '#c8a94e', pts: [[30, 26], [42, 19], [52, 26], [40, 33]] },
       { fill: '#8a6a35', pts: [[2, 30], [10, 27], [18, 33], [10, 36]] },
+    ],
+  },
+  workshop: {
+    w: 56,
+    h: 46,
+    parts: [
+      // Slate roof over a squat stone workshop, with a squat chimney.
+      { fill: '#5d5a52', pts: [[4, 22], [28, 8], [52, 22], [28, 33]] },
+      { fill: '#8a7d68', pts: [[8, 24], [48, 24], [48, 42], [8, 42]] },
+      { fill: '#3a332a', pts: [[22, 30], [34, 30], [34, 42], [22, 42]] },
+      { fill: '#6f6656', pts: [[38, 2], [46, 2], [46, 22], [38, 22]] },
+      { fill: '#c98a4a', pts: [[40, 6], [44, 6], [44, 12], [40, 12]] },
     ],
   },
   market: {

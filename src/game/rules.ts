@@ -7,6 +7,7 @@
 import { addSeasons } from '../core/histDate';
 import { generateCityMap } from './cityMap';
 import { computeEconomy } from './cityEconomy';
+import { houseCapacity } from './growth';
 import { Rng, type RngState } from '../core/rng';
 import type { WorldData, PlacesData, CivsData } from '../data/schemas';
 import type { UnitsData, ResearchData, ErasData, BuildingsData } from '../data/schemas';
@@ -220,9 +221,7 @@ export function foundCity(
 
 /** House-driven population plus the city's working-age base. */
 export function cityPopulation(city: GameState['cities'][string]): number {
-  let houses = 0;
-  for (const t of city.map.tiles) if (t.buildingId === 'house') houses++;
-  return city.population + houses * 4;
+  return city.population + houseCapacity(city.map);
 }
 
 export function totalPopulation(state: GameState): number {

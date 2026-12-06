@@ -56,6 +56,33 @@
       ]
     },
     {
+      "id": "workshop",
+      "name": "Workshop",
+      "category": "trade",
+      "footprint": [
+        1,
+        1
+      ],
+      "cost": {
+        "coin": 40,
+        "manpower": 1
+      },
+      "workers": 2,
+      "effects": {
+        "food": 0,
+        "coin": 2,
+        "manpower": 1,
+        "influence": 0
+      },
+      "adjacency": [
+        {
+          "near": "road",
+          "yield": "coin",
+          "amount": 1
+        }
+      ]
+    },
+    {
       "id": "market",
       "name": "Market",
       "category": "trade",

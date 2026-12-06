@@ -12,6 +12,7 @@ import { drawSpriteIcon } from '../city/textures';
 import type { ZoneType } from '../game/zones';
 import { ZONE_META } from '../game/zones';
 import type { ArmyView, PopGroup, SocietyView } from '../game/society';
+import type { Demand } from '../game/growth';
 
 /** Tray occupies the bottom 40% of the live design height. */
 export function trayTop(): number {
@@ -45,7 +46,7 @@ export function tabRect(index: number): { x: number; y: number; w: number; h: nu
 export function paletteCardRect(index: number): { x: number; y: number; w: number; h: number } {
   const cols = 4;
   const gap = 14;
-  const top = trayTop() + 108;
+  const top = trayTop() + 134;
   const bodyH = LOGICAL_HEIGHT - tabHeight() - top - 10;
   const w = (LOGICAL_WIDTH - 32 - gap * (cols - 1)) / cols;
   // Two rows above the tab bar; never shorter than a touch target.
@@ -81,6 +82,10 @@ export interface TrayView {
   army?: ArmyView;
   /** Index of the commander selected in the Army tab. */
   selectedCommander?: number | null;
+  /** Live zone demand 0..1, shown on the zone chips. */
+  demand?: Demand;
+  /** Whether the city simulation is running. */
+  paused?: boolean;
 }
 
 /** Rows in the research tab: one card per node, 3 per row. */
@@ -174,7 +179,7 @@ export function zoneChipRect(index: number): { x: number; y: number; w: number; 
   const gap = 10;
   const top = trayTop() + 14;
   const w = (LOGICAL_WIDTH - 32 - gap * 2) / 3;
-  return { x: 16 + index * (w + gap), y: top, w, h: 84 };
+  return { x: 16 + index * (w + gap), y: top, w, h: 112 };
 }
 
 export function hitZoneChip(x: number, y: number, count: number): number | null {
@@ -182,6 +187,11 @@ export function hitZoneChip(x: number, y: number, count: number): number | null 
     if (rectContains(zoneChipRect(i), x, y)) return i;
   }
   return null;
+}
+
+/** Fill colour for a demand bar: strong demand glows gold. */
+function demandColour(d: number): string {
+  return d >= 0.66 ? COLORS.goldBright : d >= 0.33 ? COLORS.positive : 'rgba(160,141,120,0.55)';
 }
 
 function drawZoneRow(ctx: CanvasRenderingContext2D, view: TrayView): void {
@@ -197,9 +207,32 @@ function drawZoneRow(ctx: CanvasRenderingContext2D, view: TrayView): void {
       color: active ? '#fff' : COLORS.textMuted,
       letterSpacing: 1.6,
     });
-    drawText(ctx, active ? 'PAINTING' : 'PAINT ZONE', r.x + 14, r.y + 58, {
+
+    // Demand meter: the reason a painted zone will (or won't) grow.
+    const demand = view.demand ? view.demand[z] : 0;
+    const barY = r.y + 44;
+    const barW = r.w - 28;
+    fillRoundRect(ctx, { x: r.x + 14, y: barY, w: barW, h: 8 }, 4, 'rgba(0,0,0,0.35)');
+    fillRoundRect(
+      ctx,
+      { x: r.x + 14, y: barY, w: Math.max(3, barW * Math.max(0, Math.min(1, demand))), h: 8 },
+      4,
+      demandColour(demand),
+    );
+
+    drawText(ctx, active ? 'PAINTING' : 'PAINT ZONE', r.x + 14, r.y + 76, {
       font: FONTS.mono(14, 600),
       color: active ? COLORS.goldBright : 'rgba(160,141,120,0.75)',
+      letterSpacing: 1.2,
+    });
+    drawText(ctx, `${Math.round(demand * 100)}%`, r.x + r.w - 14, r.y + 76, {
+      font: FONTS.mono(14, 700),
+      color: demandColour(demand),
+      align: 'right',
+    });
+    drawText(ctx, view.paused ? 'PAUSED' : 'GROWING', r.x + 14, r.y + 100, {
+      font: FONTS.mono(12, 600),
+      color: view.paused ? COLORS.danger : 'rgba(160,141,120,0.7)',
       letterSpacing: 1.2,
     });
   });

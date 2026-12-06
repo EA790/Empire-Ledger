@@ -12,6 +12,7 @@
  */
 
 import type { GameState } from './state';
+import { normalizeCityMap } from './cityMap';
 
 export const SAVE_VERSION = 5;
 export const SAVE_KEY_PREFIX = 'empire-ledger.save.';
@@ -82,6 +83,8 @@ export function parseEnvelope(raw: string): LoadResult {
   if (actual !== env.checksum) {
     return { ok: false, reason: 'Save checksum does not match (file may be corrupted)' };
   }
+  // Backfill fields added after the save was written (zone, anchor, growth).
+  for (const city of Object.values(state.cities)) city.map = normalizeCityMap(city.map);
   return { ok: true, state };
 }
 
