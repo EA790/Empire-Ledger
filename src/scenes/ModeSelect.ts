@@ -129,7 +129,7 @@ export class ModeSelect implements Scene {
         id: 'free',
         kicker: 'SANDBOX',
         title: 'Free Mode',
-        copy: 'Pick any year from 3000 BCE to 1900 CE, choose a victory condition, and write your own history.',
+        copy: 'Pick any year from 8000 BCE to 2026 CE, choose a victory condition, and write your own history.',
         rect: { x: gutter, y: panelTop, w, h: cardH },
         accent: COLORS.gold,
       },
