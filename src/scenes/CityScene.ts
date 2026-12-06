@@ -24,11 +24,21 @@ import {
   type BuildingDef,
   type CityEconomy,
 } from '../game/cityEconomy';
-import { drawTray, hitPaletteCard, hitTrayTab, TRAY_TOP, type CityTab, type TrayView } from '../ui/cityTray';
+import {
+  drawTray,
+  hitPaletteCard,
+  hitResearchCard,
+  hitTrayTab,
+  TRAY_TOP,
+  visibleResearch,
+  type CityTab,
+  type TrayView,
+} from '../ui/cityTray';
 import { BuildingSheet } from '../ui/buildingSheet';
 import { cityHudBackHit, drawCityHud } from '../ui/cityHud';
 import type { GameState, ResourcePool } from '../game/state';
-import type { BuildingsData, WorldData } from '../data/schemas';
+import type { BuildingsData, ErasData, ResearchData, WorldData } from '../data/schemas';
+import { startResearch } from '../game/rules';
 import { format } from '../core/histDate';
 
 const MAP_TOP = TOP_SAFE_PX + 92;
@@ -51,7 +61,7 @@ interface PointerTrack {
 
 export class CityScene implements Scene {
   readonly name = 'CityScene';
-  private data: { world: WorldData; buildings: BuildingsData };
+  private data: { world: WorldData; buildings: BuildingsData; eras: ErasData; research: ResearchData };
   private params: CitySceneParams | null = null;
   private camera: CityCamera;
   private tab: CityTab = 'build';
@@ -81,7 +91,10 @@ export class CityScene implements Scene {
   private needsEconomy = true;
   private hudBack = { x: 0, y: 0, w: 0, h: 0 };
 
-  constructor(_host: SceneHost, data: { world: WorldData; buildings: BuildingsData }) {
+  constructor(
+    _host: SceneHost,
+    data: { world: WorldData; buildings: BuildingsData; eras: ErasData; research: ResearchData },
+  ) {
     this.data = data;
     this.camera = new CityCamera(LOGICAL_WIDTH, LOGICAL_HEIGHT - MAP_TOP - (LOGICAL_HEIGHT - TRAY_TOP));
     warmTextures();
@@ -148,6 +161,50 @@ export class CityScene implements Scene {
   private showToast(text: string): void {
     this.toast = text;
     this.toastTimer = 2400;
+  }
+
+
+  // ---- era + research helpers
+
+  /** Buildings the player's era has unlocked and research has not gated out. */
+  private availableBuildings(): BuildingDef[] {
+    const state = this.params?.state;
+    if (!state) return this.data.buildings.buildings;
+    const era = this.data.eras.eras.find((e) => e.id === state.eraId);
+    if (!era) return this.data.buildings.buildings;
+    const allowed = new Set(era.buildings);
+    return this.data.buildings.buildings.filter((b) => allowed.has(b.id));
+  }
+
+  private researchIds(): string[] {
+    return visibleResearch({ research: this.data.research, state: this.params?.state });
+  }
+
+  private learnResearch(nodeId: string): void {
+    const state = this.params?.state;
+    if (!state) return;
+    const rules = {
+      world: this.data.world,
+      places: { version: 1 as const, places: [] },
+      civs: { version: 2 as const, civs: [] },
+      units: { version: 2 as const, units: [] },
+      research: this.data.research,
+      eras: this.data.eras,
+      buildings: this.data.buildings,
+      adjacency: { adjacency: {} },
+    };
+    // startResearch only reads research/completion, but it is typed against the
+    // full rules bundle; the empty stubs above are never touched.
+    const result = startResearch(state, rules as never, nodeId);
+    if (!result.ok) {
+      this.showToast(result.reason ?? 'Cannot research that yet');
+      return;
+    }
+    this.params!.state = result.state;
+    const node = this.data.research.research.find((n) => n.id === nodeId);
+    this.showToast(`Learned ${node?.name ?? nodeId}`);
+    this.needsEconomy = true;
+    this.commit();
   }
 
   // ---- actions
@@ -284,13 +341,22 @@ export class CityScene implements Scene {
         }
       }
       if (ev.y >= TRAY_TOP && ev.y < LOGICAL_HEIGHT - 96 && this.tab === 'build') {
-        const idx = hitPaletteCard(ev.x, ev.y, this.data.buildings.buildings.length);
+        const list = this.availableBuildings();
+        const idx = hitPaletteCard(ev.x, ev.y, list.length);
         if (idx !== null) {
-          const def = this.data.buildings.buildings[idx];
+          const def = list[idx];
           if (def) {
             this.selectedBuildingId = this.selectedBuildingId === def.id ? null : def.id;
             this.pressed = `card:${def.id}`;
           }
+          return;
+        }
+      }
+      if (ev.y >= TRAY_TOP && ev.y < LOGICAL_HEIGHT - 96 && this.tab === 'research') {
+        const count = this.researchIds().length;
+        const idx = hitResearchCard(ev.x, ev.y, count);
+        if (idx !== null) {
+          this.learnResearch(this.researchIds()[idx]!);
           return;
         }
       }
@@ -486,7 +552,7 @@ export class CityScene implements Scene {
 
     const view2: TrayView = {
       tab: this.tab,
-      buildings: this.data.buildings.buildings,
+      buildings: this.availableBuildings(),
       selectedBuildingId: this.selectedBuildingId,
       resources: state?.resources ?? { food: 0, coin: 0, manpower: 0, influence: 0 },
       income: this.economy.production,
@@ -494,6 +560,9 @@ export class CityScene implements Scene {
       idle: this.idle(),
       happiness: this.economy.happiness,
       population: this.population(),
+      state,
+      eras: this.data.eras,
+      research: this.data.research,
     };
     drawTray(ctx, view2, this.pressed);
 

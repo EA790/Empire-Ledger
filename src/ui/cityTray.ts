@@ -6,7 +6,8 @@
 import { COLORS, FONTS, LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/theme';
 import { drawText, fillRoundRect, rectContains, strokeRoundRect } from '../ui/draw';
 import type { BuildingDef } from '../game/cityEconomy';
-import { RESOURCE_KEYS, type ResourcePool } from '../game/state';
+import { RESOURCE_KEYS, type ResourcePool, type GameState } from '../game/state';
+import type { ErasData, ResearchData } from '../data/schemas';
 import { drawSpriteIcon } from '../city/textures';
 
 export const TRAY_TOP = Math.round(LOGICAL_HEIGHT * 0.6);
@@ -51,6 +52,51 @@ export interface TrayView {
   idle: number;
   happiness: number;
   population: number;
+  /** Research tab: live game state, era list and research tree. */
+  state?: GameState;
+  eras?: ErasData;
+  research?: ResearchData;
+  /** Buildings allowed in the current era (undefined = everything). */
+  allowedBuildings?: string[];
+}
+
+/** Rows in the research tab: one card per node, 3 per row. */
+export function researchCardRect(index: number): { x: number; y: number; w: number; h: number } {
+  const cols = 3;
+  const gap = 12;
+  const top = TRAY_TOP + 78;
+  const bodyH = LOGICAL_HEIGHT - TAB_HEIGHT - top - 12;
+  const w = (LOGICAL_WIDTH - 32 - gap * (cols - 1)) / cols;
+  const h = Math.min(150, (bodyH - gap * 2) / 3);
+  const col = index % cols;
+  const row = Math.floor(index / cols);
+  return { x: 16 + col * (w + gap), y: top + row * (h + gap), w, h };
+}
+
+/**
+ * Which research nodes to show: the current era's three plus anything already
+ * available or learned. Bounded to at most a screenful so the tab needs no
+ * scrolling on a 1920-tall frame.
+ */
+export function visibleResearch(view: Pick<TrayView, 'research' | 'state'>): string[] {
+  if (!view.research || !view.state) return [];
+  const completed = new Set(view.state.research.completed);
+  const eraId = view.state.eraId;
+  return view.research.research
+    .filter((n) => {
+      if (completed.has(n.id)) return true;
+      if (n.eraId === eraId) return true;
+      return n.requires.every((r) => completed.has(r));
+    })
+    .map((n) => n.id);
+}
+
+/** Index of the tapped research card, or null. */
+export function hitResearchCard(x: number, y: number, count: number): number | null {
+  for (let i = 0; i < count; i++) {
+    if (rectContains(researchCardRect(i), x, y)) return i;
+  }
+  return null;
 }
 
 export function drawTray(ctx: CanvasRenderingContext2D, view: TrayView, pressed: string | null): void {
@@ -88,11 +134,27 @@ export function drawTray(ctx: CanvasRenderingContext2D, view: TrayView, pressed:
 
   if (view.tab === 'build') drawBuildTab(ctx, view);
   else if (view.tab === 'workers') drawWorkerTab(ctx, view);
+  else if (view.tab === 'research') drawResearchTab(ctx, view);
   else drawStubTab(ctx, view);
 }
 
+function allowedBuildings(view: TrayView): BuildingDef[] {
+  if (!view.allowedBuildings) return view.buildings;
+  const allowed = new Set(view.allowedBuildings);
+  return view.buildings.filter((b) => allowed.has(b.id));
+}
+
 function drawBuildTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
-  view.buildings.forEach((def, i) => {
+  const list = allowedBuildings(view);
+  if (list.length === 0) {
+    drawText(ctx, 'No buildings unlocked in this era.', LOGICAL_WIDTH / 2, TRAY_TOP + 120, {
+      font: FONTS.body(24),
+      color: COLORS.textMuted,
+      align: 'center',
+    });
+    return;
+  }
+  list.forEach((def, i) => {
     const r = paletteCardRect(i);
     const selected = view.selectedBuildingId === def.id;
     fillRoundRect(ctx, r, 14, selected ? 'rgba(217,164,65,0.18)' : COLORS.panelRaised);
@@ -137,6 +199,100 @@ function drawWorkerTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
   });
 }
 
+function drawResearchTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
+  const state = view.state;
+  const research = view.research;
+  if (!state || !research) {
+    drawStubTab(ctx, view);
+    return;
+  }
+  const completed = new Set(state.research.completed);
+  const ids = visibleResearch(view);
+  const done = research.research.filter((n) => completed.has(n.id)).length;
+
+  drawText(ctx, 'RESEARCH', 32, TRAY_TOP + 26, {
+    font: FONTS.mono(18, 700),
+    color: COLORS.textMuted,
+    letterSpacing: 2.4,
+  });
+  drawText(ctx, `${done}/${research.research.length} KNOWN · ${Math.floor(state.resources.coin)} COIN`, LOGICAL_WIDTH - 32, TRAY_TOP + 26, {
+    font: FONTS.mono(18, 600),
+    color: COLORS.gold,
+    align: 'right',
+    letterSpacing: 1.6,
+  });
+
+  if (ids.length === 0) {
+    drawText(ctx, 'Every node in this tree is known.', LOGICAL_WIDTH / 2, TRAY_TOP + 150, {
+      font: FONTS.body(24),
+      color: COLORS.textMuted,
+      align: 'center',
+    });
+    return;
+  }
+
+  ids.forEach((id, i) => {
+    const node = research.research.find((n) => n.id === id)!;
+    const r = researchCardRect(i);
+    const known = completed.has(id);
+    const prereqMet = node.requires.every((req) => completed.has(req));
+    const affordable = state.resources.coin >= node.cost;
+    const available = !known && prereqMet;
+
+    fillRoundRect(ctx, r, 12, known ? 'rgba(123,191,138,0.12)' : COLORS.panelRaised);
+    strokeRoundRect(ctx, r, 12, known ? 'rgba(123,191,138,0.5)' : available ? COLORS.gold : COLORS.hairline, available ? 2 : 1);
+
+    drawText(ctx, node.name, r.x + 12, r.y + 30, {
+      font: FONTS.body(21, 700),
+      color: known ? COLORS.positive : available ? COLORS.parchment : COLORS.textMuted,
+      maxWidth: r.w - 24,
+    });
+    drawText(ctx, String(node.eraId).toUpperCase(), r.x + 12, r.y + 54, {
+      font: FONTS.mono(14, 600),
+      color: COLORS.textMuted,
+      letterSpacing: 1.4,
+    });
+
+    if (known) {
+      drawText(ctx, '✓ KNOWN', r.x + r.w - 12, r.y + 54, {
+        font: FONTS.mono(15, 700),
+        color: COLORS.positive,
+        align: 'right',
+      });
+    } else if (!prereqMet) {
+      drawText(ctx, 'LOCKED', r.x + r.w - 12, r.y + 54, {
+        font: FONTS.mono(15, 600),
+        color: COLORS.textMuted,
+        align: 'right',
+      });
+    } else {
+      drawText(ctx, `${node.cost}c`, r.x + r.w - 12, r.y + 54, {
+        font: FONTS.mono(17, 700),
+        color: affordable ? COLORS.gold : COLORS.danger,
+        align: 'right',
+      });
+    }
+
+    const bonus: string[] = [];
+    if (node.warBonus > 0) bonus.push(`+${Math.round(node.warBonus * 100)}% war`);
+    if (node.moraleBonus > 0) bonus.push(`+${node.moraleBonus} morale`);
+    if (node.unlocksUnits.length) bonus.push(`units: ${node.unlocksUnits.length}`);
+    if (node.unlocksBuildings.length) bonus.push(`builds: ${node.unlocksBuildings.length}`);
+    drawText(ctx, bonus.join(' · ') || 'economy boost', r.x + 12, r.y + r.h - 16, {
+      font: FONTS.body(15),
+      color: COLORS.textMuted,
+      maxWidth: r.w - 24,
+    });
+  });
+
+  drawText(ctx, 'TAP A CARD TO SPEND COIN AND LEARN IT', LOGICAL_WIDTH / 2, LOGICAL_HEIGHT - TAB_HEIGHT - 22, {
+    font: FONTS.mono(15, 600),
+    color: 'rgba(243,230,208,0.45)',
+    align: 'center',
+    letterSpacing: 1.6,
+  });
+}
+
 function drawStubTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
   const label = TABS.find((t) => t.id === view.tab)?.label ?? '';
   drawText(ctx, label, LOGICAL_WIDTH / 2, TRAY_TOP + 130, {
@@ -146,7 +302,7 @@ function drawStubTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
   });
   drawText(
     ctx,
-    view.tab === 'research' ? 'Research tree arrives in Milestone 4.' : 'Armies arrive in Milestone 4.',
+    view.tab === 'army' ? 'Raise and march armies from the map.' : 'Manage this city from the tabs above.',
     LOGICAL_WIDTH / 2,
     TRAY_TOP + 182,
     { font: FONTS.body(24), color: COLORS.textMuted, align: 'center' },

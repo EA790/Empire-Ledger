@@ -1,7 +1,7 @@
 /** Bottom sheet for a tapped region: name, biome, yields, owner, found city. */
 
 import { COLORS, FONTS, LOGICAL_HEIGHT, LOGICAL_WIDTH, TAP_TARGET_MIN } from '../core/theme';
-import { drawButton, drawText, fillRoundRect, rectContains, roundRect } from '../ui/draw';
+import { drawButton, drawText, fillRoundRect, rectContains, roundRect, strokeRoundRect } from '../ui/draw';
 import type { RegionGeo } from '../world/worldModel';
 import type { GameState } from '../game/state';
 import { FOUNDING_COST, RESOURCE_KEYS } from '../game/state';
@@ -10,6 +10,10 @@ import { canAfford } from '../game/rules';
 export interface SheetActions {
   onFound(regionId: string): void;
   onClose(): void;
+  /** Open the army/diplomacy panel for this region. */
+  onOpenArmy?(regionId: string): void;
+  /** Jump to the capital's city screen, where the research tab lives. */
+  onResearch?(): void;
 }
 
 const SHEET_HEIGHT = 470;
@@ -28,6 +32,8 @@ export class RegionSheet {
     w: LOGICAL_WIDTH - 96,
     h: 92,
   };
+  private armyRect = { x: 48, y: LOGICAL_HEIGHT - 236, w: 470, h: 88 };
+  private researchRect = { x: 562, y: LOGICAL_HEIGHT - 236, w: 470, h: 88 };
 
   show(region: RegionGeo, state: GameState, actions: SheetActions): void {
     this.region = region;
@@ -54,6 +60,14 @@ export class RegionSheet {
     if (type === 'down') return true;
     if (rectContains(this.closeRect, x, y)) {
       this.actions?.onClose();
+      return true;
+    }
+    if (this.region && rectContains(this.armyRect, x, y)) {
+      this.actions?.onOpenArmy?.(this.region.id);
+      return true;
+    }
+    if (this.region && rectContains(this.researchRect, x, y)) {
+      this.actions?.onResearch?.();
       return true;
     }
     if (this.region && rectContains(this.foundRect, x, y)) {
@@ -96,7 +110,15 @@ export class RegionSheet {
     // Grabber
     fillRoundRect(ctx, { x: LOGICAL_WIDTH / 2 - 44, y: this.rect.y + 14, w: 88, h: 8 }, 4, COLORS.hairline);
 
-    drawSheetContents(ctx, this.region, this.state, this.closeRect, this.foundRect, this.actions);
+    drawSheetContents(
+      ctx,
+      this.region,
+      this.state,
+      this.closeRect,
+      this.foundRect,
+      this.actions,
+      { army: this.armyRect, research: this.researchRect },
+    );
     ctx.restore();
     void y;
   }
@@ -109,6 +131,7 @@ function drawSheetContents(
   closeRect: { x: number; y: number; w: number; h: number },
   foundRect: { x: number; y: number; w: number; h: number },
   actions: SheetActions | null,
+  extra: { army: { x: number; y: number; w: number; h: number }; research: { x: number; y: number; w: number; h: number } },
 ): void {
   const top = LOGICAL_HEIGHT - SHEET_HEIGHT;
   drawText(ctx, `${region.continent.toUpperCase()} · ${region.subregion.toUpperCase()}`, 48, top + 62, {
@@ -164,6 +187,23 @@ function drawSheetContents(
   );
 
   if (!state || !actions) return;
+
+  // Secondary actions: army panel + research (capital city screen).
+  const drawSecondary = (r: typeof extra.army, label: string, hint: string) => {
+    fillRoundRect(ctx, r, 14, COLORS.panelRaised);
+    strokeRoundRect(ctx, r, 14, COLORS.hairline, 1.5);
+    drawText(ctx, label, r.x + 22, r.y + 38, {
+      font: FONTS.body(24, 700),
+      color: COLORS.text,
+      letterSpacing: 1,
+    });
+    drawText(ctx, hint, r.x + 22, r.y + 68, {
+      font: FONTS.body(18),
+      color: COLORS.textMuted,
+    });
+  };
+  drawSecondary(extra.army, 'ARMIES', 'raise · march · diplomacy');
+  drawSecondary(extra.research, 'RESEARCH', 'in the capital city');
 
   if (owned && owned === state.player.civId) {
     fillRoundRect(ctx, foundRect, 16, 'rgba(123,191,138,0.15)');

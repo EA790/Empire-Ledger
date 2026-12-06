@@ -93,17 +93,25 @@ export interface SaveBackend {
   remove(key: string): Promise<void>;
 }
 
-interface NativeFilesystem {
-  writeFile(opts: { path: string; data: string; directory: string; encoding: string }): Promise<unknown>;
-  readFile(opts: { path: string; directory: string; encoding: string }): Promise<{ data: string }>;
-  deleteFile(opts: { path: string; directory: string }): Promise<void>;
+/**
+ * Our own native plugin writes to the user-visible /storage/emulated/0/Empire
+ * folder. Capacitor's Filesystem plugin cannot reach public storage, so it is
+ * deliberately not used for saves.
+ */
+interface EmpireStoragePlugin {
+  write(opts: { key: string; data: string }): Promise<{ path: string }>;
+  read(opts: { key: string }): Promise<{ data: string; path: string } | null>;
+  remove(opts: { key: string }): Promise<void>;
+  location(): Promise<{ public: boolean; path: string; needsPermission: boolean }>;
+  requestAccess(): Promise<void>;
 }
 
-function nativeFilesystem(): NativeFilesystem | null {
-  const cap = (globalThis as { Capacitor?: { isNative?: boolean; Plugins?: Record<string, unknown> } })
-    .Capacitor;
+function nativeStorage(): EmpireStoragePlugin | null {
+  const cap = (globalThis as {
+    Capacitor?: { isNative?: boolean; Plugins?: Record<string, unknown> };
+  }).Capacitor;
   if (!cap?.isNative) return null;
-  return (cap.Plugins?.Filesystem as NativeFilesystem | undefined) ?? null;
+  return (cap.Plugins?.EmpireStorage as EmpireStoragePlugin | undefined) ?? null;
 }
 
 export function keyFor(mode: string): string {
@@ -129,28 +137,50 @@ export function browserBackend(): SaveBackend {
 }
 
 export function capacitorBackend(): SaveBackend | null {
-  const fs = nativeFilesystem();
+  const fs = nativeStorage();
   if (!fs) return null;
   return {
     async read(key) {
       try {
-        const res = await fs.readFile({ path: `${key}.json`, directory: 'DATA', encoding: 'utf8' });
-        return res.data;
+        const res = await fs.read({ key });
+        return res?.data ?? null;
       } catch {
         return null;
       }
     },
     async write(key, value) {
-      await fs.writeFile({ path: `${key}.json`, directory: 'DATA', data: value, encoding: 'utf8' });
+      await fs.write({ key, data: value });
     },
     async remove(key) {
       try {
-        await fs.deleteFile({ path: `${key}.json`, directory: 'DATA' });
+        await fs.remove({ key });
       } catch {
         // Already gone.
       }
     },
   };
+}
+
+/** Where saves are stored, for display in the UI. Null off-device. */
+export async function saveLocation(): Promise<{ path: string; isPublic: boolean; needsPermission: boolean } | null> {
+  const fs = nativeStorage();
+  if (!fs) return null;
+  try {
+    const loc = await fs.location();
+    return { path: loc.path, isPublic: loc.public, needsPermission: loc.needsPermission };
+  } catch {
+    return null;
+  }
+}
+
+/** True when running inside the Android shell. */
+export function isNative(): boolean {
+  return nativeStorage() !== null;
+}
+
+/** Asks Android for "All files access" so saves reach the public Empire folder. */
+export async function requestSaveAccess(): Promise<void> {
+  await nativeStorage()?.requestAccess();
 }
 
 /** Writes to both localStorage and native Filesystem when available. */

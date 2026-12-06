@@ -143,3 +143,38 @@ The first import commit is a **checkpoint**: Milestone 4 is mid-flight and
 `npx tsc --noEmit` is expected to fail at this commit. Pushing it is safe —
 it records history — but do not build/deploy from it until M4 is finished and
 tests are green.
+
+---
+
+## Building a signed release APK (CI)
+
+`.github/workflows/build.yml` runs on every push to `main`: typecheck, tests,
+web build, then a signed release APK uploaded as an artifact. PRs from forks
+run the checks only, since they have no access to secrets.
+
+**Add these four repository secrets** (Settings → Secrets and variables →
+Actions → New repository secret). Values only go in GitHub — never in this
+repo, a file, or chat.
+
+| Secret | What it is |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | `base64 -w0 release.jks` of the upload keystore |
+| `ANDROID_KEYSTORE_PASSWORD` | keystore password |
+| `ANDROID_KEY_ALIAS` | key alias inside the keystore |
+| `ANDROID_KEY_PASSWORD` | password for that key |
+
+The key must be the **same** keystore as the last install, or Android refuses
+the upgrade. `tools/android_release.py` writes it from the secret into the
+generated project, points the release buildType at it, and CI fails if the APK
+turn out to be debug-signed (`CN=Android Debug`). Every build bumps
+`versionCode` to `github.run_number`.
+
+The `android/` folder is generated and git-ignored; the hand-written Java
+plugin lives in `mobile/android/java/` and the script copies it in after
+`npx cap add android`.
+
+Local dry run:
+
+```sh
+ANDROID_KEYSTORE_PASSWORD=x ANDROID_KEY_ALIAS=x ANDROID_KEY_PASSWORD=x python3 tools/android_release.py
+```

@@ -9,11 +9,15 @@ import { InputManager } from './core/input';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from './core/theme';
 import { DebugHud } from './ui/hud';
 import { BootScreen } from './scenes/BootScreen';
-import { ModeSelect } from './scenes/ModeSelect';
+import { ModeSelect, type FreeSetup } from './scenes/ModeSelect';
 import { StrategicMapScene } from './scenes/StrategicMapScene';
 import { CityScene } from './scenes/CityScene';
+import { BattleScene } from './scenes/BattleScene';
 import { makeDate } from './core/histDate';
+import { hashSeed } from './core/rng';
 import { loadData, renderErrorCard } from './data/loader';
+import { hasSave, loadGame } from './game/save';
+import type { GameState } from './game/state';
 
 import worldJson from '../data/world.json';
 import placesJson from '../data/places.json';
@@ -83,39 +87,85 @@ function boot(): void {
     ['ModeSelect', () => new ModeSelect(host, data)],
     ['StrategicMapScene', () => new StrategicMapScene(host, data)],
     ['CityScene', () => new CityScene(host, data)],
+    ['BattleScene', () => new BattleScene(host)],
   ]);
   router = new SceneRouter(ctx, factories);
 
-  const openFreeMap = () => {
-    const seed = `free-${Date.now().toString(36)}`;
-    router.push('StrategicMapScene', {
-      mode: 'free',
-      startDate: makeDate(-336, 0),
-      seed,
-      onBack: () => router.back(),
-      onOpenCity: (cityId: string) => {
-        const mapScene = router.currentScene as unknown as {
-          state: import('./game/state').GameState;
-          adoptState(s: import('./game/state').GameState): void;
-        };
-        router.push('CityScene', {
-          cityId,
-          state: mapScene.state,
-          onStateChange: (s: import('./game/state').GameState) => mapScene.adoptState(s),
-          onBack: (s: import('./game/state').GameState) => {
-            mapScene.adoptState(s);
-            router.back();
-          },
-        });
+  const mapScene = () => router.currentScene as unknown as StrategicMapScene | null;
+
+  /** Opens the city screen over the live map, sharing its state object. */
+  const openCity = (cityId: string) => {
+    const map = mapScene();
+    if (!map) return;
+    const state = map.currentState;
+    router.push('CityScene', {
+      cityId,
+      state,
+      onStateChange: (s: GameState) => map.adoptState(s),
+      onBack: (s: GameState) => {
+        map.adoptState(s);
+        router.back();
       },
     });
   };
 
-  router.push('BootScreen', {
-    onDone: () => {
-      router.replace('ModeSelect', { onFree: () => openFreeMap() });
+  const pushBattle = (detail: import('./game/war').WarDetail) => {
+    router.push('BattleScene', {
+      detail,
+      onContinue: () => router.back(),
+    });
+  };
+
+  const openMap = (setup: { mode: 'free' | 'story'; startDate: ReturnType<typeof makeDate>; seed: string; resumeState?: GameState }) => {
+    router.push('StrategicMapScene', {
+      ...setup,
+      onBack: () => router.replace('ModeSelect', { ...modeSelectParams }),
+      onOpenCity: openCity,
+      onBattle: pushBattle,
+    });
+  };
+
+  const startFree = (setup: FreeSetup) => {
+    openMap({
+      mode: 'free',
+      startDate: makeDate(setup.year, 0),
+      seed: `free-${hashSeed(`${setup.year}:${setup.win.kind}:${Date.now().toString(36)}`).toString(36)}`,
+    });
+  };
+
+  const resume = async () => {
+    const result = await loadGame('free');
+    if (!result.ok || !result.state) {
+      modeSelectParams.onLoadError(result.reason ?? 'Could not read that save');
+      return;
+    }
+    openMap({
+      mode: result.state.mode,
+      startDate: result.state.date,
+      seed: result.state.seed,
+      resumeState: result.state,
+    });
+  };
+
+  let saveExists = false;
+  const modeSelectParams = {
+    onFree: startFree,
+    onResume: () => void resume(),
+    hasSave: false,
+    onLoadError: (message: string) => {
+      // Mode Select draws its own toast for load errors on the next frame.
+      console.warn('Empire Ledger save error:', message);
+      alert(message);
     },
+    playerCivName: 'Your Realm',
+  };
+
+  void hasSave('free').then((exists) => {
+    saveExists = exists;
+    modeSelectParams.hasSave = exists;
   });
+
+  router.replace('ModeSelect', modeSelectParams);
 
   const loop = new GameLoop({
     update: (dt) => router.update(dt),
@@ -158,6 +208,18 @@ function boot(): void {
 
   loop.start();
 
+  // Keep the resume slot in sync when returning to Mode Select.
+  router.listeners.push((change) => {
+    if (change.to === 'ModeSelect') {
+      void hasSave('free').then((exists) => {
+        saveExists = exists;
+        modeSelectParams.hasSave = exists;
+      });
+    }
+  });
+
+  void saveExists;
+
   // Dev-only QA handle (stripped from production builds).
   if (import.meta.env.DEV) {
     (window as unknown as { __EMPIRE__: unknown }).__EMPIRE__ = {
@@ -166,13 +228,9 @@ function boot(): void {
       viewport,
       canvas,
       loop,
-      openCity: (cityId: string) =>
-        router.push('CityScene', {
-          cityId,
-          state: (router.currentScene as unknown as { state: import('./game/state').GameState }).state,
-          onStateChange: () => {},
-          onBack: () => router.back(),
-        }),
+      openCity,
+      openMap,
+      mapScene,
     };
   }
 }

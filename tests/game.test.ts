@@ -32,11 +32,12 @@ const loaded = loadData({
   units: unitsJson, adjacency: adjacencyJson,
 });
 if (!loaded.ok) throw new Error('data invalid');
-const { world, places } = loaded.data;
+const data = loaded.data;
+const { world, places } = data;
 const model = new WorldModel(world, places);
 
 function newGame(seed = 'test-seed'): GameState {
-  return createGame(world, { seed, startDate: { year: -336, season: 0 } });
+  return createGame(data, { seed, startDate: { year: -336, season: 0 } });
 }
 
 describe('Game creation', () => {
@@ -52,7 +53,7 @@ describe('Game creation', () => {
 
   it('serializes to plain JSON with no undefined or class instances', () => {
     const json = serialize(newGame());
-    expect(json).toContain('"version":4');
+    expect(json).toContain('"version":5');
     const back = deserialize(json);
     expect(back).toEqual(newGame());
   });
@@ -62,7 +63,7 @@ describe('Founding a city', () => {
   it('claims a region, adds a pin, and charges the cost', () => {
     const s = newGame();
     const before = s.resources;
-    const res = foundCity(s, world, places, 'macedonia');
+    const res = foundCity(s, data, 'macedonia');
     expect(res.ok).toBe(true);
     expect(res.state.regions['macedonia']?.owner).toBe('player');
     const cityId = res.state.regions['macedonia']?.cityId;
@@ -73,38 +74,38 @@ describe('Founding a city', () => {
   });
 
   it('recomputes income from the new region immediately', () => {
-    const res = foundCity(newGame(), world, places, 'macedonia');
+    const res = foundCity(newGame(), data, 'macedonia');
     expect(res.state.income).toEqual(world.regions.find((r) => r.id === 'macedonia')!.yields);
   });
 
   it('refuses a second founding in the same region', () => {
-    const first = foundCity(newGame(), world, places, 'macedonia');
-    const second = foundCity(first.state, world, places, 'macedonia');
+    const first = foundCity(newGame(), data, 'macedonia');
+    const second = foundCity(first.state, data, 'macedonia');
     expect(second.ok).toBe(false);
     expect(second.reason).toMatch(/already/i);
   });
 
   it('refuses when the player cannot pay', () => {
     const broke = { ...newGame(), resources: { food: 0, coin: 0, manpower: 0, influence: 0 } };
-    const res = foundCity(broke, world, places, 'macedonia');
+    const res = foundCity(broke, data, 'macedonia');
     expect(res.ok).toBe(false);
     expect(res.reason).toMatch(/not enough/i);
   });
 
   it('refuses unknown regions', () => {
-    const res = foundCity(newGame(), world, places, 'atlantis');
+    const res = foundCity(newGame(), data, 'atlantis');
     expect(res.ok).toBe(false);
   });
 
   it('is deterministic for the same seed', () => {
-    const a = foundCity(newGame('abc'), world, places, 'gaul');
-    const b = foundCity(newGame('abc'), world, places, 'gaul');
+    const a = foundCity(newGame('abc'), data, 'gaul');
+    const b = foundCity(newGame('abc'), data, 'gaul');
     expect(a.state.regions['gaul']?.cityId).toBe(b.state.regions['gaul']?.cityId);
   });
 
   it('city ids are not reused across seeds', () => {
-    const a = foundCity(newGame('one'), world, places, 'gaul');
-    const b = foundCity(newGame('two'), world, places, 'gaul');
+    const a = foundCity(newGame('one'), data, 'gaul');
+    const b = foundCity(newGame('two'), data, 'gaul');
     expect(a.state.regions['gaul']?.cityId).not.toBe(b.state.regions['gaul']?.cityId);
   });
 });
@@ -112,35 +113,35 @@ describe('Founding a city', () => {
 describe('Turns and income', () => {
   it('advances one season per turn', () => {
     let s = newGame();
-    s = advanceTurn(s, world);
+    s = advanceTurn(s, data);
     expect(s.date).toEqual({ year: -336, season: 1 });
     expect(s.turn).toBe(1);
-    s = advanceTurn(s, world);
+    s = advanceTurn(s, data);
     expect(format(s.date)).toBe('336 BCE · Autumn');
   });
 
   it('crosses the BCE/CE boundary without a year zero', () => {
     let s: GameState = { ...newGame(), date: { year: -1, season: 2 } };
-    s = advanceTurn(s, world);
+    s = advanceTurn(s, data);
     expect(s.date).toEqual({ year: -1, season: 3 });
-    s = advanceTurn(s, world);
+    s = advanceTurn(s, data);
     expect(s.date).toEqual({ year: 1, season: 0 });
     expect(format(s.date)).toBe('1 CE · Spring');
   });
 
   it('accrues income every turn from owned regions', () => {
-    const founded = foundCity(newGame(), world, places, 'macedonia');
+    const founded = foundCity(newGame(), data, 'macedonia');
     const yields = founded.state.income;
-    const s1 = advanceTurn(founded.state, world);
+    const s1 = advanceTurn(founded.state, data);
     expect(s1.resources.food).toBe(founded.state.resources.food + yields.food);
     expect(s1.resources.coin).toBe(founded.state.resources.coin + yields.coin);
-    const s2 = advanceTurn(s1, world);
+    const s2 = advanceTurn(s1, data);
     expect(s2.resources.food).toBe(founded.state.resources.food + yields.food * 2);
   });
 
   it('sums income across multiple owned regions', () => {
-    let s = foundCity(newGame(), world, places, 'macedonia').state;
-    s = foundCity(s, world, places, 'gaul').state;
+    let s = foundCity(newGame(), data, 'macedonia').state;
+    s = foundCity(s, data, 'gaul').state;
     const m = world.regions.find((r) => r.id === 'macedonia')!.yields;
     const g = world.regions.find((r) => r.id === 'gaul')!.yields;
     expect(s.income.food).toBe(m.food + g.food);
@@ -149,19 +150,19 @@ describe('Turns and income', () => {
 
   it('is deterministic across a long run', () => {
     function run(): string {
-      let s = foundCity(newGame('long'), world, places, 'macedonia').state;
-      for (let i = 0; i < 50; i++) s = advanceTurn(s, world);
+      let s = foundCity(newGame('long'), data, 'macedonia').state;
+      for (let i = 0; i < 50; i++) s = advanceTurn(s, data);
       return serialize(s);
     }
     expect(run()).toBe(run());
   });
 
   it('round-trips through JSON mid-run and continues identically', () => {
-    let s = foundCity(newGame('round'), world, places, 'gaul').state;
-    for (let i = 0; i < 5; i++) s = advanceTurn(s, world);
+    let s = foundCity(newGame('round'), data, 'gaul').state;
+    for (let i = 0; i < 5; i++) s = advanceTurn(s, data);
     const restored = deserialize(serialize(s));
     expect(restored).toEqual(s);
-    expect(advanceTurn(restored, world)).toEqual(advanceTurn(s, world));
+    expect(advanceTurn(restored, data)).toEqual(advanceTurn(s, data));
   });
 
   it('keeps RNG state in the save and resumes identically', () => {
@@ -187,21 +188,21 @@ describe('Guards', () => {
       ...s,
       regions: { ...s.regions, gaul: { owner: 'rome', cityId: null } },
     };
-    expect(recomputeIncome(withForeign, world).income.coin).toBe(0);
+    expect(recomputeIncome(withForeign, data).income.coin).toBe(0);
   });
 
   it('founding cost is honest about being paid from a pool', () => {
-    const s = foundCity(newGame(), world, places, 'italia').state;
+    const s = foundCity(newGame(), data, 'italia').state;
     expect(s.resources.coin).toBe(STARTING_RESOURCES.coin - FOUNDING_COST.coin);
   });
 
   it('dates used by the map parse back from their formatted form', () => {
-    const s = advanceTurn(newGame(), world);
+    const s = advanceTurn(newGame(), data);
     expect(parse(format(s.date))).toEqual(s.date);
   });
 
   it('model anchors exist for every founded city name', () => {
-    const res = foundCity(newGame(), world, places, 'aegyptus');
+    const res = foundCity(newGame(), data, 'aegyptus');
     const id = res.state.regions['aegyptus']?.cityId ?? '';
     const city = res.state.cities[id];
     expect(city).toBeDefined();
