@@ -124,12 +124,24 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.jks
+          # Decode with the same tolerant parser the build uses, so a value
+          # wrapped by the mobile UI still works and a truncated one is named.
+          python3 - <<'PY'
+          import os, pathlib, sys
+          sys.path.insert(0, "tools")
+          from android_release import decode_keystore
+
+          raw = os.environ.get("ANDROID_KEYSTORE_BASE64", "")
+          print(f"secret length: {len(raw)} chars")
+          blob = decode_keystore(raw)
+          pathlib.Path("/tmp/release.jks").write_bytes(blob)
+          print(f"wrote /tmp/release.jks ({len(blob)} bytes)")
+          PY
           if ! keytool -list -v \
               -keystore /tmp/release.jks \
               -storepass "$ANDROID_KEYSTORE_PASSWORD" \
               -alias "$ANDROID_KEY_ALIAS" > /tmp/keystore.txt 2>&1; then
-            echo "::error::keytool could not open the keystore. Check ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS."
+            echo "::error::keytool could not open the keystore. Check ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS."
             cat /tmp/keystore.txt
             exit 1
           fi
@@ -150,9 +162,11 @@ jobs:
 
       - name: Assemble release APK
         working-directory: android
+        env:
+          GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=768m
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          ./gradlew assembleRelease --no-daemon --max-workers=2 --stacktrace
 
       - name: Confirm the APK is release-signed, not debug-signed
         run: |

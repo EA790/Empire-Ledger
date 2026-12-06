@@ -135,12 +135,105 @@ def install_plugins() -> None:
     print("Installed native plugin sources: " + ", ".join(copied))
 
 
+def decode_keystore(raw: str) -> bytes:
+    """Decodes the secret, tolerating how real people paste base64.
+
+    GitHub secrets often arrive with newlines wrapped in from the mobile UI, a
+    leading "echo ... | base64" shell snippet, quotes, or a data: URL prefix.
+    Anything that still fails gets a message naming the actual problem rather
+    than a bare `base64: invalid input`.
+    """
+    text = raw.strip()
+
+    # A pasted command instead of the value: echo '...' | base64 -d
+    if "|" in text and "base64" in text:
+        match = re.search(r"echo\s+(['\"])(.*?)\1", text, re.DOTALL)
+        if match:
+            text = match.group(2)
+        else:
+            text = text.split("|")[0].strip()
+
+    # data:application/octet-stream;base64,....
+    if text.startswith("data:") and "," in text:
+        text = text.split(",", 1)[1]
+
+    # Strip quotes anywhere (mobile paste often wraps each line) and any
+    # PEM-style armour.
+    text = text.replace("'", "").replace('"', "")
+    text = re.sub(r"-----[^-]+-----", "", text)
+
+    # Whitespace (newlines from wrapped copies) is legal to ignore; anything
+    # else that is not base64 is not.
+    text = re.sub(r"\s+", "", text)
+    # Accept the URL-safe alphabet, but only when the standard one is absent;
+    # a "-" is never legal in standard base64 so this cannot corrupt good input.
+    if "-" in text or "_" in text:
+        text = text.replace("-", "+").replace("_", "/")
+
+    if not text:
+        raise SystemExit("ANDROID_KEYSTORE_BASE64 is empty after cleaning.")
+
+    illegal = set(re.findall(r"[^A-Za-z0-9+/=]", text))
+    if illegal:
+        raise SystemExit(
+            "ANDROID_KEYSTORE_BASE64 contains characters that are not base64: "
+            + ", ".join(repr(c) for c in sorted(illegal)[:10])
+            + ". Re-copy the value; do not include a shell command or explanation."
+        )
+
+    # Repair padding rather than rejecting it.
+    text = text.rstrip("=")
+    padding = (-len(text)) % 4
+    if padding == 1:
+        raise SystemExit(
+            "ANDROID_KEYSTORE_BASE64 is truncated (length %d mod 4 == 1). "
+            "Re-copy the whole value." % len(text)
+        )
+    text += "=" * padding
+
+    try:
+        blob = base64.b64decode(text, validate=True)
+    except Exception as exc:  # noqa: BLE001 - report, do not crash opaquely
+        raise SystemExit(f"ANDROID_KEYSTORE_BASE64 is not valid base64: {exc}") from exc
+
+    if len(blob) < 1024:
+        raise SystemExit(
+            f"ANDROID_KEYSTORE_BASE64 decodes to only {len(blob)} bytes; a keystore is a few KB."
+        )
+
+    # PKCS12 is DER: 0x30 (SEQUENCE) then a length. Comparing that declared
+    # length with the real size catches a truncated paste exactly, which a
+    # plain size floor cannot.
+    if blob[:1] == b"\x30":
+        first = blob[1]
+        if first == 0x82:
+            declared = int.from_bytes(blob[2:4], "big") + 4
+        elif first == 0x81:
+            declared = blob[2] + 3
+        elif first < 0x80:
+            declared = first + 2
+        else:
+            raise SystemExit("ANDROID_KEYSTORE_BASE64 has an unsupported DER length header.")
+        if declared != len(blob):
+            raise SystemExit(
+                "ANDROID_KEYSTORE_BASE64 looks truncated: the keystore declares "
+                f"{declared} bytes but {len(blob)} were received. Re-copy the whole value."
+            )
+    elif blob[:4] != b"\xfe\xed\xfe\xed":
+        raise SystemExit(
+            "ANDROID_KEYSTORE_BASE64 does not decode to a keystore "
+            f"(first bytes {blob[:4].hex()}). It is probably not the .jks file."
+        )
+    print(f"Keystore decoded: {len(blob)} bytes, header {blob[:4].hex()}")
+    return blob
+
+
 def write_keystore() -> bool:
     b64 = os.environ.get("ANDROID_KEYSTORE_BASE64", "")
     if not b64:
         return False
     target = ROOT / "android" / "app" / "release.jks"
-    target.write_bytes(base64.b64decode(b64))
+    target.write_bytes(decode_keystore(b64))
     return True
 
 
