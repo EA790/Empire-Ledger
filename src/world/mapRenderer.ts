@@ -210,10 +210,18 @@ export function drawMap(
       ctx.font = FONTS.display(size, 600);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      // Keep labels fully on screen: a region hanging off the edge used to
+      // render half a word ("HAN CHIN"). Clamp the centre so the whole label
+      // stays inside the band with a small margin.
+      const text = r.name.toUpperCase();
+      const halfW = ctx.measureText(text).width / 2;
+      const pad = 8;
+      const lx = Math.max(pad + halfW, Math.min(w - pad - halfW, s.x));
+      if (halfW * 2 > w - pad * 2) continue;
       ctx.fillStyle = 'rgba(6,5,4,0.72)';
-      ctx.fillText(r.name.toUpperCase(), s.x + 1.5, s.y + 1.5);
+      ctx.fillText(text, lx + 1.5, s.y + 1.5);
       ctx.fillStyle = owner ? 'rgba(250,242,226,0.95)' : 'rgba(243,230,208,0.8)';
-      ctx.fillText(r.name.toUpperCase(), s.x, s.y);
+      ctx.fillText(text, lx, s.y);
       ctx.restore();
     }
   }
