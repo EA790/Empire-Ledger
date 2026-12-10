@@ -18,3 +18,8 @@ artifacts/
 # python bytecode
 __pycache__/
 *.pyc
+
+# Never commit credentials
+.env
+.env.*
+!.env.example

@@ -14,6 +14,7 @@ import { ModeSelect, type FreeSetup } from './scenes/ModeSelect';
 import { StrategicMapScene } from './scenes/StrategicMapScene';
 import { CityScene } from './scenes/CityScene';
 import { BattleScene } from './scenes/BattleScene';
+import { WarScene } from './scenes/WarScene';
 import { makeDate } from './core/histDate';
 import { hashSeed } from './core/rng';
 import { loadData, renderErrorCard } from './data/loader';
@@ -97,6 +98,7 @@ function boot(): void {
     ['StrategicMapScene', () => new StrategicMapScene(host, data)],
     ['CityScene', () => new CityScene(host, data)],
     ['BattleScene', () => new BattleScene(host)],
+    ['WarScene', () => new WarScene(host)],
   ]);
   router = new SceneRouter(ctx, factories);
 
@@ -123,6 +125,17 @@ function boot(): void {
     router.push('BattleScene', {
       detail,
       onContinue: () => router.back(),
+      // Hand the same fight to the hex tactical screen. Leaving it early
+      // returns to the report rather than resolving anything behind the
+      // player's back.
+      onFight: () =>
+        router.push('WarScene', {
+          seed: `${detail.regionName}:${detail.roll.toFixed(2)}`,
+          regionName: detail.regionName,
+          playerName: detail.attacker.label,
+          enemyName: detail.defender.label,
+          onExit: () => router.back(),
+        }),
     });
   };
 

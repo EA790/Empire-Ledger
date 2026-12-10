@@ -14,6 +14,8 @@ import type { WarDetail, SideMath } from '../game/war';
 export interface BattleParams {
   detail: WarDetail;
   onContinue(): void;
+  /** Optional: hand this fight over to the hex tactical screen. */
+  onFight?(): void;
 }
 
 export class BattleScene implements Scene {
@@ -23,6 +25,7 @@ export class BattleScene implements Scene {
   private pressed: string | null = null;
   private detailRect = { x: 0, y: 0, w: 0, h: 0 };
   private continueRect = { x: 0, y: 0, w: 0, h: 0 };
+  private fightRect = { x: 0, y: 0, w: 0, h: 0 };
 
   constructor(_host: SceneHost) {}
 
@@ -39,6 +42,7 @@ export class BattleScene implements Scene {
   onPointer(ev: { type: string; x: number; y: number }): void {
     if (ev.type === 'down') {
       if (rectContains(this.detailRect, ev.x, ev.y)) this.pressed = 'details';
+      else if (this.params?.onFight && rectContains(this.fightRect, ev.x, ev.y)) this.pressed = 'fight';
       else if (rectContains(this.continueRect, ev.x, ev.y)) this.pressed = 'continue';
       return;
     }
@@ -47,6 +51,8 @@ export class BattleScene implements Scene {
     this.pressed = null;
     if (was === 'details' && rectContains(this.detailRect, ev.x, ev.y)) {
       this.detailsOpen = !this.detailsOpen;
+    } else if (was === 'fight' && rectContains(this.fightRect, ev.x, ev.y)) {
+      this.params?.onFight?.();
     } else if (was === 'continue' && rectContains(this.continueRect, ev.x, ev.y)) {
       this.params?.onContinue();
     }
@@ -130,6 +136,23 @@ export class BattleScene implements Scene {
 
     if (this.detailsOpen) {
       this.drawMath(ctx, d, this.detailRect.y + 96);
+    }
+
+    // Take command: opens the hex tactical screen.
+    if (this.params?.onFight) {
+      this.fightRect = { x: 36, y: LOGICAL_HEIGHT - 288, w: LOGICAL_WIDTH - 72, h: 104 };
+      fillRoundRect(ctx, this.fightRect, 16, this.pressed === 'fight' ? 'rgba(216,177,92,0.24)' : COLORS.panelRaised);
+      strokeRoundRect(ctx, this.fightRect, 16, COLORS.gold, 1.6);
+      drawText(ctx, 'TAKE COMMAND', this.fightRect.x + 30, this.fightRect.y + 44, {
+        font: FONTS.display(30, 700),
+        color: COLORS.goldBright,
+        letterSpacing: 2,
+      });
+      drawText(ctx, 'Fight it on the hex field instead of trusting the roll', this.fightRect.x + 30, this.fightRect.y + 76, {
+        font: FONTS.body(18),
+        color: COLORS.textMuted,
+        maxWidth: this.fightRect.w - 60,
+      });
     }
 
     // Continue
