@@ -126,7 +126,16 @@ function boot(): void {
     });
   };
 
-  const openMap = (setup: { mode: 'free' | 'story'; startDate: ReturnType<typeof makeDate>; seed: string; resumeState?: GameState; choosingSeat?: boolean }) => {
+  const openMap = (setup: {
+    mode: 'free' | 'story';
+    startDate: ReturnType<typeof makeDate>;
+    seed: string;
+    resumeState?: GameState;
+    choosingSeat?: boolean;
+    founding?: boolean;
+    playerCivId?: string;
+    startResources?: { food: number; coin: number; manpower: number; influence: number };
+  }) => {
     router.push('StrategicMapScene', {
       ...setup,
       onBack: () => router.replace('ModeSelect', { ...modeSelectParams }),
@@ -140,11 +149,37 @@ function boot(): void {
    * taps a region, it becomes theirs, and the clock starts.
    */
   const startFree = (setup: FreeSetup) => {
+    const seed = `free-${hashSeed(`${setup.year}:${setup.win.kind}:${Date.now().toString(36)}`).toString(36)}`;
+    const civ = setup.civId
+      ? data.civs.civs.find((c) => c.id === setup.civId) ?? null
+      : null;
+
+    if (civ) {
+      // An inherited empire already holds its heartland: no seat to pick.
+      openMap({
+        mode: 'free',
+        startDate: makeDate(setup.year, 0),
+        seed,
+        choosingSeat: false,
+        playerCivId: civ.id,
+        startResources: {
+          food: civ.start.food,
+          coin: civ.start.coin,
+          manpower: civ.start.manpower,
+          influence: 0,
+        },
+      });
+      return;
+    }
+
+    // A new people: pick an empty shore, then walk to the neighbours.
     openMap({
       mode: 'free',
       startDate: makeDate(setup.year, 0),
-      seed: `free-${hashSeed(`${setup.year}:${setup.win.kind}:${Date.now().toString(36)}`).toString(36)}`,
+      seed,
       choosingSeat: true,
+      founding: true,
+      playerCivId: setup.playerCivId,
     });
   };
 

@@ -187,6 +187,19 @@ export const CivsSchema = z.strictObject({
         capital: id,
         /** What the utility AI values most after survival. */
         priorities: z.array(z.enum(['food', 'coin', 'manpower', 'influence'])).min(1).max(2),
+        /**
+         * Opening strength when the player picks this people in Free Play.
+         * Design values calibrated to each power's historical weight, not
+         * census figures — the UI calls them "era strength".
+         */
+        start: z.strictObject({
+          population: z.number().int().min(0),
+          food: z.number().int().min(0),
+          coin: z.number().int().min(0),
+          manpower: z.number().int().min(0),
+          regions: z.number().int().min(1),
+          note: z.string().min(1),
+        }),
       }),
     )
     .min(1),

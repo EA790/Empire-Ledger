@@ -77,6 +77,13 @@ export interface NewGameOptions {
   playerName?: string;
   win?: WinCondition;
   playerCivId?: OwnerId;
+  /**
+   * Start with nothing: no people, no coin, no food. The player must travel to
+   * neighbouring cities and recruit before they can found anything.
+   */
+  founding?: boolean;
+  /** Opening stock, used when an existing people is chosen in Free Play. */
+  startResources?: ResourcePool;
 }
 
 /**
@@ -126,7 +133,11 @@ export function createGame(
     turn: 0,
     date: { year: opts.startDate.year, season: opts.startDate.season as 0 | 1 | 2 | 3 },
     player: { civId: playerCivId, name: opts.playerName ?? 'Your Realm', color: '#d9a441' },
-    resources: { ...STARTING_RESOURCES },
+    // A new people begins with nothing at all; an inherited empire begins with
+    // the era strength published for it in civs.json.
+    resources: opts.founding
+      ? { food: 0, coin: 0, manpower: 0, influence: 0 }
+      : { ...(opts.startResources ?? STARTING_RESOURCES) },
     income: { ...NO_INCOME },
     researchPoints: STARTING_RESEARCH_POINTS,
     researchIncome: 0,
@@ -137,6 +148,9 @@ export function createGame(
     research: { completed: [] },
     diplomacy: Object.fromEntries(activeCivs.map((c) => [c, 'peace' as const])),
     win: opts.win ?? { kind: 'sandbox', target: 0 },
+    ...(opts.founding
+      ? { flags: { founding: true }, journey: { toRegionId: '', seasonsLeft: 0, supplies: 4 } }
+      : {}),
     winAchievedTurn: null,
     flags: { historicalSnapshot: true },
     rng: rng.getState(),
@@ -179,6 +193,7 @@ export function foundCapital(
   state: GameState,
   data: RulesData,
   regionId: string,
+  opts: { free?: boolean } = {},
 ): FoundResult {
   const region = state.regions[regionId];
   if (!region) return { ok: false, reason: 'Unknown region', state };
@@ -186,7 +201,7 @@ export function foundCapital(
   if (region.owner && region.owner !== state.player.civId) {
     return { ok: false, reason: 'Held by a rival', state };
   }
-  if (!canAfford(state.resources, FOUNDING_COST)) {
+  if (!opts.free && !canAfford(state.resources, FOUNDING_COST)) {
     return { ok: false, reason: 'Not enough resources to found a city', state };
   }
   const withOwner: GameState = region.owner

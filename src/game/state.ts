@@ -126,6 +126,11 @@ export interface GameState {
   winAchievedTurn: number | null;
   /** Flag set for story events; unused in Free Mode but saved for symmetry. */
   flags: Record<string, boolean>;
+  /**
+   * Founding mode only. An empty `toRegionId` means the band is at home with
+   * `supplies` journeys left; otherwise it is on the road for `seasonsLeft`.
+   */
+  journey?: { toRegionId: string; seasonsLeft: number; supplies: number };
   rng: RngState;
   /** Chosen era id, resolved from the picker's year. */
   eraId: string;

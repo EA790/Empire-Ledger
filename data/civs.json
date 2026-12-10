@@ -11,7 +11,15 @@
       "priorities": [
         "manpower",
         "coin"
-      ]
+      ],
+      "start": {
+        "population": 380,
+        "food": 140,
+        "coin": 300,
+        "manpower": 90,
+        "regions": 3,
+        "note": "Veteran phalanx, silver from Pangaion"
+      }
     },
     {
       "id": "persia",
@@ -23,7 +31,15 @@
       "priorities": [
         "coin",
         "influence"
-      ]
+      ],
+      "start": {
+        "population": 900,
+        "food": 220,
+        "coin": 420,
+        "manpower": 70,
+        "regions": 6,
+        "note": "Vast satrapies, slow to muster"
+      }
     },
     {
       "id": "rome",
@@ -35,7 +51,15 @@
       "priorities": [
         "manpower",
         "food"
-      ]
+      ],
+      "start": {
+        "population": 420,
+        "food": 160,
+        "coin": 240,
+        "manpower": 110,
+        "regions": 2,
+        "note": "Citizen levies, Italian allies"
+      }
     },
     {
       "id": "carthage",
@@ -47,7 +71,15 @@
       "priorities": [
         "coin",
         "food"
-      ]
+      ],
+      "start": {
+        "population": 340,
+        "food": 190,
+        "coin": 380,
+        "manpower": 60,
+        "regions": 3,
+        "note": "Trade fleets and mercenaries"
+      }
     },
     {
       "id": "mongols",
@@ -59,7 +91,15 @@
       "priorities": [
         "manpower",
         "food"
-      ]
+      ],
+      "start": {
+        "population": 90,
+        "food": 70,
+        "coin": 60,
+        "manpower": 70,
+        "regions": 2,
+        "note": "Horse archers, no cities"
+      }
     },
     {
       "id": "sparta",
@@ -71,7 +111,15 @@
       "priorities": [
         "manpower",
         "influence"
-      ]
+      ],
+      "start": {
+        "population": 120,
+        "food": 90,
+        "coin": 110,
+        "manpower": 80,
+        "regions": 1,
+        "note": "Hoplites, few citizens"
+      }
     },
     {
       "id": "egypt",
@@ -83,7 +131,15 @@
       "priorities": [
         "food",
         "coin"
-      ]
+      ],
+      "start": {
+        "population": 760,
+        "food": 260,
+        "coin": 300,
+        "manpower": 50,
+        "regions": 3,
+        "note": "The Nile granary"
+      }
     },
     {
       "id": "maurya",
@@ -95,7 +151,15 @@
       "priorities": [
         "food",
         "influence"
-      ]
+      ],
+      "start": {
+        "population": 980,
+        "food": 280,
+        "coin": 260,
+        "manpower": 120,
+        "regions": 4,
+        "note": "Elephants and massed infantry"
+      }
     }
   ]
 }

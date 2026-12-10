@@ -78,6 +78,11 @@ export interface StrategicParams {
   startedRegionId?: string;
   /** Open on the map and ask the player to tap their starting country. */
   choosingSeat?: boolean;
+  /** Founding mode: start with nothing and travel to recruit a people. */
+  founding?: boolean;
+  /** An inherited people, whose era strength becomes the opening stock. */
+  playerCivId?: string;
+  startResources?: { food: number; coin: number; manpower: number; influence: number };
   onBack(): void;
   onOpenCity(cityId: string, tab?: 'build' | 'people' | 'army' | 'craft' | 'research' | 'city'): void;
   /** Pushes the battle report screen so a resolved fight can be read. */
@@ -113,6 +118,7 @@ export class StrategicMapScene implements Scene {
   private settings: PauseMenuSettings = { labels: true, hints: true };
   private activeTab: MapTab | null = 'army';
   private choosingSeat = false;
+  private founding = false;
 
   private log: string[] = [];
   private readonly aiData;
@@ -190,6 +196,12 @@ export class StrategicMapScene implements Scene {
         mode: this.params.mode,
         startDate: this.params.startDate,
         startedRegionId: this.params.startedRegionId,
+        playerCivId: this.params.playerCivId,
+        founding: this.params.founding,
+        startResources: this.params.startResources,
+        playerName: this.params.playerCivId
+          ? this.data.civs.civs.find((c) => c.id === this.params.playerCivId)?.name
+          : undefined,
       });
     this.camera.reset();
     this.camera.centerY = this.model.height * 0.42;
@@ -203,6 +215,7 @@ export class StrategicMapScene implements Scene {
     this.orderingStack = null;
     this.relayout();
     this.choosingSeat = this.params.choosingSeat === true;
+    this.founding = this.params.founding === true;
     // While choosing a seat the clock is frozen; the world should not move
     // under the player's finger before they own anything.
     this.playing = !this.choosingSeat;
@@ -339,6 +352,12 @@ export class StrategicMapScene implements Scene {
       return;
     }
 
+    // Founding mode, band at home: a tap on a bordering region sends it out.
+    if (this.founding && !this.choosingSeat) {
+      const j = this.state.journey;
+      if (j && !j.toRegionId && this.beginJourney(hitRegion.id)) return;
+    }
+
     // Seat selection: the first tap on unclaimed land becomes your country.
     if (this.choosingSeat) {
       const claimed = claimSeat(this.state, hitRegion.id);
@@ -351,6 +370,12 @@ export class StrategicMapScene implements Scene {
       this.playing = true;
       this.seasonElapsed = 0;
       this.requestSave();
+      if (this.founding) {
+        // Nothing is built yet: the band must walk to a neighbouring people
+        // and bring recruits home before a city can exist.
+        this.showToast(`${hitRegion.name} is yours — send your band to a neighbour`);
+        return;
+      }
       const found = foundCapital(this.state, this.rules, hitRegion.id);
       if (found.ok) this.state = found.state;
       this.showToast(`${hitRegion.name} is yours — found your first city`);
@@ -456,6 +481,67 @@ export class StrategicMapScene implements Scene {
       }
       this.showToast('Found a city first');
     }
+  }
+
+  /**
+   * Founding mode: walk the band to a bordering region. It takes two seasons
+   * of real time and one unit of supplies; the recruits it brings back are what
+   * lets a new people exist at all.
+   */
+  private beginJourney(toRegionId: string): boolean {
+    const j = this.state.journey;
+    if (!j || j.toRegionId) return false;
+    const home = this.playerHome();
+    if (!home) return false;
+    if (toRegionId === home) return false;
+    const neighbours = this.data.adjacency.adjacency[home] ?? [];
+    if (!neighbours.includes(toRegionId)) {
+      this.showToast('Only a bordering region is within reach');
+      return false;
+    }
+    if (j.supplies <= 0) {
+      this.showToast('No supplies left — settle where you stand');
+      return false;
+    }
+    this.state = { ...this.state, journey: { ...j, toRegionId, seasonsLeft: 2 } };
+    this.playing = true;
+    this.showToast('On the road — two seasons, food counting down');
+    this.requestSave();
+    return true;
+  }
+
+  /** Advance the band one season; on arrival, recruit the neighbours. */
+  private tickJourney(): void {
+    const j = this.state.journey;
+    if (!j || !j.toRegionId) return;
+    const left = j.seasonsLeft - 1;
+    if (left > 0) {
+      this.state = { ...this.state, journey: { ...j, seasonsLeft: left } };
+      return;
+    }
+    const target = this.state.regions[j.toRegionId];
+    const claimed = claimSeat(this.state, j.toRegionId);
+    let next = claimed.ok ? claimed.state : this.state;
+    next = {
+      ...next,
+      // The recruits arrive with their own stores.
+      resources: {
+        ...next.resources,
+        manpower: next.resources.manpower + 25,
+        food: next.resources.food + 30,
+        coin: next.resources.coin + 15,
+      },
+      journey: { toRegionId: '', seasonsLeft: 0, supplies: j.supplies - 1 },
+    };
+    if (!Object.values(next.cities).some((c) => c.owner === next.player.civId)) {
+      const found = foundCapital(next, this.rules, j.toRegionId, { free: true });
+      if (found.ok) next = found.state;
+    }
+    this.state = recomputeIncome(next, this.rules);
+    this.sheet.updateState(this.state);
+    this.army.updateState(this.state);
+    this.showToast(`Recruits from ${target?.owner ? 'the road' : 'the land'} join you at ${j.toRegionId}`);
+    this.requestSave();
   }
 
   /** The player's current seat: the region holding their capital, else any held. */
@@ -633,6 +719,7 @@ export class StrategicMapScene implements Scene {
     if (ai.events.length) this.log.push(...ai.events);
 
     this.state = advanceTurn(this.state, this.rules);
+    if (this.state.journey) this.tickJourney();
     this.sheet.updateState(this.state);
     this.army.updateState(this.state);
     this.requestSave();
@@ -700,6 +787,7 @@ export class StrategicMapScene implements Scene {
     drawZoomBadge(ctx, this.camera);
 
     if (this.choosingSeat) this.renderSeatPrompt(ctx);
+    else if (this.founding) this.renderJourneyPrompt(ctx);
     if (this.orderingStack) this.renderOrderHint(ctx);
     if (this.toast) drawToast(ctx, this.toast);
     else if (this.saveStatus) {
@@ -761,6 +849,47 @@ export class StrategicMapScene implements Scene {
       });
       fillRoundRect(ctx, { x: 48, y: y + 44, w: w - 48, h: 8 }, 4, COLORS.panelRaised);
       fillRoundRect(ctx, { x: 48, y: y + 44, w: (w - 48) * frac, h: 8 }, 4, COLORS.gold);
+    }
+  }
+
+  /** Founding-mode banner: supplies, or the road ahead. */
+  private renderJourneyPrompt(ctx: CanvasRenderingContext2D): void {
+    const j = this.state.journey;
+    if (!j) return;
+    const y = MAP_TOP + 24;
+    const r = { x: 32, y, w: LOGICAL_WIDTH - 64, h: 118 };
+    fillRoundRect(ctx, r, 18, 'rgba(14,11,8,0.96)');
+    ctx.strokeStyle = j.toRegionId ? COLORS.gold : 'rgba(217,164,65,0.45)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(r.x, r.y, r.w, r.h, 18);
+    ctx.stroke();
+    if (j.toRegionId) {
+      drawText(ctx, `YOUR BAND IS ON THE ROAD · ${j.seasonsLeft} SEASON${j.seasonsLeft === 1 ? '' : 'S'}`, LOGICAL_WIDTH / 2, r.y + 50, {
+        font: FONTS.display(30, 700),
+        color: COLORS.goldBright,
+        align: 'center',
+        maxWidth: r.w - 48,
+      });
+      drawText(ctx, 'Supplies are being eaten. Tap nothing — time does the walking.', LOGICAL_WIDTH / 2, r.y + 86, {
+        font: FONTS.body(19, 500),
+        color: COLORS.textMuted,
+        align: 'center',
+        maxWidth: r.w - 48,
+      });
+    } else {
+      drawText(ctx, `A NEW PEOPLE · ${j.supplies} JOURNEYS OF SUPPLIES LEFT`, LOGICAL_WIDTH / 2, r.y + 46, {
+        font: FONTS.display(28, 700),
+        color: COLORS.parchment,
+        align: 'center',
+        maxWidth: r.w - 48,
+      });
+      drawText(ctx, 'Tap a bordering region to send your band and recruit its people', LOGICAL_WIDTH / 2, r.y + 84, {
+        font: FONTS.body(19, 500),
+        color: COLORS.textMuted,
+        align: 'center',
+        maxWidth: r.w - 48,
+      });
     }
   }
 

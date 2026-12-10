@@ -35,6 +35,10 @@ export interface FreeSetup {
   year: number;
   win: WinCondition;
   playerCivId: string;
+  /** True when the player starts a brand-new people with nothing. */
+  founding: boolean;
+  /** The historical people chosen, or null for a new realm. */
+  civId: string | null;
 }
 
 export interface ModeSelectParams {
@@ -94,6 +98,12 @@ export class ModeSelect implements Scene {
   private eraId = 'classical';
   private win: WinCondition = { kind: 'sandbox', target: 0 };
   private draggingSlider = false;
+  /** Free Play is a two-step fork: choose a people, or found your own. */
+  private freeStage: 'choice' | 'existing' | 'setup' = 'choice';
+  private existingCivId: string | null = null;
+  private choiceRects = { existing: { x: 0, y: 0, w: 0, h: 0 }, founding: { x: 0, y: 0, w: 0, h: 0 } };
+  private civRects: Rect[] = [];
+  private continueRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
 
   // Cached rects
   private sliderTrack: Rect = { x: 0, y: 0, w: 0, h: 0 };
@@ -161,6 +171,24 @@ export class ModeSelect implements Scene {
 
     this.startRect = { x: 48, y: LOGICAL_HEIGHT - 300, w: LOGICAL_WIDTH - 96, h: 118 };
     this.resumeRect = { x: 48, y: LOGICAL_HEIGHT - 160, w: LOGICAL_WIDTH - 96, h: 84 };
+
+    // ---- Free Play fork: two tall cards, then a people grid.
+    const forkTop = Math.round(LOGICAL_HEIGHT * 0.33);
+    const forkH = 300;
+    this.choiceRects = {
+      existing: { x: 48, y: forkTop, w: LOGICAL_WIDTH - 96, h: forkH },
+      founding: { x: 48, y: forkTop + forkH + 26, w: LOGICAL_WIDTH - 96, h: forkH },
+    };
+    const gridTop = Math.round(LOGICAL_HEIGHT * 0.315);
+    const gw = (LOGICAL_WIDTH - 96 - 20) / 2;
+    const gh = 186;
+    this.civRects = this.data.civs.civs.map((_, i) => ({
+      x: 48 + (i % 2) * (gw + 20),
+      y: gridTop + Math.floor(i / 2) * (gh + 16),
+      w: gw,
+      h: gh,
+    }));
+    this.continueRect = { x: 48, y: LOGICAL_HEIGHT - 210, w: LOGICAL_WIDTH - 96, h: 112 };
   }
 
   enter(params?: unknown): void {
@@ -168,6 +196,7 @@ export class ModeSelect implements Scene {
     this.toast = '';
     this.params = (params as ModeSelectParams) ?? null;
     this.mode = 'select';
+    this.freeStage = 'choice';
     this.layout();
   }
 
@@ -223,6 +252,7 @@ export class ModeSelect implements Scene {
 
     if (hit.id === 'free') {
       this.mode = 'free';
+      this.freeStage = 'choice';
       this.step = sliderStepFromYear(-334);
       this.eraId = eraForYear(this.data.eras, this.year());
       this.layout();
@@ -232,7 +262,77 @@ export class ModeSelect implements Scene {
     }
   }
 
+  /** Step 1: existing people, or found your own? */
+  private pointerChoice(ev: { type: string; x: number; y: number }): void {
+    if (ev.type === 'down') {
+      if (rectContains(this.backRect, ev.x, ev.y)) this.pressed = 'back';
+      else if (rectContains(this.choiceRects.existing, ev.x, ev.y)) this.pressed = 'choose:existing';
+      else if (rectContains(this.choiceRects.founding, ev.x, ev.y)) this.pressed = 'choose:founding';
+      return;
+    }
+    if (ev.type !== 'up') return;
+    const was = this.pressed;
+    this.pressed = null;
+    if (was === 'back' && rectContains(this.backRect, ev.x, ev.y)) {
+      this.mode = 'select';
+      this.layout();
+      return;
+    }
+    if (was === 'choose:existing' && rectContains(this.choiceRects.existing, ev.x, ev.y)) {
+      this.freeStage = 'existing';
+      this.layout();
+      return;
+    }
+    if (was === 'choose:founding' && rectContains(this.choiceRects.founding, ev.x, ev.y)) {
+      this.existingCivId = null;
+      this.freeStage = 'setup';
+      this.layout();
+    }
+  }
+
+  /** Step 2: pick the people you will lead. */
+  private pointerExisting(ev: { type: string; x: number; y: number }): void {
+    if (ev.type === 'down') {
+      if (rectContains(this.backRect, ev.x, ev.y)) this.pressed = 'back';
+      else if (rectContains(this.continueRect, ev.x, ev.y)) this.pressed = 'continue';
+      else {
+        const i = this.civRects.findIndex((r) => rectContains(r, ev.x, ev.y));
+        this.pressed = i >= 0 ? `civ:${i}` : null;
+      }
+      return;
+    }
+    if (ev.type !== 'up') return;
+    const was = this.pressed;
+    this.pressed = null;
+    if (was === 'back' && rectContains(this.backRect, ev.x, ev.y)) {
+      this.freeStage = 'choice';
+      this.layout();
+      return;
+    }
+    if (was?.startsWith('civ:')) {
+      const i = Number(was.slice(4));
+      const r = this.civRects[i];
+      if (r && rectContains(r, ev.x, ev.y)) {
+        const civ = this.data.civs.civs[i];
+        if (civ) this.existingCivId = civ.id;
+      }
+      return;
+    }
+    if (was === 'continue' && this.existingCivId && rectContains(this.continueRect, ev.x, ev.y)) {
+      this.freeStage = 'setup';
+      this.layout();
+    }
+  }
+
   private pointerFree(ev: { type: string; x: number; y: number }): void {
+    if (this.freeStage === 'choice') {
+      this.pointerChoice(ev);
+      return;
+    }
+    if (this.freeStage === 'existing') {
+      this.pointerExisting(ev);
+      return;
+    }
     const trackHit = { x: this.sliderTrack.x - 20, y: this.sliderTrack.y - 44, w: this.sliderTrack.w + 40, h: 96 };
     if (ev.type === 'down') {
       if (rectContains(this.backRect, ev.x, ev.y)) {
@@ -265,16 +365,23 @@ export class ModeSelect implements Scene {
     this.pressed = null;
     this.draggingSlider = false;
     if (was === 'back' && rectContains(this.backRect, ev.x, ev.y)) {
-      this.mode = 'select';
+      this.freeStage = this.existingCivId ? 'existing' : 'choice';
       this.layout();
       return;
     }
     if (was === 'start' && rectContains(this.startRect, ev.x, ev.y)) {
       const seed = `free-${Math.floor(this.now).toString(36)}-${hashSeed(String(this.year())).toString(36)}`;
+      const civ = this.existingCivId
+        ? this.data.civs.civs.find((c) => c.id === this.existingCivId) ?? null
+        : null;
       this.params?.onFree({
         year: this.year(),
         win: this.win,
-        playerCivId: `player-${seed.slice(-6)}`,
+        // An existing people keeps its own id so the historical seed gives it
+        // its real capital and starting regions. A new people is a player civ.
+        playerCivId: civ ? civ.id : `player-${seed.slice(-6)}`,
+        founding: civ === null,
+        civId: civ ? civ.id : null,
       });
       return;
     }
@@ -289,17 +396,37 @@ export class ModeSelect implements Scene {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
+    // Faint cartographic rings, then slow gold dust. The particles are a pure
+    // function of the clock and their index, so they drift without any state
+    // and never depend on Math.random (which would break determinism).
     ctx.save();
-    ctx.strokeStyle = 'rgba(217,164,65,0.09)';
+    ctx.strokeStyle = 'rgba(217,164,65,0.07)';
     ctx.lineWidth = 1.5;
     for (let i = 1; i <= 5; i++) {
       ctx.beginPath();
       ctx.ellipse(cx, 300, 180 + i * 95, 90 + i * 42, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
+    const t = this.now / 1000;
+    for (let i = 0; i < 70; i++) {
+      const seed = (i * 2654435761) % 4294967296;
+      const px = (seed % 1080) + Math.sin(t * 0.16 + i) * 14;
+      const py = ((seed >> 11) % LOGICAL_HEIGHT) + ((t * (6 + (i % 5))) % 260);
+      const a = 0.05 + 0.16 * (0.5 + 0.5 * Math.sin(t * 0.5 + i * 1.7));
+      ctx.fillStyle = `rgba(217,164,65,${a.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(px, py % LOGICAL_HEIGHT, i % 7 === 0 ? 2.2 : 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Vignette: darker at the edges, so the cards read as lit from the centre.
+    const vg = ctx.createRadialGradient(cx, LOGICAL_HEIGHT * 0.42, LOGICAL_HEIGHT * 0.18, cx, LOGICAL_HEIGHT * 0.42, LOGICAL_HEIGHT * 0.78);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     ctx.restore();
 
-    drawText(ctx, 'EMPIRE LEDGER', cx, 170, {
+    drawText(ctx, 'STORIES OF EMPIRES', cx, 170, {
       font: FONTS.display(56, 700),
       color: COLORS.parchment,
       align: 'center',
@@ -312,7 +439,7 @@ export class ModeSelect implements Scene {
       letterSpacing: 3.4,
     });
 
-    if (this.mode === 'free') this.renderFreeSetup(ctx);
+    if (this.mode === 'free') this.renderFree(ctx);
     else {
       for (const card of this.cards) this.drawCard(ctx, card);
       if (this.params?.hasSave) this.drawResume(ctx);
@@ -343,6 +470,155 @@ export class ModeSelect implements Scene {
     drawText(ctx, 'One slot per mode · checksum verified on load', r.x + 28, r.y + 68, {
       font: FONTS.body(19),
       color: COLORS.textMuted,
+    });
+  }
+
+  private renderFree(ctx: CanvasRenderingContext2D): void {
+    if (this.freeStage === 'choice') this.renderFreeChoice(ctx);
+    else if (this.freeStage === 'existing') this.renderCivList(ctx);
+    else this.renderFreeSetup(ctx);
+  }
+
+  private drawBack(ctx: CanvasRenderingContext2D, label = '‹ BACK'): void {
+    fillRoundRect(ctx, this.backRect, 14, this.pressed === 'back' ? COLORS.panelRaised : 'rgba(28,21,15,0.95)');
+    strokeRoundRect(ctx, this.backRect, 14, COLORS.hairline, 1.5);
+    drawText(ctx, label, this.backRect.x + 26, this.backRect.y + 42, {
+      font: FONTS.body(22, 600),
+      color: COLORS.text,
+    });
+  }
+
+  /** Step 1: two doors — inherit a real people, or start from nothing. */
+  private renderFreeChoice(ctx: CanvasRenderingContext2D): void {
+    this.drawBack(ctx, '‹ MAIN MENU');
+    const cx = LOGICAL_WIDTH / 2;
+    drawText(ctx, 'FREE PLAY', cx, 330, {
+      font: FONTS.display(64, 700),
+      color: COLORS.parchment,
+      align: 'center',
+      letterSpacing: 6,
+    });
+    drawText(ctx, 'TAKE UP AN EMPIRE THAT ALREADY EXISTS — OR FOUND ONE FROM NOTHING', cx, 382, {
+      font: FONTS.body(19, 500),
+      color: COLORS.textMuted,
+      align: 'center',
+      letterSpacing: 2,
+    });
+
+    const cards: Array<{ id: 'existing' | 'founding'; kicker: string; title: string; body: string; accent: string; pressed: string }> = [
+      {
+        id: 'existing',
+        kicker: 'INHERIT',
+        title: 'Choose an Existing Country',
+        body: 'Lead Macedon, Rome, Egypt or another real power. You start with that people\u2019s era strength: people, treasury and lands already in place.',
+        accent: COLORS.gold,
+        pressed: 'choose:existing',
+      },
+      {
+        id: 'founding',
+        kicker: 'FOUND',
+        title: 'Create a New Country',
+        body: 'No people, no coin, no food. Send your band to neighbouring cities, spend seasons on the road and live off your supplies until they join you.',
+        accent: COLORS.crimson,
+        pressed: 'choose:founding',
+      },
+    ];
+
+    for (const c of cards) {
+      const r = this.choiceRects[c.id];
+      const down = this.pressed === c.pressed;
+      fillRoundRect(ctx, { ...r, y: r.y + (down ? 3 : 0) }, 22, down ? 'rgba(34,27,20,0.98)' : 'rgba(20,16,12,0.96)');
+      strokeRoundRect(ctx, r, 22, 'rgba(217,164,65,0.28)', 1.5);
+      ctx.fillStyle = c.accent;
+      ctx.fillRect(r.x, r.y, 7, r.h);
+      drawText(ctx, c.kicker, r.x + 34, r.y + 46, {
+        font: FONTS.mono(18, 700),
+        color: c.accent,
+        letterSpacing: 4,
+      });
+      drawText(ctx, c.title, r.x + 34, r.y + 106, {
+        font: FONTS.display(40, 700),
+        color: COLORS.parchment,
+        maxWidth: r.w - 68,
+      });
+      drawParagraph(
+        ctx,
+        c.body,
+        { x: r.x + 34, y: r.y + 150, w: r.w - 68, h: 96 },
+        FONTS.body(21, 400),
+        30,
+        COLORS.textMuted,
+      );
+      drawText(ctx, 'SELECT  ›', r.x + 34, r.y + r.h - 26, {
+        font: FONTS.mono(18, 700),
+        color: c.accent,
+        letterSpacing: 3,
+      });
+    }
+  }
+
+  /** Step 2: the peoples of the era, with their real opening strength. */
+  private renderCivList(ctx: CanvasRenderingContext2D): void {
+    this.drawBack(ctx);
+    const cx = LOGICAL_WIDTH / 2;
+    drawText(ctx, 'CHOOSE YOUR PEOPLE', cx, 300, {
+      font: FONTS.display(54, 700),
+      color: COLORS.parchment,
+      align: 'center',
+      letterSpacing: 4,
+    });
+    drawText(ctx, 'ERA STRENGTH — PEOPLE · TREASURY · LANDS', cx, 344, {
+      font: FONTS.mono(17, 600),
+      color: COLORS.textMuted,
+      align: 'center',
+      letterSpacing: 2,
+    });
+
+    this.data.civs.civs.forEach((civ, i) => {
+      const r = this.civRects[i];
+      if (!r) return;
+      const selected = this.existingCivId === civ.id;
+      const down = this.pressed === `civ:${i}`;
+      fillRoundRect(ctx, { ...r, y: r.y + (down ? 2 : 0) }, 18, selected ? 'rgba(217,164,65,0.16)' : 'rgba(22,18,13,0.95)');
+      strokeRoundRect(ctx, r, 18, selected ? COLORS.gold : 'rgba(217,164,65,0.18)', selected ? 2.5 : 1.2);
+      // Civ colour tab, so the roster reads like a legend on a map.
+      ctx.fillStyle = civ.color;
+      ctx.fillRect(r.x, r.y, r.w, 5);
+      drawText(ctx, civ.name.toUpperCase(), r.x + 18, r.y + 48, {
+        font: FONTS.display(25, 700),
+        color: selected ? COLORS.goldBright : COLORS.parchment,
+        maxWidth: r.w - 36,
+      });
+      drawText(ctx, `POP ${civ.start.population}  ·  COIN ${civ.start.coin}`, r.x + 18, r.y + 88, {
+        font: FONTS.mono(17, 600),
+        color: COLORS.textMuted,
+        letterSpacing: 1,
+      });
+      drawText(ctx, `FOOD ${civ.start.food}  ·  MEN ${civ.start.manpower}  ·  ${civ.start.regions} REG`, r.x + 18, r.y + 116, {
+        font: FONTS.mono(15, 500),
+        color: 'rgba(160,141,120,0.9)',
+        letterSpacing: 0.5,
+      });
+      drawParagraph(
+        ctx,
+        civ.start.note,
+        { x: r.x + 18, y: r.y + 142, w: r.w - 36, h: 40 },
+        FONTS.body(16, 400),
+        20,
+        'rgba(190,172,150,0.85)',
+      );
+    });
+
+    const ready = this.existingCivId !== null;
+    const r = this.continueRect;
+    fillRoundRect(ctx, r, 16, ready ? (this.pressed === 'continue' ? COLORS.goldBright : COLORS.gold) : 'rgba(255,255,255,0.04)');
+    strokeRoundRect(ctx, r, 16, ready ? COLORS.gold : COLORS.hairline, 1.5);
+    drawText(ctx, ready ? 'CONTINUE' : 'PICK A PEOPLE', r.x + r.w / 2, r.y + r.h / 2 + 2, {
+      font: FONTS.display(30, 700),
+      color: ready ? COLORS.ink : COLORS.textMuted,
+      align: 'center',
+      baseline: 'middle',
+      letterSpacing: 3,
     });
   }
 

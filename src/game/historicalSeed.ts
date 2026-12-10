@@ -135,9 +135,15 @@ export function seedHistoricalWorld(input: SeedingInput): SeedingResult {
   const extraCivs: string[] = [];
 
   for (const [civId, holdings] of byOwner) {
-    if (civId === input.playerCivId) continue;
-    activeCivs.push(civId);
-    if (!input.civs.civs.some((c) => c.id === civId)) extraCivs.push(civId);
+    const isPlayer = civId === input.playerCivId;
+    // An inherited people keeps its capital city; a synthetic free-play realm
+    // founds its own later, so it gets no city here.
+    const isAuthoredPeople = input.civs.civs.some((c) => c.id === civId);
+    if (isPlayer && !isAuthoredPeople) continue;
+    if (!isPlayer) {
+      activeCivs.push(civId);
+      if (!isAuthoredPeople) extraCivs.push(civId);
+    }
 
     const capital = capitalFor(input, civId, holdings);
     if (!capital) continue;
