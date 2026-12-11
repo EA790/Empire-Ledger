@@ -834,7 +834,11 @@ export class CityScene implements Scene {
           const tile = pickTile(this.camera, ev.x, ev.y - view.top);
           if (tile && canPlaceRoad(this.tiles!, tile.x, tile.y).ok) {
             this.paintRoad(tile.x, tile.y);
-                  }
+          }
+        } else if (this.selectedBuildingId) {
+          // Armed building: show the ghost the instant a finger touches the
+          // map, not only once the finger has dragged a little.
+          this.hover = pickTile(this.camera, ev.x, ev.y - view.top);
         }
       }
       return;

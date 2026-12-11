@@ -343,6 +343,56 @@ function paintSprite(id: SpriteId): Sprite {
   return { canvas, anchorX: art.w / 2, anchorY: art.h };
 }
 
+/**
+ * Projected drop shadow for a sprite.
+ *
+ * The atlas art carries a faint contact shadow, but on an isometric field the
+ * brief asks for strong shadows that sell the height of a building. We bake a
+ * soft black silhouette once per sprite: the art is flattened to a single
+ * colour, then stamped a few times at sub-pixel offsets to feather the edge.
+ * Cheap to draw and identical on every frame.
+ */
+const shadowCache = new Map<SpriteId, { canvas: HTMLCanvasElement; dx: number; dy: number }>();
+
+export function getShadow(id: string): { canvas: HTMLCanvasElement; dx: number; dy: number } | null {
+  if (!(SPRITE_IDS as readonly string[]).includes(id)) return null;
+  const key = id as SpriteId;
+  const hit = shadowCache.get(key);
+  if (hit) return hit;
+  const sprite = getSprite(key);
+  if (!sprite) return null;
+  const art = SPRITE_ART[key];
+  const pad = 10;
+  const canvas = document.createElement('canvas');
+  canvas.width = sprite.canvas.width + pad * 2;
+  canvas.height = sprite.canvas.height + pad * 2;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  // Silhouette pass: draw the art, then keep only its alpha as near-black.
+  const flat = document.createElement('canvas');
+  flat.width = sprite.canvas.width;
+  flat.height = sprite.canvas.height;
+  const fctx = flat.getContext('2d');
+  if (!fctx) return null;
+  fctx.drawImage(sprite.canvas, 0, 0);
+  fctx.globalCompositeOperation = 'source-in';
+  fctx.fillStyle = '#04070F';
+  fctx.fillRect(0, 0, flat.width, flat.height);
+
+  // Feather: 8 stamps around the centre at low alpha.
+  ctx.globalAlpha = 0.13;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    ctx.drawImage(flat, pad + Math.cos(a) * 3, pad + 3 + Math.sin(a) * 2.2);
+  }
+  ctx.globalAlpha = 0.55;
+  ctx.drawImage(flat, pad, pad + 2);
+  const out = { canvas, dx: -art.w * 0.10, dy: -art.h * 0.06 };
+  shadowCache.set(key, out);
+  return out;
+}
+
 const spriteCache = new Map<SpriteId, Sprite>();
 
 export function getSprite(id: string): Sprite | null {
@@ -357,7 +407,10 @@ export function getSprite(id: string): Sprite | null {
 }
 
 export function warmSprites(): void {
-  for (const id of SPRITE_IDS) getSprite(id);
+  for (const id of SPRITE_IDS) {
+    getSprite(id);
+    getShadow(id);
+  }
 }
 
 /** Small icon version for tray buttons (same art, scaled down). */
@@ -373,7 +426,22 @@ export function drawSpriteIcon(
   const w = sprite.canvas.width;
   const h = sprite.canvas.height;
   const scale = Math.min(size / w, size / h);
-  ctx.drawImage(sprite.canvas, cx - (w * scale) / 2, cy - (h * scale) / 2, w * scale, h * scale);
+  const drawW = w * scale;
+  const drawH = h * scale;
+  const shadow = getShadow(id);
+  if (shadow) {
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+    ctx.drawImage(
+      shadow.canvas,
+      cx - drawW / 2 + drawW * 0.07,
+      cy - drawH / 2 + drawH * 0.10,
+      drawW * 1.06,
+      drawH * 1.06,
+    );
+    ctx.restore();
+  }
+  ctx.drawImage(sprite.canvas, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
 }
 
 void COLORS;

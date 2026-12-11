@@ -1,6 +1,6 @@
 /**
  * City bottom tray: tab bar + tab panels. Everything is drawn inside the
- * bottom 40% of the 1080x1920 frame, verified by the layout constants below.
+ * bottom 30% of the live frame, verified by the layout constants below.
  */
 
 import { COLORS, FONTS, LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/theme';
@@ -16,13 +16,13 @@ import type { Demand } from '../game/growth';
 import { shortMaterialCost, type MaterialMeta } from '../game/materials';
 import type { CraftOrder } from '../game/state';
 
-/** Tray occupies the bottom 40% of the live design height. */
+/** Tray occupies the bottom 30% of the live design height, per the spec. */
 export function trayTop(): number {
   return LOGICAL_HEIGHT - trayHeight();
 }
 /** Kept as a live getter for older call sites. */
 export function trayHeight(): number {
-  return Math.round(LOGICAL_HEIGHT * 0.4);
+  return Math.round(LOGICAL_HEIGHT * 0.3);
 }
 export function tabHeight(): number {
   // Never shorter than a 44 CSS px touch target on the narrowest phone.
@@ -138,18 +138,21 @@ export function hitResearchCard(x: number, y: number, count: number): number | n
 }
 
 export function drawTray(ctx: CanvasRenderingContext2D, view: TrayView, pressed: string | null): void {
-  // Panel
+  // Panel: navy glass with a gold hairline, matching the rest of the HUD.
   const top = trayTop();
-  fillRoundRect(ctx, { x: 0, y: top - 22, w: LOGICAL_WIDTH, h: LOGICAL_HEIGHT - top + 22 }, 26, COLORS.panel);
-  ctx.strokeStyle = COLORS.hairline;
-  ctx.lineWidth = 2;
+  const grad = ctx.createLinearGradient(0, top - 22, 0, LOGICAL_HEIGHT);
+  grad.addColorStop(0, 'rgba(13,23,46,0.96)');
+  grad.addColorStop(1, 'rgba(8,14,30,1)');
+  fillRoundRect(ctx, { x: 0, y: top - 22, w: LOGICAL_WIDTH, h: LOGICAL_HEIGHT - top + 22 }, 26, grad);
+  ctx.strokeStyle = 'rgba(212,175,55,0.35)';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(0, top - 22);
   ctx.lineTo(LOGICAL_WIDTH, top - 22);
   ctx.stroke();
 
   // Grabber
-  fillRoundRect(ctx, { x: LOGICAL_WIDTH / 2 - 44, y: top - 14, w: 88, h: 7 }, 4, COLORS.hairline);
+  fillRoundRect(ctx, { x: LOGICAL_WIDTH / 2 - 44, y: top - 14, w: 88, h: 7 }, 4, 'rgba(212,175,55,0.45)');
 
   // Tab strip
   TABS.forEach((tab, i) => {
@@ -263,21 +266,39 @@ function drawBuildTab(ctx: CanvasRenderingContext2D, view: TrayView): void {
   list.forEach((def, i) => {
     const r = paletteCardRect(i);
     const selected = view.selectedBuildingId === def.id;
-    fillRoundRect(ctx, r, 14, selected ? 'rgba(217,164,65,0.18)' : COLORS.panelRaised);
-    strokeRoundRect(ctx, r, 14, selected ? COLORS.gold : COLORS.hairline, selected ? 2 : 1);
-
-    drawSpriteIcon(ctx, def.id, r.x + r.w / 2, r.y + r.h * 0.42, Math.min(r.w, r.h) * 0.52);
-    drawText(ctx, def.name, r.x + r.w / 2, r.y + r.h - 36, {
-      font: FONTS.body(22, 600),
+    // Building cards: a lit well for the sprite, the name under it, and the
+    // material cost on a gold rule. Selected cards glow.
+    if (selected) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(212,175,55,0.45)';
+      ctx.shadowBlur = 18;
+      fillRoundRect(ctx, r, 16, 'rgba(212,175,55,0.16)');
+      ctx.restore();
+    } else {
+      fillRoundRect(ctx, r, 16, 'rgba(20,33,60,0.85)');
+    }
+    strokeRoundRect(
+      ctx,
+      r,
+      16,
+      selected ? COLORS.gold : 'rgba(212,175,55,0.2)',
+      selected ? 2.2 : 1.2,
+    );
+    // Inset well behind the sprite, so the drop shadow has something to sit on.
+    fillRoundRect(ctx, { x: r.x + 10, y: r.y + 10, w: r.w - 20, h: r.h * 0.6 }, 12, 'rgba(9,16,34,0.7)');
+    drawSpriteIcon(ctx, def.id, r.x + r.w / 2, r.y + r.h * 0.36, Math.min(r.w, r.h) * 0.5);
+    drawText(ctx, def.name, r.x + r.w / 2, r.y + r.h - 40, {
+      font: FONTS.body(21, 600),
       color: selected ? COLORS.goldBright : COLORS.text,
       align: 'center',
+      maxWidth: r.w - 12,
     });
     const costText = shortMaterialCost(def.cost.materials);
-    drawText(ctx, costText, r.x + r.w / 2, r.y + r.h - 12, {
-      font: FONTS.mono(15, 600),
-      color: COLORS.textMuted,
+    drawText(ctx, costText, r.x + r.w / 2, r.y + r.h - 14, {
+      font: FONTS.mono(14, 600),
+      color: selected ? COLORS.gold : COLORS.textMuted,
       align: 'center',
-      maxWidth: r.w - 8,
+      maxWidth: r.w - 10,
     });
   });
 }

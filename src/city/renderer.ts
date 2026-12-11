@@ -16,7 +16,7 @@ const ZONE_TINTS: Record<Zone, { tint: string; outline: string }> = {
   industrial: { tint: 'rgba(178, 92, 70, 0.20)', outline: 'rgba(214, 128, 104, 0.55)' },
 };
 import type { CityCamera } from './camera';
-import { TILE_H, TILE_W, getSprite, getTexture } from './textures';
+import { TILE_H, TILE_W, getShadow, getSprite, getTexture } from './textures';
 
 export interface CityViewOptions {
   hoverTile?: { x: number; y: number } | null;
@@ -52,10 +52,11 @@ export function drawCity(
   const water = getTexture('water');
   const roadTex = getTexture('road');
 
-  // Ground backdrop
+  // Ground backdrop: deep navy so the warm land diamonds and gold HUD sit on
+  // the same page colour as every other screen.
   const sky = ctx.createLinearGradient(0, 0, 0, camera.viewHeight);
-  sky.addColorStop(0, '#131a16');
-  sky.addColorStop(1, '#0c1210');
+  sky.addColorStop(0, '#0C1634');
+  sky.addColorStop(1, '#080E20');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, camera.viewWidth, camera.viewHeight);
 
@@ -143,6 +144,24 @@ export function drawCity(
     const lift = 0.55 * (1 + (Math.max(1, t.level) - 1) * 0.09);
     const w = sprite.canvas.width * scale * lift;
     const h = sprite.canvas.height * scale * lift;
+    // Strong projected shadow first, offset down-right as if the sun were
+    // high and to the left. This is most of what makes a flat sprite read as
+    // a standing building.
+    const shadow = getShadow(t.buildingId!);
+    if (shadow) {
+      ctx.save();
+      ctx.globalAlpha = 0.62;
+      const sw = w * 1.22;
+      const sh = h * 1.22;
+      ctx.drawImage(
+        shadow.canvas,
+        p.x - sw / 2 + w * 0.22,
+        baseY - sh + h * 0.02,
+        sw,
+        sh,
+      );
+      ctx.restore();
+    }
     ctx.drawImage(sprite.canvas, p.x - w / 2, baseY - h, w, h);
 
     // Progress toward the next level: a thin gold bar at the base.
@@ -187,11 +206,24 @@ export function drawCity(
     );
     const sprite = getSprite(opts.ghostBuildingId);
     if (sprite) {
-      ctx.save();
-      ctx.globalAlpha = 0.65;
       const w = sprite.canvas.width * camera.zoom * 0.55;
       const h = sprite.canvas.height * camera.zoom * 0.55;
-      ctx.drawImage(sprite.canvas, p.x - w / 2, p.y + th * 0.5 - h, w, h);
+      const baseY = p.y + th * 0.5;
+      const shadow = getShadow(opts.ghostBuildingId);
+      if (shadow) {
+        ctx.save();
+        ctx.globalAlpha = 0.4;
+        ctx.drawImage(shadow.canvas, p.x - w * 0.56 + w * 0.22, baseY - h * 1.22, w * 1.22, h * 1.22);
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.globalAlpha = 0.7;
+      ctx.drawImage(sprite.canvas, p.x - w / 2, baseY - h, w, h);
+      // Ghost tint over the sprite keeps the valid/invalid colour legible.
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = opts.ghostValid ? '#6EC882' : '#D25046';
+      ctx.fillRect(p.x - w / 2, baseY - h, w, h);
       ctx.restore();
     }
   }
@@ -343,9 +375,12 @@ function drawGrid(
 
 /** Which grid tile is under a screen point (diamond-accurate). */
 export function pickTile(camera: CityCamera, sx: number, sy: number): { x: number; y: number } | null {
+  // toGrid returns the fractional diamond-corner coordinate: the centre of
+  // tile (x, y) reads as (x + 0.5, y + 0.5). Flooring — not rounding — maps
+  // that back onto the tile the finger is actually over.
   const g = camera.toGrid(sx, sy);
-  const x = Math.floor(g.x + 0.5);
-  const y = Math.floor(g.y + 0.5);
+  const x = Math.floor(g.x);
+  const y = Math.floor(g.y);
   if (x < 0 || y < 0 || x >= CITY_SIZE || y >= CITY_SIZE) return null;
   // Confirm the point is actually inside the diamond, not just its bounding box.
   const p = camera.toScreen(x, y);

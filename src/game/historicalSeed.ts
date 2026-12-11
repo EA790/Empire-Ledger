@@ -14,7 +14,7 @@
 import { Rng } from '../core/rng';
 import type { MaterialPool } from './state';
 import { depositsFor, startingStore } from './materials';
-import { generateCityMap } from './cityMap';
+import { generateCityMap, seedStarterTown } from './cityMap';
 import { averageMorale } from './rules';
 import type { GameState, OwnerId, RegionState, Stack } from './state';
 import type { HistoricalBorders } from './history';
@@ -85,7 +85,9 @@ function makeCity(
     materials: startingStore(deposits),
     foundedTurn: 0,
     isValidated: true,
-    map: generateCityMap(id, biome),
+    // The player's own capital opens as a small town; rivals are seeded the
+    // same way so the map is consistent whichever seat you take.
+    map: seedStarterTown(generateCityMap(id, biome), population),
     population,
     owner,
   };

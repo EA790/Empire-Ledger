@@ -25,7 +25,7 @@ export function fillRoundRect(
   ctx: CanvasRenderingContext2D,
   r: Rect,
   radius: number,
-  fill: string,
+  fill: string | CanvasGradient,
 ): void {
   roundRect(ctx, r, radius);
   ctx.fillStyle = fill;

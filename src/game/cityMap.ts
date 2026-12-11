@@ -132,3 +132,56 @@ export function normalizeCityMap(map: CityMap): CityMap {
   }
   return { size: CITY_SIZE, tiles };
 }
+
+/**
+ * Stamp a small township onto a fresh city map.
+ *
+ * A new capital otherwise opens as bare terrain, which reads as a bug rather
+ * than a frontier. This lays a crossroads and a handful of buildings on the
+ * driest patch nearest the middle, so the first thing a player sees is a town
+ * they can extend. Deterministic: the layout is fixed, not random.
+ */
+export function seedStarterTown(map: CityMap, population: number): CityMap {
+  const dry = (x: number, y: number): boolean => {
+    const t = tileAt(map, x, y);
+    return !!t && t.terrain !== 'water';
+  };
+
+  // Find the 5x5 dry block closest to the map centre.
+  let best: { x: number; y: number; d: number } | null = null;
+  for (let y = 2; y < CITY_SIZE - 2; y++) {
+    for (let x = 2; x < CITY_SIZE - 2; x++) {
+      let ok = true;
+      for (let dy = -2; dy <= 2 && ok; dy++) {
+        for (let dx = -2; dx <= 2 && ok; dx++) if (!dry(x + dx, y + dy)) ok = false;
+      }
+      if (!ok) continue;
+      const d = Math.hypot(x - (CITY_SIZE - 1) / 2, y - (CITY_SIZE - 1) / 2);
+      if (!best || d < best.d) best = { x, y, d };
+    }
+  }
+  if (!best) return map;
+
+  const cx = best.x;
+  const cy = best.y;
+  const put = (x: number, y: number, id: string): void => {
+    const t = tileAt(map, x, y);
+    if (!t || t.terrain === 'water' || t.buildingId) return;
+    t.buildingId = id;
+    t.anchor = true;
+  };
+
+  // Crossroads through the town centre.
+  for (let i = -2; i <= 2; i++) {
+    put(cx + i, cy, 'road');
+    put(cx, cy + i, 'road');
+  }
+
+  put(cx - 1, cy - 1, 'house');
+  put(cx + 1, cy - 1, 'house');
+  put(cx - 1, cy + 1, 'farm');
+  put(cx + 1, cy + 1, 'market');
+  if (population >= 120) put(cx + 2, cy - 1, 'house');
+  if (population >= 180) put(cx - 2, cy + 1, 'workshop');
+  return map;
+}
