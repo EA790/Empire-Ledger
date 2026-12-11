@@ -206,3 +206,51 @@ function lighten(hex: string): string {
   const b = Math.min(255, (n & 255) + 18);
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 }
+
+/**
+ * A card with a warm top edge and a gold-tinted hairline, instead of the hard
+ * one-pixel outline a widget library would draw. Used by settings, saves and
+ * the character sheet so every new panel shares one soft material.
+ */
+export function drawSoftCard(
+  ctx: CanvasRenderingContext2D,
+  r: Rect,
+  opts: {
+    radius?: number;
+    active?: boolean;
+    dim?: boolean;
+    /** 0..1, multiplies the gold edge for a press or hover. */
+    emphasis?: number;
+  } = {},
+): void {
+  const radius = opts.radius ?? 18;
+  const emphasis = Math.max(0, Math.min(1, opts.emphasis ?? 0));
+  const grad = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+  if (opts.active) {
+    grad.addColorStop(0, 'rgba(62,52,32,0.94)');
+    grad.addColorStop(1, 'rgba(38,33,24,0.94)');
+  } else if (opts.dim) {
+    grad.addColorStop(0, 'rgba(20,28,48,0.72)');
+    grad.addColorStop(1, 'rgba(13,20,36,0.72)');
+  } else {
+    grad.addColorStop(0, 'rgba(30,41,68,0.9)');
+    grad.addColorStop(1, 'rgba(22,31,54,0.9)');
+  }
+  fillRoundRect(ctx, r, radius, grad);
+
+  // Top sheen: warm light falling on the upper edge of the card.
+  const sheen = ctx.createLinearGradient(r.x, r.y, r.x, r.y + Math.min(46, r.h * 0.5));
+  sheen.addColorStop(0, opts.active ? 'rgba(240,211,107,0.16)' : 'rgba(242,232,212,0.06)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.save();
+  roundRect(ctx, r, radius);
+  ctx.clip();
+  ctx.fillStyle = sheen;
+  ctx.fillRect(r.x, r.y, r.w, Math.min(46, r.h));
+  ctx.restore();
+
+  const edge = opts.active
+    ? `rgba(212,175,55,${(0.62 + 0.28 * emphasis).toFixed(3)})`
+    : `rgba(212,175,55,${(0.1 + 0.22 * emphasis).toFixed(3)})`;
+  strokeRoundRect(ctx, r, radius, edge, opts.active ? 1.8 : 1.1 + emphasis);
+}

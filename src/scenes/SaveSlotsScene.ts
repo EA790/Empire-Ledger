@@ -9,7 +9,7 @@
 import type { PointerEventLike, Scene, SceneHost } from '../core/router';
 import { COLORS, FONTS, LOGICAL_HEIGHT, LOGICAL_WIDTH, TOP_SAFE_PX, type Rect } from '../core/theme';
 import { drawAtlasBackdrop } from '../ui/backdrop';
-import { drawText, fillRoundRect, rectContains, strokeRoundRect } from '../ui/draw';
+import { drawSoftCard, drawText, fillRoundRect, rectContains, strokeRoundRect } from '../ui/draw';
 import {
   AUTOSAVE_SLOT,
   SLOT_COUNT,
@@ -294,19 +294,11 @@ export class SaveSlotsScene implements Scene {
     const auto = card.slot === AUTOSAVE_SLOT;
     const down = this.pressed === `slot:${card.slot}`;
     const y = r.y + (down ? 2 : 0);
-    fillRoundRect(
-      ctx,
-      { ...r, y },
-      18,
-      card.filled ? 'rgba(27,39,68,0.92)' : 'rgba(16,24,44,0.72)',
-    );
-    strokeRoundRect(
-      ctx,
-      { ...r, y },
-      18,
-      card.filled ? 'rgba(212,175,55,0.42)' : 'rgba(120,138,170,0.16)',
-      card.filled ? 1.4 : 1,
-    );
+    drawSoftCard(ctx, { ...r, y }, {
+      active: card.filled,
+      dim: !card.filled,
+      emphasis: down ? 0.8 : 0,
+    });
 
     drawText(ctx, auto ? 'AUTOSAVE' : `SLOT ${String(card.slot).padStart(2, '0')}`, r.x + 22, y + 30, {
       font: FONTS.body(13, 700),

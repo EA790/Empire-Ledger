@@ -85,7 +85,6 @@ export function sliderStepFromYear(year: number): number {
 }
 
 const WIN_OPTIONS: Array<{ kind: WinKind; label: string; target: number; hint: string }> = [
-  { kind: 'sandbox', label: 'Sandbox', target: 0, hint: 'No victory condition' },
   { kind: 'survive', label: 'Survive 50', target: 50, hint: 'Keep your realm alive' },
   { kind: 'regions', label: 'Hold 8 regions', target: 8, hint: 'Control eight regions' },
   { kind: 'population', label: '500 people', target: 500, hint: 'Grow your cities' },
@@ -105,7 +104,7 @@ export class ModeSelect implements Scene {
   // Free setup state
   private step = 0;
   private eraId = 'classical';
-  private win: WinCondition = { kind: 'sandbox', target: 0 };
+  private win: WinCondition = { kind: 'survive', target: 50 };
   private draggingSlider = false;
   /** Free Play is a two-step fork: choose a people, or found your own. */
   private freeStage: 'choice' | 'existing' | 'setup' = 'choice';
@@ -142,20 +141,21 @@ export class ModeSelect implements Scene {
     const panelTop = Math.round(LOGICAL_HEIGHT * 0.25);
     // The bottom row belongs to Load/Resume: New Game is the two big cards,
     // continuing is a smaller, separate pair of doors.
-    const resumeH = 116;
+    const resumeH = 132;
     const resumeY = Math.round(LOGICAL_HEIGHT * 0.905) - resumeH;
     const panelBottom = resumeY - 30;
     const available = panelBottom - panelTop;
     const gap = 24;
     const cardH = Math.floor((available - gap) / 2);
+    const stackTop = panelTop;
     const w = LOGICAL_WIDTH - gutter * 2;
     this.cards = [
       {
         id: 'free',
-        kicker: 'SANDBOX',
+        kicker: 'FREE PLAY',
         title: 'Free Mode',
         copy: 'Pick any year from 8000 BCE to 2026 CE, choose a victory condition, and write your own history.',
-        rect: { x: gutter, y: panelTop, w, h: cardH },
+        rect: { x: gutter, y: stackTop, w, h: cardH },
         accent: COLORS.gold,
       },
       {
@@ -163,7 +163,7 @@ export class ModeSelect implements Scene {
         kicker: 'CAMPAIGN',
         title: 'Story Mode',
         copy: 'Live a real figure’s life from birth, season by season. At fate nodes, take the canon path or diverge.',
-        rect: { x: gutter, y: panelTop + cardH + gap, w, h: cardH },
+        rect: { x: gutter, y: stackTop + cardH + gap, w, h: cardH },
         accent: COLORS.gold,
       },
     ];
@@ -176,7 +176,7 @@ export class ModeSelect implements Scene {
     this.sliderKnob = { x: knobX - 34, y: this.sliderTrack.y - 28, w: 68, h: 68 };
 
     const chipGap = 16;
-    const chipW = (LOGICAL_WIDTH - 96 - chipGap * 3) / 4;
+    const chipW = (LOGICAL_WIDTH - 96 - chipGap * (WIN_OPTIONS.length - 1)) / WIN_OPTIONS.length;
     this.winRects = WIN_OPTIONS.map((_, i) => ({
       x: 48 + i * (chipW + chipGap),
       y: top + 400,
@@ -185,7 +185,7 @@ export class ModeSelect implements Scene {
     }));
 
     this.startRect = { x: 48, y: LOGICAL_HEIGHT - 300, w: LOGICAL_WIDTH - 96, h: 118 };
-    this.settingsRect = { x: LOGICAL_WIDTH - 48 - 112, y: Math.round(LOGICAL_HEIGHT * 0.196), w: 112, h: 96 };
+    this.settingsRect = { x: LOGICAL_WIDTH - 48 - 176, y: 272, w: 176, h: 82 };
     const resumeW = (LOGICAL_WIDTH - 96 - 18) / 2;
     this.loadFreeRect = { x: 48, y: resumeY, w: resumeW, h: resumeH };
     this.loadStoryRect = { x: 48 + resumeW + 18, y: resumeY, w: resumeW, h: resumeH };
@@ -515,18 +515,18 @@ export class ModeSelect implements Scene {
         empty ? 'rgba(120,138,170,0.16)' : 'rgba(212,175,55,0.5)',
         empty ? 1 : 1.4,
       );
-      drawText(ctx, label, r.x + 20, r.y + 38 + (down ? 2 : 0), {
+      drawText(ctx, label, r.x + 20, r.y + 34 + (down ? 2 : 0), {
         font: FONTS.body(15, 700),
-        color: empty ? 'rgba(143,160,190,0.5)' : COLORS.gold,
+        color: empty ? 'rgba(163,176,198,0.7)' : COLORS.gold,
         letterSpacing: 1.6,
         maxWidth: r.w - 40,
       });
-      drawText(ctx, empty ? 'Nothing saved yet' : detail, r.x + 20, r.y + 70 + (down ? 2 : 0), {
+      drawText(ctx, empty ? 'Nothing saved yet' : detail, r.x + 20, r.y + 72 + (down ? 2 : 0), {
         font: FONTS.body(19, 500),
-        color: empty ? 'rgba(143,160,190,0.42)' : 'rgba(226,219,204,0.92)',
+        color: empty ? 'rgba(163,176,198,0.78)' : 'rgba(226,219,204,0.92)',
         maxWidth: r.w - 40,
       });
-      drawText(ctx, empty ? 'NEW GAME ↑' : '15 SLOTS + AUTO', r.x + 20, r.y + 96 + (down ? 2 : 0), {
+      drawText(ctx, empty ? 'NEW GAME ABOVE' : '15 SLOTS + AUTOSAVE', r.x + 20, r.y + 104 + (down ? 2 : 0), {
         font: FONTS.body(12, 600),
         color: 'rgba(143,160,190,0.55)',
         letterSpacing: 1.2,
@@ -540,31 +540,37 @@ export class ModeSelect implements Scene {
     const down = this.pressed === 'settings';
     fillRoundRect(ctx, { ...r, y: r.y + (down ? 2 : 0) }, 22, 'rgba(18,30,58,0.72)');
     strokeRoundRect(ctx, { ...r, y: r.y + (down ? 2 : 0) }, 22, 'rgba(120,138,170,0.22)', 1.2);
-    const cx = r.x + r.w / 2;
+    // A labelled control, not a bare cog: the icon sits on the left and the
+    // word beside it, so the target is unambiguous and never lands on art.
+    const cx = r.x + 42;
     const cy = r.y + r.h / 2 + (down ? 2 : 0);
     ctx.save();
     ctx.strokeStyle = COLORS.gold;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.2;
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
       ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * 13, cy + Math.sin(a) * 13);
-      ctx.lineTo(cx + Math.cos(a) * 20, cy + Math.sin(a) * 20);
+      ctx.moveTo(cx + Math.cos(a) * 10, cy + Math.sin(a) * 10);
+      ctx.lineTo(cx + Math.cos(a) * 16, cy + Math.sin(a) * 16);
       ctx.stroke();
     }
     ctx.beginPath();
-    ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 9, 0, Math.PI * 2);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 3, 0, Math.PI * 2);
     ctx.fillStyle = COLORS.gold;
     ctx.fill();
     ctx.restore();
-    drawText(ctx, 'SETTINGS', cx, cy + 38, {
-      font: FONTS.body(11, 600),
-      color: 'rgba(159,174,199,0.75)',
-      align: 'center',
-      letterSpacing: 1,
+    drawText(ctx, 'Settings', r.x + 74, cy + 9, {
+      font: FONTS.body(24, 600),
+      color: COLORS.parchment,
+    });
+    drawText(ctx, '40 OPTIONS', r.x + r.w - 18, cy + 7, {
+      font: FONTS.body(12, 700),
+      color: 'rgba(159,174,199,0.6)',
+      align: 'right',
+      letterSpacing: 1.2,
     });
   }
 
@@ -970,7 +976,7 @@ export class ModeSelect implements Scene {
     );
 
     const ctaY = y + r.h - 54;
-    drawText(ctx, card.id === 'free' ? 'SET UP SANDBOX' : 'ENTER CAMPAIGN', textX, ctaY, {
+    drawText(ctx, card.id === 'free' ? 'BUILD A REALM' : 'ENTER CAMPAIGN', textX, ctaY, {
       font: FONTS.body(24, 700),
       color: card.accent,
       letterSpacing: 2,

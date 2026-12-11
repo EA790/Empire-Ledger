@@ -15,7 +15,6 @@ import { CharacterSheetScene } from './scenes/CharacterSheetScene';
 import { SaveSlotsScene } from './scenes/SaveSlotsScene';
 import { SettingsScene } from './scenes/SettingsScene';
 import { listStorySlots, saveStory, type StorySnapshot } from './game/storySaves';
-import { loadSettings } from './game/settings';
 import { restoreStorySnapshot } from './scenes/StoryScene';
 import { ModeSelect, type FreeSetup } from './scenes/ModeSelect';
 import { StoryScene } from './scenes/StoryScene';
@@ -176,7 +175,6 @@ function boot(): void {
       onBattle: pushBattle,
       onOpenSaves: openFreeSaveSlots,
     });
-    mapScene()?.applySettings(loadSettings());
   };
 
   /**

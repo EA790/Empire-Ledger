@@ -28,7 +28,7 @@ import {
 import { clearSave, saveLocation } from '../game/save';
 import { clearStory } from '../game/storySaves';
 import { drawAtlasBackdrop } from '../ui/backdrop';
-import { drawText, fillRoundRect, rectContains, strokeRoundRect, wrapText } from '../ui/draw';
+import { drawSoftCard, drawText, fillRoundRect, rectContains, strokeRoundRect, wrapText } from '../ui/draw';
 
 export interface SettingsParams {
   onBack(): void;
@@ -52,6 +52,10 @@ export class SettingsScene implements Scene {
   private dragStart = 0;
   private dragging = false;
   private pressed: string | null = null;
+  /** Row id -> ms, for the warm edge that lingers after a tap. */
+  private flashAt = new Map<string, number>();
+  /** Category switch clock, so new rows slide in instead of snapping. */
+  private tabChangedAt = -1000;
   private now = 0;
   private toast = '';
   private toastUntil = 0;
@@ -195,6 +199,7 @@ export class SettingsScene implements Scene {
       if (category !== this.category) {
         this.category = category;
         this.scroll = 0;
+        this.tabChangedAt = this.now;
         this.buildRows();
       }
       return;
@@ -227,6 +232,7 @@ export class SettingsScene implements Scene {
       return;
     }
     this.values[spec.id] = nextValue(spec, this.values[spec.id] ?? spec.default);
+    this.flashAt.set(spec.id, this.now);
     this.commit();
   }
 
@@ -374,9 +380,17 @@ export class SettingsScene implements Scene {
 
   private drawRow(ctx: CanvasRenderingContext2D, spec: SettingSpec, rect: Rect): void {
     const disabled = Boolean(spec.needs) && this.values[spec.needs!] === false;
-    const r = rect;
-    fillRoundRect(ctx, r, 18, disabled ? 'rgba(14,21,38,0.6)' : 'rgba(24,35,62,0.82)');
-    strokeRoundRect(ctx, r, 18, disabled ? 'rgba(120,138,170,0.1)' : 'rgba(120,138,170,0.18)', 1);
+    const held = this.pressed === `row:${spec.id}`;
+    const flash = this.flashAt.get(spec.id);
+    const glow = flash === undefined ? 0 : Math.max(0, 1 - (this.now - flash) / 620);
+    // Rows belonging to a category that was just opened slide in by a few
+    // pixels and fade up: the list assembles rather than teleporting.
+    const since = Math.max(0, Math.min(1, (this.now - this.tabChangedAt) / 260));
+    const ease = 1 - Math.pow(1 - since, 3);
+    const r: Rect = { ...rect, y: rect.y + (1 - ease) * 16 + (held ? 2 : 0) };
+    ctx.save();
+    ctx.globalAlpha = disabled ? 0.8 : 0.35 + 0.65 * ease;
+    drawSoftCard(ctx, r, { active: held || glow > 0.05, dim: disabled, emphasis: Math.max(glow, held ? 0.9 : 0) });
 
     drawText(ctx, spec.label, r.x + 24, r.y + 38, {
       font: FONTS.body(21, 700),
@@ -421,6 +435,7 @@ export class SettingsScene implements Scene {
         });
       }
     }
+    ctx.restore();
   }
 
   private drawSwitch(ctx: CanvasRenderingContext2D, r: Rect, on: boolean, disabled: boolean): void {

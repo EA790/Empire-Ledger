@@ -13,7 +13,7 @@ import type { Scene, SceneHost } from '../core/router';
 import { COLORS, FONTS, LOGICAL_HEIGHT, LOGICAL_WIDTH, TOP_SAFE_PX } from '../core/theme';
 import { drawText, fillRoundRect, wrapText } from '../ui/draw';
 import { endingFor, type FreeEnding } from '../game/talents';
-import type { SettingsValues } from '../game/settings';
+import { loadSettings, type SettingsValues } from '../game/settings';
 import { DebugHud } from '../ui/hud';
 import { RegionSheet } from '../ui/regionSheet';
 import {
@@ -239,6 +239,7 @@ export class StrategicMapScene implements Scene {
     this.log = [];
     this.orderingStack = null;
     this.relayout();
+    this.applySettings(loadSettings());
     this.frameStart();
     this.choosingSeat = this.params.choosingSeat === true;
     this.founding = this.params.founding === true;
