@@ -214,6 +214,7 @@ export class StrategicMapScene implements Scene {
     this.log = [];
     this.orderingStack = null;
     this.relayout();
+    this.frameStart();
     this.choosingSeat = this.params.choosingSeat === true;
     this.founding = this.params.founding === true;
     // While choosing a seat the clock is frozen; the world should not move
@@ -221,6 +222,30 @@ export class StrategicMapScene implements Scene {
     this.playing = !this.choosingSeat;
     this.speed = 1;
     this.seasonElapsed = 0;
+  }
+
+  /**
+   * Opening framing. Contain-at-zoom-1 leaves the world as a small strip in
+   * the middle of a tall phone band, which reads as a squashed map even with a
+   * correct projection. Start on the largest region the player owns, at the
+   * zoom where the band is mostly water and land rather than empty navy.
+   */
+  private frameStart(): void {
+    const owned = Object.entries(this.state.regions).filter(
+      ([, r]) => r.owner === this.state.player.civId,
+    );
+    if (owned.length === 0) return;
+    const region = owned
+      .map(([id]) => this.model.region(id))
+      .filter((r): r is NonNullable<typeof r> => Boolean(r))
+      .sort((a, b) => b.weight - a.weight)[0];
+    if (!region) return;
+    const band = Math.max(200, MAP_BOTTOM - MAP_TOP);
+    const cover = band / Math.max(1, this.model.height * this.camera.scale);
+    this.camera.zoom = Math.max(1.6, Math.min(2.8, cover));
+    this.camera.centerX = region.label.x;
+    this.camera.centerY = region.label.y;
+    this.camera.clamp();
   }
 
   /** Recompute the map band from the HUD, then refit the camera to it. */
@@ -369,6 +394,9 @@ export class StrategicMapScene implements Scene {
       this.choosingSeat = false;
       this.playing = true;
       this.seasonElapsed = 0;
+      // The player's own country is now the subject: fill the band with it
+      // and its neighbours, which also puts its cities on the map.
+      this.frameStart();
       this.requestSave();
       if (this.founding) {
         // Nothing is built yet: the band must walk to a neighbouring people
