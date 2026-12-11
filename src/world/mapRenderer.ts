@@ -72,6 +72,8 @@ export interface MapViewOptions {
   hoveredRegionId?: string | null;
   selectedRegionId?: string | null;
   showLabels?: boolean;
+  /** City pins and their names; the settings sheet can hide them. */
+  showCityPins?: boolean;
   /** Civ colours for rival territory fills and stack badges. */
   civs?: CivsData;
   /** Era civs that are not in civs.json but hold land. */
@@ -273,7 +275,7 @@ export function drawMap(
     // the band shows roughly a country, which is the moment a player asks
     // "what is this town?". Every place in view gets a pin, and owner-held
     // ones are tinted with the owner's colour.
-    if (camera.zoom >= 1.45) {
+    if (opts.showCityPins !== false && camera.zoom >= 1.45) {
       const showNames = camera.zoom >= 1.75;
       const ranked = [...model.places].sort((a, b) => placeRank(a) - placeRank(b));
       let named = 0;

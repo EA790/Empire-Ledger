@@ -12,6 +12,7 @@
 
 import type { Effect } from '../data/effects';
 import type { Story, StoryEnding, StoryEvent } from '../data/storySchema';
+import { storyProfile } from './profiles';
 
 export interface CampaignResources {
   influence: number;
@@ -38,12 +39,6 @@ export const STAT_LABELS: Record<keyof CampaignStats, string> = {
   fitness: 'Fitness',
 };
 
-export interface PlayerName {
-  first: string;
-  middle: string;
-  last: string;
-}
-
 export interface CampaignChoice {
   eventId: string;
   optionId: 'canon' | 'diverge';
@@ -61,7 +56,6 @@ export interface CampaignRun {
   stats: CampaignStats;
   /** Set when a divergence ends the life early. */
   endingId: string | null;
-  playerName: PlayerName | null;
   choices: CampaignChoice[];
   flags: string[];
 }
@@ -81,26 +75,18 @@ export const STATS_START: Readonly<CampaignStats> = {
   fitness: 50,
 };
 
-export function emptyName(): PlayerName {
-  return { first: '', middle: '', last: '' };
-}
-
-export function fullName(name: PlayerName | null): string {
-  if (!name) return '';
-  return [name.first, name.middle, name.last]
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .join(' ');
-}
-
-export function startRun(story: Story, playerName: PlayerName | null = null): CampaignRun {
+/**
+ * A run starts from the figure's fixed historical baseline. There is no naming
+ * step and no reroll: Story Mode is a biography, not a character sheet.
+ */
+export function startRun(story: Story): CampaignRun {
+  const profile = storyProfile(story.character);
   return {
     storyId: story.character,
     index: 0,
     resources: { ...CAMPAIGN_START },
-    stats: { ...STATS_START },
+    stats: { ...(profile?.stats ?? STATS_START) },
     endingId: null,
-    playerName,
     choices: [],
     flags: [],
   };

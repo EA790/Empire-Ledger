@@ -10,6 +10,13 @@ import { LOGICAL_HEIGHT, LOGICAL_WIDTH, syncLayoutTokens } from './core/theme';
 import { layout } from './core/layout';
 import { DebugHud } from './ui/hud';
 import { BootScreen } from './scenes/BootScreen';
+import { resourcesFor } from './game/talents';
+import { CharacterSheetScene } from './scenes/CharacterSheetScene';
+import { SaveSlotsScene } from './scenes/SaveSlotsScene';
+import { SettingsScene } from './scenes/SettingsScene';
+import { listStorySlots, saveStory, type StorySnapshot } from './game/storySaves';
+import { loadSettings } from './game/settings';
+import { restoreStorySnapshot } from './scenes/StoryScene';
 import { ModeSelect, type FreeSetup } from './scenes/ModeSelect';
 import { StoryScene } from './scenes/StoryScene';
 import { StrategicMapScene } from './scenes/StrategicMapScene';
@@ -19,7 +26,7 @@ import { WarScene } from './scenes/WarScene';
 import { makeDate } from './core/histDate';
 import { hashSeed } from './core/rng';
 import { loadData, renderErrorCard } from './data/loader';
-import { hasSave, loadGame } from './game/save';
+import { listSaves } from './game/save';
 import { setBottomSafe } from './ui/mapHud';
 import type { GameState } from './game/state';
 
@@ -104,10 +111,13 @@ function boot(): void {
     ['BootScreen', () => new BootScreen(host, data)],
     ['ModeSelect', () => new ModeSelect(host, data)],
     ['StrategicMapScene', () => new StrategicMapScene(host, data)],
+    ['CharacterSheetScene', () => new CharacterSheetScene(host, data)],
     ['CityScene', () => new CityScene(host, data)],
     ['BattleScene', () => new BattleScene(host)],
     ['WarScene', () => new WarScene(host)],
     ['StoryScene', () => new StoryScene(host, data)],
+    ['SaveSlotsScene', () => new SaveSlotsScene(host, data)],
+    ['SettingsScene', () => new SettingsScene(host, data)],
   ]);
   router = new SceneRouter(ctx, factories);
 
@@ -157,13 +167,16 @@ function boot(): void {
     founding?: boolean;
     playerCivId?: string;
     startResources?: { food: number; coin: number; manpower: number; influence: number };
+    sheet?: import('./game/talents').CharacterSheet;
   }) => {
     router.push('StrategicMapScene', {
       ...setup,
       onBack: () => router.replace('ModeSelect', { ...modeSelectParams }),
       onOpenCity: openCity,
       onBattle: pushBattle,
+      onOpenSaves: openFreeSaveSlots,
     });
+    mapScene()?.applySettings(loadSettings());
   };
 
   /**
@@ -171,6 +184,15 @@ function boot(): void {
    * taps a region, it becomes theirs, and the clock starts.
    */
   const startFree = (setup: FreeSetup) => {
+    // Free Play is the only mode that builds a person; Story Mode figures are
+    // fixed. The sheet is chosen first, then the map opens with its mods.
+    router.push('CharacterSheetScene', {
+      onBack: () => router.replace('ModeSelect', { ...modeSelectParams }),
+      onBegin: (sheet: import('./game/talents').CharacterSheet) => beginFree(setup, sheet),
+    });
+  };
+
+  const beginFree = (setup: FreeSetup, sheet: import('./game/talents').CharacterSheet) => {
     const seed = `free-${hashSeed(`${setup.year}:${setup.win.kind}:${Date.now().toString(36)}`).toString(36)}`;
     const civ = setup.civId
       ? data.civs.civs.find((c) => c.id === setup.civId) ?? null
@@ -188,8 +210,9 @@ function boot(): void {
           food: civ.start.food,
           coin: civ.start.coin,
           manpower: civ.start.manpower,
-          influence: 0,
+          influence: resourcesFor(sheet).influence,
         },
+        sheet,
       });
       return;
     }
@@ -202,48 +225,109 @@ function boot(): void {
       choosingSeat: true,
       founding: true,
       playerCivId: setup.playerCivId,
+      sheet,
     });
   };
 
-  const resume = async () => {
-    const result = await loadGame('free');
-    if (!result.ok || !result.state) {
-      modeSelectParams.onLoadError(result.reason ?? 'Could not read that save');
-      return;
-    }
-    openMap({
-      mode: result.state.mode,
-      startDate: result.state.date,
-      seed: result.state.seed,
-      resumeState: result.state,
+  /** Free Play load: the slot browser hands back a verified state. */
+  const openFreeSlots = () => {
+    router.push('SaveSlotsScene', {
+      mode: 'free',
+      intent: 'load',
+      onBack: () => router.back(),
+      onLoadFree: (state: GameState) => {
+        router.back();
+        openMap({
+          mode: state.mode,
+          startDate: state.date,
+          seed: state.seed,
+          resumeState: state,
+        });
+      },
+      onNewGame: () => startFree({ year: -334, win: { kind: 'sandbox', target: 0 }, playerCivId: 'player', founding: true, civId: null }),
     });
   };
 
-  const openStory = (character?: string) => {
+  /** Write the live map into a manual slot without leaving the game. */
+  const openFreeSaveSlots = () => {
+    const scene = mapScene();
+    if (!scene) return;
+    router.push('SaveSlotsScene', {
+      mode: 'free',
+      intent: 'save',
+      freeState: scene.liveState,
+      onBack: () => router.back(),
+    });
+  };
+
+  const openStory = (character?: string, snapshot?: StorySnapshot) => {
     router.push('StoryScene', {
       character,
+      snapshot,
       onExit: () => router.back(),
+      onAutosave: (snap: StorySnapshot) => {
+        void saveStory(0, snap);
+      },
     });
   };
 
-  let saveExists = false;
+  const openStorySlots = () => {
+    router.push('SaveSlotsScene', {
+      mode: 'story',
+      intent: 'load',
+      onBack: () => router.back(),
+      onLoadStory: (snap: StorySnapshot) => {
+        restoreStorySnapshot(snap);
+        router.back();
+        openStory(snap.lastCharacter ?? undefined, snap);
+      },
+      onNewGame: () => openStory(),
+    });
+  };
+
+  /**
+   * Resume labels are summaries, not booleans: the menu says which realm or
+   * which life the player is about to walk back into.
+   */
+  const refreshResumeLabels = async () => {
+    const freeSlots = await listSaves('free');
+    const freeFilled = freeSlots.filter((s) => s.filled);
+    const freeLatest = freeFilled.find((s) => s.slot === 0) ?? freeFilled[0];
+    modeSelectParams.freeSaveLabel = freeLatest
+      ? `${freeLatest.playerName || 'Your realm'} · turn ${freeLatest.turn}`
+      : '';
+
+    const storySlots = (await listStorySlots()).filter((s) => s.filled);
+    const storyLatest = storySlots.find((s) => s.slot === 0) ?? storySlots[0];
+    modeSelectParams.storySaveLabel = storyLatest
+      ? `${storyLatest.title || 'A life'} · chapter ${storyLatest.chapter}`
+      : '';
+  };
+
   const modeSelectParams = {
     onFree: startFree,
     onStory: () => openStory(),
-    onResume: () => void resume(),
-    hasSave: false,
+    onLoadFree: openFreeSlots,
+    onLoadStory: openStorySlots,
+    freeSaveLabel: '',
+    storySaveLabel: '',
+    onSettings: () => {
+      router.push('SettingsScene', {
+        onBack: () => router.back(),
+        onChanged: () => {
+          // The map picks the new values up when it next opens; nothing on the
+          // settings screen needs a live simulation behind it.
+        },
+      });
+    },
     onLoadError: (message: string) => {
-      // Mode Select draws its own toast for load errors on the next frame.
       console.warn('Empire Ledger save error:', message);
       alert(message);
     },
     playerCivName: 'Your Realm',
   };
 
-  void hasSave('free').then((exists) => {
-    saveExists = exists;
-    modeSelectParams.hasSave = exists;
-  });
+  void refreshResumeLabels();
 
   router.replace('ModeSelect', modeSelectParams);
 
@@ -314,15 +398,8 @@ function boot(): void {
 
   // Keep the resume slot in sync when returning to Mode Select.
   router.listeners.push((change) => {
-    if (change.to === 'ModeSelect') {
-      void hasSave('free').then((exists) => {
-        saveExists = exists;
-        modeSelectParams.hasSave = exists;
-      });
-    }
+    if (change.to === 'ModeSelect') void refreshResumeLabels();
   });
-
-  void saveExists;
 
   // Dev-only QA handle (stripped from production builds).
   if (import.meta.env.DEV) {

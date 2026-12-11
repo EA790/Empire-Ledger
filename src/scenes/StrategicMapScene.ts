@@ -11,7 +11,9 @@
 
 import type { Scene, SceneHost } from '../core/router';
 import { COLORS, FONTS, LOGICAL_HEIGHT, LOGICAL_WIDTH, TOP_SAFE_PX } from '../core/theme';
-import { drawText, fillRoundRect } from '../ui/draw';
+import { drawText, fillRoundRect, wrapText } from '../ui/draw';
+import { endingFor, type FreeEnding } from '../game/talents';
+import type { SettingsValues } from '../game/settings';
 import { DebugHud } from '../ui/hud';
 import { RegionSheet } from '../ui/regionSheet';
 import {
@@ -83,6 +85,9 @@ export interface StrategicParams {
   /** An inherited people, whose era strength becomes the opening stock. */
   playerCivId?: string;
   startResources?: { food: number; coin: number; manpower: number; influence: number };
+  /** Opens the slot browser so a manual save picks its own slot. */
+  onOpenSaves?: () => void;
+  sheet?: import('../game/talents').CharacterSheet;
   onBack(): void;
   onOpenCity(cityId: string, tab?: 'build' | 'people' | 'army' | 'craft' | 'research' | 'city'): void;
   /** Pushes the battle report screen so a resolved fight can be read. */
@@ -100,6 +105,11 @@ export class StrategicMapScene implements Scene {
   private army = new ArmyPanel();
   private menu = new PauseMenu();
   private state: GameState;
+
+  /** Read-only view for the save browser; the map keeps ownership. */
+  get liveState(): GameState {
+    return this.state;
+  }
   private params: StrategicParams;
   private touched = false;
   private pressed: string | null = null;
@@ -116,6 +126,20 @@ export class StrategicMapScene implements Scene {
   private speed: ClockSpeed = 1;
   private seasonElapsed = 0;
   private settings: PauseMenuSettings = { labels: true, hints: true };
+  /** Mirror of the global settings that change how the map behaves. */
+  private autoFrame = true;
+  private cityPins = true;
+
+  /** Applies the forty-option sheet to the live map without a reload. */
+  applySettings(values: SettingsValues): void {
+    this.settings = {
+      labels: values.mapLabels !== false,
+      hints: values.hints !== false,
+    };
+    this.autoFrame = values.autoFrame !== false;
+    this.cityPins = values.cityPins !== false;
+  }
+
   private activeTab: MapTab | null = 'army';
   private choosingSeat = false;
   private founding = false;
@@ -199,6 +223,7 @@ export class StrategicMapScene implements Scene {
         playerCivId: this.params.playerCivId,
         founding: this.params.founding,
         startResources: this.params.startResources,
+        sheet: this.params.sheet,
         playerName: this.params.playerCivId
           ? this.data.civs.civs.find((c) => c.id === this.params.playerCivId)?.name
           : undefined,
@@ -231,6 +256,7 @@ export class StrategicMapScene implements Scene {
    * zoom where the band is mostly water and land rather than empty navy.
    */
   private frameStart(): void {
+    if (!this.autoFrame) return;
     const owned = Object.entries(this.state.regions).filter(
       ([, r]) => r.owner === this.state.player.civId,
     );
@@ -584,8 +610,10 @@ export class StrategicMapScene implements Scene {
     this.playing = false;
     this.menu.show(this.state, {
       onSave: () => {
-        void this.persist();
-        this.menu.flash('Empire saved');
+        // Slot choice belongs to the player: open the browser rather than
+        // silently overwriting the autosave.
+        this.menu.hide();
+        this.params.onOpenSaves?.();
       },
       onQuit: () => {
         this.requestSave();
@@ -755,7 +783,8 @@ export class StrategicMapScene implements Scene {
     if (this.state.winAchievedTurn !== null) {
       const p = winProgress(this.state);
       this.playing = false;
-      this.showToast(`VICTORY — ${p.label}`);
+      const ending = this.freeEnding();
+      this.showToast(ending ? `VICTORY — ${ending.title}` : `VICTORY — ${p.label}`);
       return;
     }
 
@@ -782,6 +811,7 @@ export class StrategicMapScene implements Scene {
     drawMap(ctx, this.model, this.camera, this.state, {
       selectedRegionId: this.sheet.isOpen ? this.cityRegion() : null,
       showLabels: this.settings.labels,
+      showCityPins: this.cityPins,
       civs: this.data.civs,
       borders: this.data.historical_borders,
       ownerColor: (civId) => this.civColor(civId),
@@ -812,6 +842,7 @@ export class StrategicMapScene implements Scene {
     );
 
     this.renderObjective(ctx);
+    if (this.state.winAchievedTurn !== null) this.renderVictoryEnding(ctx);
     drawZoomBadge(ctx, this.camera);
 
     if (this.choosingSeat) this.renderSeatPrompt(ctx);
@@ -848,6 +879,61 @@ export class StrategicMapScene implements Scene {
       this.data.world.regions.map((r) => r.id),
     );
     return map.snapshot.label;
+  }
+
+  /** The Free Play ending earned by this sheet and realm, if this is Free Play. */
+  private freeEnding(): FreeEnding | null {
+    if (!this.state.sheet) return null;
+    const regions = Object.values(this.state.regions).filter(
+      (r) => r.owner === this.state.player.civId,
+    ).length;
+    const population = Object.values(this.state.cities)
+      .filter((c) => c.owner === this.state.player.civId)
+      .reduce((sum, c) => sum + c.population, 0);
+    return endingFor(this.state.sheet, {
+      winLabel: winProgress(this.state).label,
+      coin: this.state.resources.coin,
+      regions,
+      population,
+      turns: this.state.turn,
+    });
+  }
+
+  /**
+   * Victory plaque. In Free Play the life you built on the character sheet is
+   * the headline, not the score: Philosopher King, The Iron Crown, and so on.
+   */
+  private renderVictoryEnding(ctx: CanvasRenderingContext2D): void {
+    const ending = this.freeEnding();
+    if (!ending) return;
+    const r = { x: 26, y: MAP_TOP + 20, w: LOGICAL_WIDTH - 52, h: 186 };
+    fillRoundRect(ctx, r, 20, 'rgba(12,18,36,0.97)');
+    ctx.save();
+    ctx.shadowColor = 'rgba(212,175,55,0.28)';
+    ctx.shadowBlur = 26;
+    ctx.strokeStyle = 'rgba(212,175,55,0.75)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(r.x, r.y, r.w, r.h, 20);
+    ctx.stroke();
+    ctx.restore();
+    drawText(ctx, `YOUR LIFE ENDS AS · ${ending.kind.toUpperCase()}`, r.x + 24, r.y + 28, {
+      font: FONTS.body(13, 700),
+      color: 'rgba(143,160,190,0.9)',
+      letterSpacing: 1.8,
+    });
+    drawText(ctx, ending.title, r.x + 24, r.y + 70, {
+      font: FONTS.display(36, 700),
+      color: COLORS.goldBright,
+      maxWidth: r.w - 48,
+    });
+    const lines = wrapText(ctx, ending.text, r.w - 48, FONTS.body(17, 400)).slice(0, 3);
+    lines.forEach((line, i) => {
+      drawText(ctx, line, r.x + 24, r.y + 100 + i * 22, {
+        font: FONTS.body(17, 400),
+        color: 'rgba(214,205,188,0.88)',
+      });
+    });
   }
 
   private renderObjective(ctx: CanvasRenderingContext2D): void {

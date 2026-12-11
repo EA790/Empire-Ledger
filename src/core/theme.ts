@@ -59,11 +59,14 @@ export const COLORS = {
   land: '#B9AE8E',
   landOlive: '#A3A27C',
   landDim: '#8C876B',
-  panel: '#101A31',
-  panelRaised: '#17233D',
-  hairline: '#27395C',
+  panel: '#141E36',
+  panelRaised: '#1C2842',
+  /** Warm gold-tinted separators: steel lines read as browser chrome. */
+  hairline: 'rgba(212,175,55,0.16)',
+  /** Top-edge highlight that makes a flat panel feel like a raised card. */
+  sheen: 'rgba(242,232,212,0.07)',
   text: '#E8E2D4',
-  textMuted: '#8FA0BE',
+  textMuted: '#97A3B8',
   danger: '#C25A4A',
   positive: '#7BBF8A',
 } as const;

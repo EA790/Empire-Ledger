@@ -90,6 +90,8 @@ export interface ResearchState {
   completed: string[];
 }
 
+import type { CharacterSheet } from './talents';
+
 export type WinKind = 'sandbox' | 'survive' | 'regions' | 'population';
 
 export interface WinCondition {
@@ -134,6 +136,8 @@ export interface GameState {
   rng: RngState;
   /** Chosen era id, resolved from the picker's year. */
   eraId: string;
+  /** Free Play character sheet; absent in Story Mode and old saves. */
+  sheet?: CharacterSheet;
   /** Civs that hold at least one region, for fast HUD lookups. */
   activeCivs: string[];
 }

@@ -32,7 +32,6 @@ import {
   endingFor,
   formatDelta,
   formatStatDelta,
-  fullName,
   isComplete,
   legacyScore,
   startRun,
@@ -43,8 +42,8 @@ import {
   type TreeEdge,
   type TreeNode,
 } from '../game/campaign';
+import type { StorySnapshot } from '../game/storySaves';
 import { drawAtlasBackdrop } from '../ui/backdrop';
-import { askName } from '../ui/namePrompt';
 import {
   drawText,
   fillRoundRect,
@@ -57,6 +56,10 @@ export interface StorySceneParams {
   onExit: () => void;
   /** Open straight into one campaign; used by the QA handle and deep links. */
   character?: string;
+  /** Restore saved lives from a slot, if the player loaded one. */
+  snapshot?: StorySnapshot;
+  /** Called after every choice so the autosave slot stays current. */
+  onAutosave?: (snapshot: StorySnapshot) => void;
 }
 
 interface FigureCard {
@@ -81,8 +84,22 @@ interface TimelineCard {
   complete?: boolean;
 }
 
-/** Progress survives leaving the scene; it is a session, not a save file. */
+/**
+ * Progress survives leaving the scene and is written to the mode's autosave
+ * slot after every choice, so a closed tab resumes the same chapter.
+ */
 const runs: Record<string, CampaignRun> = {};
+let lastCharacter: string | null = null;
+
+export function storySnapshot(): StorySnapshot {
+  return { runs: { ...runs }, lastCharacter };
+}
+
+export function restoreStorySnapshot(snapshot: StorySnapshot): void {
+  for (const key of Object.keys(runs)) delete runs[key];
+  for (const [id, run] of Object.entries(snapshot.runs)) runs[id] = run;
+  lastCharacter = snapshot.lastCharacter;
+}
 
 const GUTTER = 40;
 const CARD_W = LOGICAL_WIDTH - GUTTER * 2;
@@ -141,7 +158,6 @@ export class StoryScene implements Scene {
   private treeControls: Array<{ rect: Rect; action: 'in' | 'out' | 'fit' }> = [];
   private treeButton: Rect = { x: 0, y: 0, w: 0, h: 0 };
   private treeFitPending = true;
-  private promptOpen = false;
 
   constructor(_host: SceneHost, data: GameData) {
     this.data = data;
@@ -149,6 +165,7 @@ export class StoryScene implements Scene {
 
   enter(params?: unknown): void {
     this.params = (params as StorySceneParams) ?? null;
+    if (this.params?.snapshot) restoreStorySnapshot(this.params.snapshot);
     this.now = 0;
     this.pressed = null;
     this.scroll = 0;
@@ -448,8 +465,7 @@ export class StoryScene implements Scene {
     if (was === 'restart' && rectContains(this.shifted(this.restartRect), ev.x, ev.y)) {
       const story = this.activeStory();
       if (story) {
-        const current = this.runFor(story);
-        runs[story.character] = startRun(story, current.playerName);
+        runs[story.character] = startRun(story);
         this.scroll = 0;
         this.scrollVelocity = 0;
         this.layout();
@@ -475,6 +491,7 @@ export class StoryScene implements Scene {
 
       const next = choose(story, run, optionId);
       runs[story.character] = next;
+      this.params?.onAutosave?.(storySnapshot());
       this.scrollVelocity = 0;
       this.layout();
 
@@ -679,6 +696,7 @@ export class StoryScene implements Scene {
   private openCampaign(story: Story): void {
     this.stage = 'campaign';
     this.openCharacter = story.character;
+    lastCharacter = story.character;
     this.scroll = 0;
     this.scrollVelocity = 0;
     this.treeButton = { x: 0, y: 0, w: 0, h: 0 };
@@ -686,21 +704,6 @@ export class StoryScene implements Scene {
     this.layout();
     this.layoutTreeButton();
     if (isComplete(story, run)) this.scroll = this.maxScroll;
-    if (!run.playerName) void this.promptName(story);
-  }
-
-  /** First / Middle / Last, asked once per run through the DOM keyboard. */
-  private async promptName(story: Story): Promise<void> {
-    if (this.promptOpen) return;
-    this.promptOpen = true;
-    const figure = this.data.figures.figures.find((f) => f.id === story.character);
-    const current = runs[story.character];
-    const name = await askName(current?.playerName ?? null, figure?.name ?? story.character);
-    this.promptOpen = false;
-    if (name && runs[story.character]) {
-      runs[story.character] = { ...runs[story.character]!, playerName: name };
-      this.layout();
-    }
   }
 
   // ----------------------------------------------------------------- render
@@ -1168,12 +1171,10 @@ export class StoryScene implements Scene {
     const chapter = Math.min(run.choices.length + (complete ? 0 : 1), story.events.length);
     const figure = this.data.figures.figures.find((f) => f.id === story.character);
     const title = figure?.name ?? story.character;
-    const player = fullName(run.playerName);
-
     this.renderHeader(
       ctx,
       title,
-      `${dateRange(story)} · ${chapter} OF ${story.events.length} CHAPTERS${player ? ` · ${player}` : ''}`,
+      `${dateRange(story)} · ${chapter} OF ${story.events.length} CHAPTERS`,
     );
 
     // Resource chips, right under the header, above the scrolling list.
@@ -1602,16 +1603,6 @@ export class StoryScene implements Scene {
       }
     }
     ty += 16;
-
-    const player = fullName(run.playerName);
-    if (player) {
-      drawText(ctx, `PLAYED AS ${player.toUpperCase()}`, x + pad, ty, {
-        font: FONTS.body(14, 700),
-        color: 'rgba(143,160,190,0.9)',
-        letterSpacing: 1.4,
-      });
-      ty += 28;
-    }
 
     const statLine = STAT_KEYS.map((k) => `${STAT_LABELS[k]} ${run.stats[k]}`).join('  ·  ');
     drawText(ctx, statLine, x + pad, ty, {

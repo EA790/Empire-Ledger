@@ -15,6 +15,7 @@ import {
 } from '../src/game/campaign';
 import type { Story } from '../src/data/storySchema';
 import alexanderJson from '../data/stories/alexander.json';
+import { storyProfile } from '../src/game/profiles';
 
 const story = alexanderJson as unknown as Story;
 
@@ -82,8 +83,11 @@ describe('campaign run', () => {
     const run = choose(story, startRun(story), 'canon');
     const first = story.events[0]!;
     const canon = first.options.find((o) => o.id === 'canon')!;
-    expect(run.stats.smart).toBe(STATS_START.smart + canon.stats.smart);
-    expect(run.stats.fitness).toBe(STATS_START.fitness + canon.stats.fitness);
+    // Story Mode starts from the figure's fixed historical baseline: the
+    // profile replaces the generic STATS_START opener.
+    const baseline = storyProfile(story.character)?.stats ?? STATS_START;
+    expect(run.stats.smart).toBe(baseline.smart + canon.stats.smart);
+    expect(run.stats.fitness).toBe(baseline.fitness + canon.stats.fitness);
     expect(run.choices[0]!.statDeltas).toEqual(
       expect.objectContaining({ smart: canon.stats.smart }),
     );

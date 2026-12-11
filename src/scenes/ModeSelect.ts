@@ -43,10 +43,17 @@ export interface FreeSetup {
 }
 
 export interface ModeSelectParams {
+  /** New life: Free Play opens its setup, Story opens the figure list. */
   onFree(setup: FreeSetup): void;
   onStory(): void;
-  onResume(): void;
-  hasSave: boolean;
+  /** Resume: the slot browser, already filtered to one mode. */
+  onLoadFree(): void;
+  onLoadStory(): void;
+  /** Empty string means there is nothing to resume yet. */
+  freeSaveLabel: string;
+  storySaveLabel: string;
+  /** Opens the forty-option settings sheet. */
+  onSettings(): void;
   onLoadError(message: string): void;
   playerCivName: string;
 }
@@ -113,7 +120,9 @@ export class ModeSelect implements Scene {
   private winRects: Rect[] = [];
   private startRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
   private backRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
-  private resumeRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
+  private settingsRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
+  private loadFreeRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
+  private loadStoryRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
 
   constructor(_host: SceneHost, data: GameData) {
     this.data = data;
@@ -130,10 +139,14 @@ export class ModeSelect implements Scene {
   private layout(): void {
     this.laidOutFor = LOGICAL_HEIGHT;
     const gutter = 48;
-    const panelTop = Math.round(LOGICAL_HEIGHT * 0.27);
-    const panelBottom = Math.round(LOGICAL_HEIGHT * 0.915);
+    const panelTop = Math.round(LOGICAL_HEIGHT * 0.25);
+    // The bottom row belongs to Load/Resume: New Game is the two big cards,
+    // continuing is a smaller, separate pair of doors.
+    const resumeH = 116;
+    const resumeY = Math.round(LOGICAL_HEIGHT * 0.905) - resumeH;
+    const panelBottom = resumeY - 30;
     const available = panelBottom - panelTop;
-    const gap = 28;
+    const gap = 24;
     const cardH = Math.floor((available - gap) / 2);
     const w = LOGICAL_WIDTH - gutter * 2;
     this.cards = [
@@ -172,7 +185,10 @@ export class ModeSelect implements Scene {
     }));
 
     this.startRect = { x: 48, y: LOGICAL_HEIGHT - 300, w: LOGICAL_WIDTH - 96, h: 118 };
-    this.resumeRect = { x: 48, y: LOGICAL_HEIGHT - 160, w: LOGICAL_WIDTH - 96, h: 84 };
+    this.settingsRect = { x: LOGICAL_WIDTH - 48 - 112, y: Math.round(LOGICAL_HEIGHT * 0.196), w: 112, h: 96 };
+    const resumeW = (LOGICAL_WIDTH - 96 - 18) / 2;
+    this.loadFreeRect = { x: 48, y: resumeY, w: resumeW, h: resumeH };
+    this.loadStoryRect = { x: 48 + resumeW + 18, y: resumeY, w: resumeW, h: resumeH };
 
     // ---- Free Play fork: two tall cards, then a people grid.
     const forkTop = Math.round(LOGICAL_HEIGHT * 0.33);
@@ -239,15 +255,27 @@ export class ModeSelect implements Scene {
     if (ev.type === 'down') {
       const hit = this.cards.find((c) => rectContains(c.rect, ev.x, ev.y));
       this.pressed = hit?.id ?? null;
-      if (rectContains(this.resumeRect, ev.x, ev.y)) this.pressed = 'resume';
+      if (rectContains(this.loadFreeRect, ev.x, ev.y)) this.pressed = 'load:free';
+      else if (rectContains(this.loadStoryRect, ev.x, ev.y)) this.pressed = 'load:story';
+      else if (rectContains(this.settingsRect, ev.x, ev.y)) this.pressed = 'settings';
       return;
     }
     if (ev.type !== 'up') return;
     const hit = this.cards.find((c) => rectContains(c.rect, ev.x, ev.y));
     const was = this.pressed;
     this.pressed = null;
-    if (was === 'resume' && this.params?.hasSave && rectContains(this.resumeRect, ev.x, ev.y)) {
-      this.params.onResume();
+    if (was === 'settings' && rectContains(this.settingsRect, ev.x, ev.y)) {
+      this.params?.onSettings();
+      return;
+    }
+    if (was === 'load:free' && rectContains(this.loadFreeRect, ev.x, ev.y)) {
+      if (this.params?.freeSaveLabel) this.params.onLoadFree();
+      else this.flash('No saved realm yet — start a new game');
+      return;
+    }
+    if (was === 'load:story' && rectContains(this.loadStoryRect, ev.x, ev.y)) {
+      if (this.params?.storySaveLabel) this.params.onLoadStory();
+      else this.flash('No saved life yet — choose a campaign');
       return;
     }
     if (!hit || hit.id !== was) return;
@@ -445,7 +473,8 @@ export class ModeSelect implements Scene {
     if (this.mode === 'free') this.renderFree(ctx);
     else {
       for (const card of this.cards) this.drawCard(ctx, card);
-      if (this.params?.hasSave) this.drawResume(ctx);
+      this.drawResumeRow(ctx);
+      this.drawSettingsButton(ctx);
     }
 
     const footY = LOGICAL_HEIGHT * 0.955;
@@ -461,19 +490,87 @@ export class ModeSelect implements Scene {
     if (this.toast) this.drawToast(ctx);
   }
 
-  private drawResume(ctx: CanvasRenderingContext2D): void {
-    const r = this.resumeRect;
-    fillRoundRect(ctx, r, 16, this.pressed === 'resume' ? 'rgba(217,164,65,0.2)' : 'rgba(18,30,56,0.78)');
-    strokeRoundRect(ctx, r, 16, COLORS.gold, 1.5);
-    drawText(ctx, 'CONTINUE SAVED GAME', r.x + 28, r.y + 38, {
-      font: FONTS.body(24, 700),
-      color: COLORS.goldBright,
-      letterSpacing: 2,
+  /**
+   * Resume, not Continue: each mode has its own fifteen slots plus an
+   * autosave, so continuing is a choice of mode and then of slot.
+   */
+  private drawResumeRow(ctx: CanvasRenderingContext2D): void {
+    const row: Array<[Rect, string, string, string]> = [
+      [this.loadFreeRect, 'load:free', 'RESUME FREE PLAY', this.params?.freeSaveLabel ?? ''],
+      [this.loadStoryRect, 'load:story', 'RESUME STORY', this.params?.storySaveLabel ?? ''],
+    ];
+    for (const [r, id, label, detail] of row) {
+      const empty = detail.length === 0;
+      const down = this.pressed === id;
+      fillRoundRect(
+        ctx,
+        { ...r, y: r.y + (down ? 2 : 0) },
+        18,
+        empty ? 'rgba(14,22,42,0.6)' : 'rgba(24,36,64,0.85)',
+      );
+      strokeRoundRect(
+        ctx,
+        { ...r, y: r.y + (down ? 2 : 0) },
+        18,
+        empty ? 'rgba(120,138,170,0.16)' : 'rgba(212,175,55,0.5)',
+        empty ? 1 : 1.4,
+      );
+      drawText(ctx, label, r.x + 20, r.y + 38 + (down ? 2 : 0), {
+        font: FONTS.body(15, 700),
+        color: empty ? 'rgba(143,160,190,0.5)' : COLORS.gold,
+        letterSpacing: 1.6,
+        maxWidth: r.w - 40,
+      });
+      drawText(ctx, empty ? 'Nothing saved yet' : detail, r.x + 20, r.y + 70 + (down ? 2 : 0), {
+        font: FONTS.body(19, 500),
+        color: empty ? 'rgba(143,160,190,0.42)' : 'rgba(226,219,204,0.92)',
+        maxWidth: r.w - 40,
+      });
+      drawText(ctx, empty ? 'NEW GAME ↑' : '15 SLOTS + AUTO', r.x + 20, r.y + 96 + (down ? 2 : 0), {
+        font: FONTS.body(12, 600),
+        color: 'rgba(143,160,190,0.55)',
+        letterSpacing: 1.2,
+      });
+    }
+  }
+
+  /** Top-right gear: settings are global, not tied to either mode. */
+  private drawSettingsButton(ctx: CanvasRenderingContext2D): void {
+    const r = this.settingsRect;
+    const down = this.pressed === 'settings';
+    fillRoundRect(ctx, { ...r, y: r.y + (down ? 2 : 0) }, 22, 'rgba(18,30,58,0.72)');
+    strokeRoundRect(ctx, { ...r, y: r.y + (down ? 2 : 0) }, 22, 'rgba(120,138,170,0.22)', 1.2);
+    const cx = r.x + r.w / 2;
+    const cy = r.y + r.h / 2 + (down ? 2 : 0);
+    ctx.save();
+    ctx.strokeStyle = COLORS.gold;
+    ctx.lineWidth = 2.4;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * 13, cy + Math.sin(a) * 13);
+      ctx.lineTo(cx + Math.cos(a) * 20, cy + Math.sin(a) * 20);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+    ctx.fillStyle = COLORS.gold;
+    ctx.fill();
+    ctx.restore();
+    drawText(ctx, 'SETTINGS', cx, cy + 38, {
+      font: FONTS.body(11, 600),
+      color: 'rgba(159,174,199,0.75)',
+      align: 'center',
+      letterSpacing: 1,
     });
-    drawText(ctx, 'One slot per mode · checksum verified on load', r.x + 28, r.y + 68, {
-      font: FONTS.body(19),
-      color: COLORS.textMuted,
-    });
+  }
+
+  private flash(message: string): void {
+    this.toast = message;
+    this.toastUntil = this.now + 2400;
   }
 
   private renderFree(ctx: CanvasRenderingContext2D): void {
@@ -775,13 +872,16 @@ export class ModeSelect implements Scene {
   }
 
   private drawCard(ctx: CanvasRenderingContext2D, card: ModeCard): void {
+    // Idle breath: a two-pixel float and a warm top sheen. Enough to feel
+    // alive without turning the menu into a carousel.
+    const breathe = Math.sin(this.now / 1400 + (card.id === 'story' ? 1.6 : 0)) * 1.5;
     const isPressed = this.pressed === card.id;
     const r = card.rect;
-    const y = r.y + (isPressed ? 4 : 0);
+    const y = r.y + (isPressed ? 4 : 0) + breathe;
 
     fillRoundRect(ctx, { x: r.x + 6, y: r.y + 14, w: r.w, h: r.h }, 28, 'rgba(0,0,0,0.45)');
 
-    // Glassmorphism: navy at ~65% over the atlas, a faint top sheen, and a
+    // Glassmorphism: navy at ~65% over the atlas, a warm top sheen, and a
     // gold hairline edge. No blur filter: on canvas it is simulated by layer
     // translucency, which is cheaper and keeps the coastlines legible.
     ctx.save();

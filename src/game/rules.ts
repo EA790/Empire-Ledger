@@ -28,6 +28,7 @@ import {
 import { STARTING_RESEARCH_POINTS } from './state';
 import { historicalMap, type HistoricalBorders } from './history';
 import { civColor, civName as historicalName, seedHistoricalWorld } from './historicalSeed';
+import { resourcesFor, type CharacterSheet } from './talents';
 
 export const STARTING_RESOURCES: ResourcePool = {
   food: 120,
@@ -84,6 +85,8 @@ export interface NewGameOptions {
   founding?: boolean;
   /** Opening stock, used when an existing people is chosen in Free Play. */
   startResources?: ResourcePool;
+  /** Free Play talent/trait sheet; its modifiers seed stats and resources. */
+  sheet?: CharacterSheet;
 }
 
 /**
@@ -136,8 +139,16 @@ export function createGame(
     // A new people begins with nothing at all; an inherited empire begins with
     // the era strength published for it in civs.json.
     resources: opts.founding
-      ? { food: 0, coin: 0, manpower: 0, influence: 0 }
-      : { ...(opts.startResources ?? STARTING_RESOURCES) },
+      ? {
+          food: 0,
+          coin: opts.sheet ? resourcesFor(opts.sheet).coin : 0,
+          manpower: 0,
+          influence: opts.sheet ? resourcesFor(opts.sheet).influence : 0,
+        }
+      : {
+          ...(opts.startResources ?? STARTING_RESOURCES),
+          ...(opts.sheet ? { influence: resourcesFor(opts.sheet).influence } : {}),
+        },
     income: { ...NO_INCOME },
     researchPoints: STARTING_RESEARCH_POINTS,
     researchIncome: 0,
@@ -156,6 +167,7 @@ export function createGame(
     rng: rng.getState(),
     eraId: opts.eraId ?? eraForYear(data.eras, opts.startDate.year),
     activeCivs,
+    ...(opts.sheet ? { sheet: opts.sheet } : {}),
   };
   return recomputeIncome(state, data);
 }
