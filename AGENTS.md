@@ -60,3 +60,18 @@ freecode reads this file before every change. Add anything it should always reme
   `choose()` refuses a gated branch the run cannot meet; the UI shows
   `LOCKED · NEEDS <stat>` instead of dimming silently. `tools/story_readme.py`
   regenerates `data/stories/README-<codename>.md` from the same blocks.
+
+## Audio
+- All sound is synthesised: `src/audio/mix.ts` holds the pure decisions (levels,
+  scene routing, bed material) and `src/audio/engine.ts` the Web Audio graph.
+  No audio assets exist, so nothing needs to be added to the APK.
+- Music is scheduled ahead on `AudioContext.currentTime`, never on frame time.
+  If timing sounds wrong, suspect the scheduler in `tick()`, not the animation loop.
+- `audio.unlock()` must run from a user gesture (first pointer/key/touch). The bed
+  requested before that gesture is remembered in `wanted` and started on unlock.
+- A switched-off audio bus must ramp to an exact `0` (linear ramp). Do not use
+  `setTargetAtTime` for mute: it approaches zero asymptotically and reads as
+  "quiet" rather than "off" in tests.
+- `audio.probe(ms)` returns peak RMS at the master bus; `audio.debug()` reports
+  the live gains. Use both to prove sound exists in a headless browser.
+- Scene music is routed by `bedForScene` in `main.ts`; add a new screen there.

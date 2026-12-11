@@ -28,6 +28,7 @@ import {
 import { clearSave, saveLocation } from '../game/save';
 import { clearStory } from '../game/storySaves';
 import { drawAtlasBackdrop } from '../ui/backdrop';
+import { audio } from '../audio/engine';
 import { drawSoftCard, drawText, fillRoundRect, rectContains, strokeRoundRect, wrapText } from '../ui/draw';
 
 export interface SettingsParams {
@@ -238,6 +239,8 @@ export class SettingsScene implements Scene {
 
   private commit(): void {
     saveSettings(this.values);
+    // Audible immediately: dragging Music volume changes the room you are in.
+    audio.applySettings(this.values);
     this.params?.onChanged?.(this.values);
   }
 

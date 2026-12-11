@@ -13,6 +13,7 @@ import type { Scene, SceneHost } from '../core/router';
 import { COLORS, FONTS, LOGICAL_HEIGHT, LOGICAL_WIDTH, TOP_SAFE_PX } from '../core/theme';
 import { drawText, fillRoundRect, rectContains } from '../ui/draw';
 import { DebugHud } from '../ui/hud';
+import { audio } from '../audio/engine';
 import { CityCamera } from '../city/camera';
 import { drawCity, pickTile } from '../city/renderer';
 import { warmSprites, warmTextures } from '../city/textures';
@@ -522,6 +523,7 @@ export class CityScene implements Scene {
     if (!def) return;
     const check = canPlace(this.tiles, this.data.buildings, def.id, x, y);
     if (!check.ok) {
+      audio.sfx('deny');
       this.showToast(check.reason ?? 'Cannot build here');
       return;
     }
@@ -529,10 +531,12 @@ export class CityScene implements Scene {
     const store = normalizeStore(city.materials);
     const missing = materialGapText(store, def.cost.materials, this.meta);
     if (missing) {
+      audio.sfx('deny');
       this.showToast(`Need ${missing} — buy the gap from a caravan`);
       return;
     }
     stampBuilding(this.tiles, check.cells, def.id, def.workers);
+    audio.sfx('build');
     state.cities[city.id] = {
       ...city,
       map: this.tiles,

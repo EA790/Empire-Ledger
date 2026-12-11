@@ -26,6 +26,7 @@ import { WarScene } from './scenes/WarScene';
 import { makeDate } from './core/histDate';
 import { hashSeed } from './core/rng';
 import { formatName } from './game/names';
+import { audio, installAudio } from './audio/engine';
 import { loadData, renderErrorCard } from './data/loader';
 import { listSaves } from './game/save';
 import { setBottomSafe } from './ui/mapHud';
@@ -378,6 +379,9 @@ function boot(): void {
 
   const input = new InputManager(viewport, canvas, (ev) => router.handlePointer(ev));
   input.setTapHandler((x, y) => {
+    // Every completed tap is a press somewhere; the engine decides whether it
+    // is audible from the interface-ticks and effects settings.
+    audio.sfx('tap');
     if (hud.toggleAt(x, y)) hud.visible = !hud.visible;
   });
   input.attach();
@@ -425,6 +429,16 @@ function boot(): void {
     if (change.to === 'ModeSelect') void refreshResumeLabels();
   });
 
+  // Music follows the screen: menu, campaign or map.
+  installAudio(() => router.currentName);
+  router.listeners.push((change) => audio.setScene(change.to));
+  // The opening screen is pushed through a fade, so it may not exist yet when
+  // the listeners are attached. Sync once it has settled.
+  setTimeout(() => audio.setScene(router.currentName), 260);
+  router.listeners.push((change) => {
+    if (change.to === 'ModeSelect') setTimeout(() => audio.setScene(router.currentName), 60);
+  });
+
   // Dev-only QA handle (stripped from production builds).
   if (import.meta.env.DEV) {
     (window as unknown as { __EMPIRE__: unknown }).__EMPIRE__ = {
@@ -438,6 +452,7 @@ function boot(): void {
       mapScene,
       openStory,
       storyScene: () => router.currentScene as unknown as StoryScene | null,
+      audio,
     };
   }
 }

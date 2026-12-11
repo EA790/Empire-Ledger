@@ -10,6 +10,7 @@ import type { Scene, SceneHost } from '../core/router';
 import { COLORS, FONTS, LOGICAL_HEIGHT, LOGICAL_WIDTH, TOP_SAFE_PX } from '../core/theme';
 import { drawButton, drawText, fillRoundRect, rectContains, strokeRoundRect } from '../ui/draw';
 import type { WarDetail, SideMath } from '../game/war';
+import { audio } from '../audio/engine';
 
 export interface BattleParams {
   detail: WarDetail;
@@ -33,6 +34,8 @@ export class BattleScene implements Scene {
     this.params = (params as BattleParams) ?? null;
     this.detailsOpen = false;
     this.pressed = null;
+    // Opening the report is the moment the blow lands.
+    audio.sfx('hit');
   }
 
   exit(): void {}

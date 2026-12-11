@@ -14,6 +14,7 @@ import { COLORS, FONTS, LOGICAL_HEIGHT, LOGICAL_WIDTH, TOP_SAFE_PX } from '../co
 import { drawText, fillRoundRect, wrapText } from '../ui/draw';
 import { endingFor, type FreeEnding } from '../game/talents';
 import { loadSettings, type SettingsValues } from '../game/settings';
+import { audio } from '../audio/engine';
 import { DebugHud } from '../ui/hud';
 import { RegionSheet } from '../ui/regionSheet';
 import {
@@ -122,6 +123,7 @@ export class StrategicMapScene implements Scene {
   private orderingStack: string | null = null;
   private saveTimer = 0;
   private saveStatus = '';
+  private victoryChimed = false;
 
   // --- clock
   private playing = true;
@@ -391,6 +393,7 @@ export class StrategicMapScene implements Scene {
     if (stackId) {
       const stack = this.state.stacks.find((s) => s.id === stackId);
       if (stack?.owner === this.state.player.civId) {
+        audio.sfx('select');
         this.openArmy(stack.regionId, stackId);
         return;
       }
@@ -447,6 +450,7 @@ export class StrategicMapScene implements Scene {
       return;
     }
 
+    audio.sfx('select');
     this.sheet.show(hitRegion, this.state, {
       onFound: (id) => this.found(id),
       onClose: () => this.sheet.hide(),
@@ -790,6 +794,10 @@ export class StrategicMapScene implements Scene {
       this.playing = false;
       const ending = this.freeEnding();
       this.showToast(ending ? `VICTORY — ${ending.title}` : `VICTORY — ${p.label}`);
+      if (!this.victoryChimed) {
+        this.victoryChimed = true;
+        audio.sfx('victory');
+      }
       return;
     }
 
