@@ -36,14 +36,19 @@ export interface LandmassGeo {
   polygon: ProjectedPolygon;
 }
 
+/**
+ * Muted beige/olive land. The palette is deliberately low-saturation so the
+ * ocean stays the dominant colour and gold player borders are the brightest
+ * thing on screen. These are land tints, not biome illustrations.
+ */
 const BIOME_TINT: Record<Biome, string> = {
-  desert: '#b08a4a',
-  steppe: '#8d9455',
-  forest: '#4a6b47',
-  mountain: '#7b7468',
-  coast: '#3f7480',
-  river: '#447a63',
-  fertile: '#7d8f4a',
+  desert: '#C9B78C',
+  steppe: '#B4B183',
+  forest: '#95A07B',
+  mountain: '#B7B0A0',
+  coast: '#C6BC96',
+  river: '#A6B388',
+  fertile: '#B0B17E',
 };
 
 export function biomeTint(biome: Biome): string {

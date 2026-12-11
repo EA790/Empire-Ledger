@@ -45,7 +45,7 @@ function newGame(seed = 'test-seed'): GameState {
 describe('Game creation', () => {
   it('starts on the historical map with the authored pool', () => {
     const s = newGame();
-    expect(Object.keys(s.regions)).toHaveLength(44);
+    expect(Object.keys(s.regions).length).toBeGreaterThan(120);
     // 336 BCE resolves to the Achaemenid snapshot: Persia and rivals hold land.
     expect(s.regions.persia?.owner).toBe('persia');
     expect(s.regions.gaul?.owner).toBeNull();

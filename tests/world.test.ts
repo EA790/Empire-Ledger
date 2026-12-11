@@ -32,28 +32,31 @@ if (!loaded.ok) throw new Error('shipped data failed to load');
 const data = loaded.data;
 const model = new WorldModel(data.world, data.places);
 
-describe('Projection — Mercator', () => {
-  const proj = new Projection({ north: 63, south: -34, west: -17, east: 127 });
+describe('Projection — Equal Earth (whole planet)', () => {
+  const proj = new Projection({ north: 90, south: -90, west: -180, east: 180 });
 
-  it('maps the west/north corner to the origin', () => {
-    const p = proj.project(-17, 63);
+  it('maps the west edge and equator to the left edge', () => {
+    const p = proj.project(-180, 0);
     expect(p.x).toBeCloseTo(0, 6);
-    expect(p.y).toBeCloseTo(0, 6);
+    expect(p.y).toBeGreaterThan(0);
   });
 
-  it('maps the east/south corner to width/height', () => {
-    const p = proj.project(127, -34);
+  it('maps the east edge to the width', () => {
+    const p = proj.project(180, 0);
     expect(p.x).toBeCloseTo(proj.width, 5);
-    expect(p.y).toBeCloseTo(proj.height, 5);
   });
 
-  it('compresses latitude away from the equator (Mercator stretch)', () => {
-    const equator = proj.project(0, 0);
-    const near = proj.project(0, 10);
-    const far = proj.project(0, 50);
-    // y grows southward; higher latitudes stretch so gaps grow away from 0.
-    expect(Math.abs(near.y - equator.y)).toBeGreaterThan(0);
-    expect(Math.abs(far.y - near.y)).toBeGreaterThan(Math.abs(near.y - equator.y) * 3);
+  it('keeps both poles finite and inside the frame', () => {
+    for (const lat of [90, -90, 85, -85, 70, -70]) {
+      const p = proj.project(0, lat);
+      expect(Number.isFinite(p.x)).toBe(true);
+      expect(Number.isFinite(p.y)).toBe(true);
+      expect(p.y).toBeGreaterThanOrEqual(0);
+      expect(p.y).toBeLessThanOrEqual(proj.height + 0.001);
+    }
+    // North of the equator is above it, south below.
+    expect(proj.project(0, 80).y).toBeLessThan(proj.project(0, 0).y);
+    expect(proj.project(0, -80).y).toBeGreaterThan(proj.project(0, 0).y);
   });
 
   it('round-trips project -> unproject', () => {
@@ -68,7 +71,7 @@ describe('Projection — Mercator', () => {
   it('precomputes polygon bboxes', () => {
     const poly = proj.projectPolygon([[0, 0], [10, 0], [10, 10], [0, 10]]);
     expect(poly.bbox.minX).toBeCloseTo(proj.project(0, 0).x, 6);
-    expect(poly.bbox.maxX).toBeCloseTo(proj.project(10, 10).x, 6);
+    expect(poly.bbox.maxX).toBeCloseTo(proj.project(10, 0).x, 6);
     expect(poly.path.startsWith('M')).toBe(true);
     expect(poly.path.endsWith('Z')).toBe(true);
   });
@@ -213,8 +216,11 @@ describe('Camera', () => {
 });
 
 describe('WorldModel', () => {
-  it('projects all 44 regions and 48 places without NaN', () => {
-    expect(model.regions).toHaveLength(44);
+  it('projects every region and place without NaN', () => {
+    expect(model.regions.length).toBeGreaterThan(120);
+    expect(model.regions.map((r) => r.id)).toEqual(
+      expect.arrayContaining(['iberia', 'japan', 'hawaii', 'antarctica']),
+    );
     expect(model.places).toHaveLength(48);
     for (const r of model.regions) {
       expect(Number.isFinite(r.label.x)).toBe(true);

@@ -36,6 +36,23 @@ const asPath = (p: AnyPath): Path2D => p as Path2D;
 
 let cache: { model: WorldModel; paths: CachedPaths } | null = null;
 
+/**
+ * Enemy borders read as muted red, not their bright civ colour: the map is a
+ * document first and a scoreboard second.
+ */
+function mutedBorder(color: string): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(color.trim());
+  if (!m) return '#8C3A3A';
+  const n = parseInt(m[1]!, 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  // Pull toward a desaturated brick red and darken slightly.
+  const mix = (c: number, target: number) => Math.round(c * 0.45 + target * 0.55);
+  const to2 = (v: number) => v.toString(16).padStart(2, '0');
+  return `#${to2(mix(r, 140))}${to2(mix(g, 58))}${to2(mix(b, 58))}`;
+}
+
 function makePath(d: string): AnyPath {
   return typeof Path2D !== 'undefined' ? new Path2D(d) : d;
 }
@@ -87,13 +104,12 @@ export function drawMap(
     );
   };
 
-  // Sea: a cool, deep field so warm land and gold borders pop.
-  // Water: a clear blue with depth, not black. Two stops give a shallow-shelf
-  // feel at the top of the viewport and deeper water below.
+  // Ocean: the deep-navy ground colour, warmed very slightly at the top so
+  // the water still has depth at a glance. Nothing here competes with gold.
   const sea = ctx.createLinearGradient(0, 0, 0, h);
-  sea.addColorStop(0, '#1d4f74');
-  sea.addColorStop(0.55, '#16405f');
-  sea.addColorStop(1, '#0f3049');
+  sea.addColorStop(0, '#101B36');
+  sea.addColorStop(0.55, '#0A1128');
+  sea.addColorStop(1, '#070D1E');
   ctx.fillStyle = sea;
   ctx.fillRect(0, 0, w, h);
 
@@ -109,7 +125,9 @@ export function drawMap(
   for (const l of model.landmasses) {
     const path = paths.land.get(l.id);
     if (!path || !camera.isVisible(l.polygon.bbox)) continue;
-    ctx.fillStyle = '#33452f';
+    // Coastal shelf: a slightly darker olive than any biome tint, so gaps
+    // between Voronoi cells read as shallow water over land, not holes.
+    ctx.fillStyle = '#6F6C58';
     ctx.fill(asPath(path));
   }
 
@@ -124,8 +142,10 @@ export function drawMap(
 
     const owner = ownerOf(state, r.id);
     if (owner) {
+      // Faint ownership wash only: the border carries the message, so the
+      // land keeps its beige/olive reading underneath.
       ctx.save();
-      ctx.globalAlpha = 0.42;
+      ctx.globalAlpha = owner === state.player.civId ? 0.24 : 0.3;
       ctx.fillStyle = colorFor(owner);
       ctx.fill(asPath(path));
       ctx.restore();
@@ -142,7 +162,7 @@ export function drawMap(
   // Thin neutral seams so neighbouring cells of the same owner stay legible.
   const seam = 1.1 / camera.scale;
   ctx.lineWidth = seam;
-  ctx.strokeStyle = 'rgba(10,9,7,0.45)';
+  ctx.strokeStyle = 'rgba(10,17,40,0.35)';
   for (const r of visible) {
     const path = paths.region.get(r.id);
     if (path) ctx.stroke(asPath(path));
@@ -153,24 +173,39 @@ export function drawMap(
   const owned = visible.filter((r) => ownerOf(state, r.id));
   if (owned.length > 0) {
     const width = Math.max(3.2, 5.6 / Math.max(0.55, camera.scale));
-    for (const r of owned) {
+    // Enemies first, then the player, so your own gold line is never buried
+    // under a neighbour's stroke where two empires share an edge.
+    const ordered = [...owned].sort((a, b) => {
+      const ap = ownerOf(state, a.id) === state.player.civId ? 1 : 0;
+      const bp = ownerOf(state, b.id) === state.player.civId ? 1 : 0;
+      return ap - bp;
+    });
+    for (const r of ordered) {
       const path = paths.region.get(r.id);
       if (!path) continue;
       const owner = ownerOf(state, r.id)!;
+      const mine = owner === state.player.civId;
+      ctx.save();
       // Dark casing under the colour keeps the stroke readable over any biome.
       ctx.lineWidth = width * 1.9;
-      ctx.strokeStyle = 'rgba(6,5,4,0.5)';
+      ctx.strokeStyle = mine ? 'rgba(4,8,18,0.6)' : 'rgba(6,5,4,0.35)';
       ctx.stroke(asPath(path));
-      ctx.lineWidth = width;
-      ctx.strokeStyle = colorFor(owner);
+      ctx.lineWidth = mine ? width * 1.35 : width * 0.9;
+      ctx.strokeStyle = mine ? COLORS.gold : mutedBorder(colorFor(owner));
+      if (mine) {
+        // Subtle glow, the one place on the map that emits light.
+        ctx.shadowColor = 'rgba(212,175,55,0.55)';
+        ctx.shadowBlur = 14 / Math.max(0.4, camera.scale);
+      }
       ctx.stroke(asPath(path));
+      ctx.restore();
     }
   }
 
   // Coastline: bright, twice the seam width, drawn last so it caps borders at
   // the water's edge and the map reads as land against sea.
   ctx.lineWidth = 2.4 / camera.scale;
-  ctx.strokeStyle = 'rgba(226,208,166,0.5)';
+  ctx.strokeStyle = 'rgba(240,230,206,0.55)';
   for (const l of model.landmasses) {
     const path = paths.land.get(l.id);
     if (path && camera.isVisible(l.polygon.bbox)) ctx.stroke(asPath(path));

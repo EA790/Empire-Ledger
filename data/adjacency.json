@@ -1,265 +1,999 @@
 {
-  "version": 1,
+  "version": 2,
   "adjacency": {
     "iberia": [
       "gaul",
+      "baleares",
       "mauretania",
-      "numidia"
+      "helvetia"
     ],
     "gaul": [
       "iberia",
-      "germania",
-      "italia",
+      "helvetia",
+      "baleares",
+      "frisia",
       "britannia"
     ],
     "britannia": [
       "gaul",
+      "frisia",
+      "germania",
+      "helvetia",
       "hibernia",
-      "germania"
+      "alba"
     ],
     "hibernia": [
+      "alba",
+      "scandinavia",
+      "finland",
       "britannia"
     ],
     "germania": [
+      "frisia",
+      "baltic",
       "scandinavia",
-      "gaul",
+      "helvetia",
       "britannia"
     ],
     "italia": [
+      "noricum",
       "sicilia",
+      "helvetia",
       "illyria",
-      "gaul",
-      "macedonia",
-      "graecia",
-      "dacia",
-      "numidia"
+      "sardinia"
     ],
     "sicilia": [
       "italia",
-      "numidia",
-      "macedonia"
+      "epirus",
+      "illyria",
+      "moesia",
+      "sardinia"
     ],
     "illyria": [
-      "dacia",
+      "moesia",
+      "epirus",
+      "pannonia",
+      "noricum",
       "italia",
-      "macedonia",
-      "thracia"
+      "sicilia"
     ],
     "macedonia": [
-      "thracia",
+      "epirus",
       "graecia",
-      "italia",
-      "dacia",
-      "illyria",
-      "sicilia"
+      "thracia",
+      "moesia"
     ],
     "graecia": [
       "macedonia",
+      "epirus",
       "thracia",
-      "italia",
-      "anatolia"
+      "crete"
     ],
     "thracia": [
       "macedonia",
-      "dacia",
-      "anatolia",
-      "graecia",
       "scythia",
-      "illyria"
+      "graecia",
+      "moesia",
+      "anatolia",
+      "crete"
     ],
     "dacia": [
-      "illyria",
       "scythia",
-      "thracia",
-      "macedonia",
-      "italia"
+      "moesia",
+      "pannonia",
+      "carpathia"
     ],
     "scythia": [
       "dacia",
       "thracia",
-      "caucasia"
+      "caucasia",
+      "russia_west",
+      "anatolia",
+      "carpathia",
+      "siberia_west",
+      "arctic_siberia"
     ],
     "scandinavia": [
-      "germania"
+      "finland",
+      "germania",
+      "baltic",
+      "frisia",
+      "hibernia",
+      "alba"
     ],
     "anatolia": [
       "caucasia",
-      "mesopotamia",
-      "levant",
-      "arabia",
       "thracia",
-      "graecia",
-      "media"
-    ],
-    "levant": [
-      "aegyptus",
-      "anatolia",
-      "arabia",
-      "mesopotamia",
-      "cyrenaica"
-    ],
-    "mesopotamia": [
-      "media",
-      "arabia",
-      "anatolia",
-      "caucasia",
-      "persia",
-      "levant"
-    ],
-    "arabia": [
-      "aethiopia",
-      "mesopotamia",
-      "nubia",
-      "media",
-      "persia",
-      "anatolia",
-      "levant",
-      "caucasia",
-      "aegyptus"
-    ],
-    "caucasia": [
-      "anatolia",
-      "media",
-      "mesopotamia",
-      "arabia",
+      "crete",
       "scythia"
     ],
-    "persia": [
-      "media",
-      "arabia",
+    "levant": [
       "mesopotamia",
-      "bactria",
+      "aegyptus",
+      "caucasia",
+      "nubia",
+      "arabia",
+      "media"
+    ],
+    "mesopotamia": [
+      "levant",
+      "media",
+      "kwarezm",
+      "caucasia"
+    ],
+    "arabia": [
+      "persia",
+      "aethiopia",
+      "nubia",
+      "levant",
+      "punt"
+    ],
+    "caucasia": [
+      "kwarezm",
+      "anatolia",
+      "levant",
+      "scythia",
+      "mesopotamia",
       "steppe",
-      "sogdiana"
+      "siberia_west"
+    ],
+    "persia": [
+      "arabia",
+      "arachosia",
+      "indus",
+      "punt"
     ],
     "media": [
-      "persia",
+      "kwarezm",
       "mesopotamia",
-      "arabia",
-      "caucasia",
-      "anatolia",
-      "sogdiana"
+      "khorasan",
+      "levant"
     ],
     "bactria": [
-      "steppe",
+      "khorasan",
       "tarim",
+      "ferghana",
+      "arachosia",
       "sogdiana",
-      "persia"
+      "kashmir"
     ],
     "sogdiana": [
-      "steppe",
-      "bactria",
-      "media",
-      "persia"
+      "khorasan",
+      "kwarezm",
+      "ferghana",
+      "bactria"
     ],
     "tarim": [
-      "mongolia",
-      "steppe",
+      "ferghana",
       "bactria",
-      "indus"
+      "arachosia",
+      "kashmir",
+      "steppe",
+      "mongolia",
+      "siberia_east",
+      "kamchatka"
     ],
     "steppe": [
-      "mongolia",
-      "bactria",
-      "han_china",
-      "sogdiana",
+      "kwarezm",
       "tarim",
-      "persia",
-      "indus",
-      "ganges"
+      "ferghana",
+      "caucasia",
+      "siberia_east"
     ],
     "indus": [
-      "steppe",
-      "tarim"
+      "arachosia",
+      "ganges",
+      "kashmir",
+      "tibet",
+      "persia",
+      "deccan"
     ],
     "ganges": [
+      "tibet",
+      "indus",
+      "sichuan",
       "deccan",
-      "steppe"
+      "ceylon"
     ],
     "deccan": [
-      "ganges"
+      "ganges",
+      "ceylon",
+      "tibet",
+      "indus"
     ],
     "mongolia": [
-      "steppe",
-      "tarim"
+      "tarim",
+      "siberia_east",
+      "kamchatka",
+      "ferghana"
     ],
     "han_china": [
-      "steppe",
-      "indochina"
+      "korea",
+      "manchuria",
+      "sichuan",
+      "yangtze",
+      "gobi"
     ],
     "indochina": [
-      "han_china"
+      "lingnan",
+      "malaya",
+      "sichuan",
+      "taiwan",
+      "yangtze",
+      "philippines",
+      "sumatra"
     ],
     "mauretania": [
       "numidia",
+      "iberia",
       "sahara",
-      "iberia"
+      "morocco",
+      "baleares"
     ],
     "numidia": [
       "mauretania",
       "tripolitania",
-      "sicilia",
-      "italia",
-      "iberia"
+      "sahara",
+      "morocco",
+      "sardinia"
     ],
     "tripolitania": [
-      "libya",
       "cyrenaica",
-      "numidia"
+      "numidia",
+      "libya",
+      "sahara"
     ],
     "cyrenaica": [
       "tripolitania",
-      "libya",
       "aegyptus",
-      "levant"
+      "libya",
+      "crete"
     ],
     "aegyptus": [
-      "nubia",
       "levant",
+      "cyrenaica",
       "libya",
-      "cyrenaica",
-      "arabia",
-      "sahara"
-    ],
-    "nubia": [
-      "aegyptus",
-      "arabia",
-      "sahara",
-      "aethiopia",
-      "libya"
-    ],
-    "libya": [
-      "tripolitania",
-      "aegyptus",
-      "cyrenaica",
-      "sahara",
       "nubia"
     ],
-    "aethiopia": [
+    "nubia": [
+      "libya",
+      "aethiopia",
       "arabia",
+      "aegyptus",
+      "levant",
+      "darfur"
+    ],
+    "libya": [
+      "nubia",
+      "tripolitania",
+      "aegyptus",
+      "cyrenaica"
+    ],
+    "aethiopia": [
+      "punt",
+      "arabia",
+      "nubia",
+      "azania"
+    ],
+    "azania": [
+      "punt",
+      "darfur",
+      "mozambique",
+      "aethiopia",
+      "madagascar"
+    ],
+    "zimbabwe_plateau": [
+      "mozambique",
+      "angola",
+      "congo",
+      "kalahari",
+      "caput",
+      "madagascar",
+      "namibia"
+    ],
+    "caput": [
+      "namibia",
+      "kalahari",
+      "zimbabwe_plateau",
+      "angola",
+      "natal",
+      "tasmania",
+      "antarctica"
+    ],
+    "guinea": [
+      "gold_coast",
+      "sahel",
+      "angola",
+      "bornu",
+      "senegambia",
+      "niger_bend"
+    ],
+    "sahara": [
+      "morocco",
+      "sahel",
+      "niger_bend",
+      "bornu",
+      "mauretania",
+      "numidia",
+      "tripolitania",
+      "gold_coast"
+    ],
+    "alba": [
+      "hibernia",
+      "scandinavia",
+      "finland",
+      "britannia"
+    ],
+    "frisia": [
+      "germania",
+      "gaul",
+      "helvetia",
+      "britannia",
+      "scandinavia"
+    ],
+    "helvetia": [
+      "gaul",
+      "frisia",
+      "baleares",
+      "italia",
+      "iberia",
+      "britannia",
+      "germania",
+      "sardinia"
+    ],
+    "noricum": [
+      "pannonia",
+      "baltic",
+      "italia",
+      "illyria"
+    ],
+    "pannonia": [
+      "noricum",
+      "carpathia",
+      "dacia",
+      "illyria",
+      "moesia"
+    ],
+    "moesia": [
+      "dacia",
+      "illyria",
+      "pannonia",
+      "epirus",
+      "sicilia",
+      "macedonia",
+      "thracia",
+      "carpathia"
+    ],
+    "epirus": [
+      "macedonia",
+      "illyria",
+      "moesia",
+      "graecia",
+      "sicilia"
+    ],
+    "crete": [
+      "anatolia",
+      "graecia",
+      "cyrenaica",
+      "thracia"
+    ],
+    "sardinia": [
+      "numidia",
+      "italia",
+      "helvetia",
+      "sicilia"
+    ],
+    "baleares": [
+      "iberia",
+      "gaul",
+      "helvetia",
+      "mauretania"
+    ],
+    "carpathia": [
+      "pannonia",
+      "dacia",
+      "moesia",
+      "scythia",
+      "russia_west"
+    ],
+    "baltic": [
+      "germania",
+      "noricum",
+      "finland",
+      "russia_west",
+      "scandinavia"
+    ],
+    "finland": [
+      "baltic",
+      "scandinavia",
+      "russia_west",
+      "ural",
+      "hibernia",
+      "alba"
+    ],
+    "russia_west": [
+      "finland",
+      "baltic",
+      "scythia",
+      "carpathia",
+      "ural",
+      "siberia_west",
+      "arctic_siberia"
+    ],
+    "ural": [
+      "finland",
+      "russia_west",
+      "arctic_siberia",
+      "siberia_west"
+    ],
+    "siberia_west": [
+      "arctic_siberia",
+      "scythia",
+      "russia_west",
+      "caucasia",
+      "ural"
+    ],
+    "siberia_east": [
+      "mongolia",
+      "tarim",
+      "ferghana",
+      "steppe",
+      "kamchatka",
+      "alaska"
+    ],
+    "kamchatka": [
+      "mongolia",
+      "tarim",
+      "siberia_east",
+      "manchuria"
+    ],
+    "arctic_siberia": [
+      "siberia_west",
+      "russia_west",
+      "ural",
+      "scythia"
+    ],
+    "manchuria": [
+      "korea",
+      "han_china",
+      "gobi",
+      "tibet",
+      "kamchatka"
+    ],
+    "korea": [
+      "han_china",
+      "yangtze",
+      "manchuria",
+      "sichuan",
+      "japan"
+    ],
+    "japan": [
+      "yangtze",
+      "taiwan",
+      "korea",
+      "lingnan"
+    ],
+    "tibet": [
+      "ganges",
+      "sichuan",
+      "deccan",
+      "manchuria",
+      "indus",
+      "ceylon",
+      "gobi"
+    ],
+    "sichuan": [
+      "tibet",
+      "ganges",
+      "indochina",
+      "han_china",
+      "korea",
+      "lingnan",
+      "ceylon"
+    ],
+    "yangtze": [
+      "korea",
+      "lingnan",
+      "han_china",
+      "indochina",
+      "japan",
+      "taiwan"
+    ],
+    "lingnan": [
+      "indochina",
+      "taiwan",
+      "yangtze",
+      "sichuan",
+      "japan",
+      "philippines"
+    ],
+    "taiwan": [
+      "lingnan",
+      "indochina",
+      "japan",
+      "yangtze",
+      "philippines"
+    ],
+    "philippines": [
+      "borneo",
+      "lingnan",
+      "indochina",
+      "taiwan"
+    ],
+    "sumatra": [
+      "malaya",
+      "java",
+      "borneo",
+      "indochina"
+    ],
+    "java": [
+      "sumatra",
+      "borneo",
+      "sulawesi",
+      "malaya",
+      "australia_west",
+      "australia_south"
+    ],
+    "borneo": [
+      "sulawesi",
+      "java",
+      "sumatra",
+      "malaya",
+      "philippines"
+    ],
+    "sulawesi": [
+      "borneo",
+      "java",
+      "new_guinea",
+      "australia_north"
+    ],
+    "malaya": [
+      "sumatra",
+      "indochina",
+      "borneo",
+      "java"
+    ],
+    "ceylon": [
+      "deccan",
+      "ganges",
+      "tibet",
+      "sichuan"
+    ],
+    "kashmir": [
+      "tarim",
+      "bactria",
+      "arachosia",
+      "indus",
+      "gobi"
+    ],
+    "arachosia": [
+      "tarim",
+      "indus",
+      "persia",
+      "bactria",
+      "kashmir"
+    ],
+    "khorasan": [
+      "bactria",
+      "sogdiana",
+      "media",
+      "ferghana"
+    ],
+    "kwarezm": [
+      "media",
+      "caucasia",
+      "mesopotamia",
+      "steppe",
+      "sogdiana"
+    ],
+    "ferghana": [
+      "tarim",
+      "khorasan",
+      "bactria",
+      "sogdiana",
+      "steppe",
+      "mongolia",
+      "siberia_east"
+    ],
+    "gobi": [
+      "manchuria",
+      "han_china",
+      "tibet",
+      "kashmir"
+    ],
+    "morocco": [
+      "sahara",
+      "senegambia",
+      "numidia",
+      "mauretania"
+    ],
+    "sahel": [
+      "niger_bend",
+      "gold_coast",
+      "guinea",
+      "sahara",
+      "senegambia"
+    ],
+    "senegambia": [
+      "sahel",
+      "gold_coast",
+      "morocco",
+      "guinea"
+    ],
+    "gold_coast": [
+      "guinea",
+      "sahel",
+      "senegambia",
+      "sahara"
+    ],
+    "niger_bend": [
+      "sahel",
+      "sahara",
+      "bornu",
+      "guinea"
+    ],
+    "bornu": [
+      "darfur",
+      "niger_bend",
+      "guinea",
+      "congo",
+      "sahara"
+    ],
+    "darfur": [
+      "bornu",
+      "congo",
       "azania",
       "nubia"
     ],
-    "azania": [
+    "punt": [
+      "azania",
       "aethiopia",
-      "zimbabwe_plateau"
+      "arabia",
+      "persia",
+      "madagascar"
     ],
-    "zimbabwe_plateau": [
+    "madagascar": [
+      "mozambique",
+      "azania",
+      "zimbabwe_plateau",
+      "punt",
+      "tasmania"
+    ],
+    "mozambique": [
+      "zimbabwe_plateau",
+      "congo",
+      "azania",
+      "madagascar"
+    ],
+    "angola": [
+      "guinea",
+      "congo",
+      "zimbabwe_plateau",
+      "namibia",
       "caput",
-      "azania"
+      "kalahari"
     ],
-    "caput": [
+    "congo": [
+      "darfur",
+      "angola",
+      "bornu",
+      "mozambique",
+      "zimbabwe_plateau",
+      "kalahari"
+    ],
+    "namibia": [
+      "angola",
+      "caput",
+      "kalahari",
       "zimbabwe_plateau"
     ],
-    "guinea": [
-      "sahara"
+    "kalahari": [
+      "angola",
+      "caput",
+      "zimbabwe_plateau",
+      "congo",
+      "namibia"
     ],
-    "sahara": [
-      "mauretania",
-      "nubia",
-      "libya",
-      "aegyptus",
-      "guinea"
+    "natal": [
+      "antarctica",
+      "tasmania",
+      "patagonia",
+      "caput"
+    ],
+    "alaska": [
+      "pacific_northwest",
+      "great_plains",
+      "iroquoia",
+      "mississippi",
+      "arctic_canada",
+      "new_england",
+      "siberia_east"
+    ],
+    "arctic_canada": [
+      "new_england",
+      "iroquoia",
+      "alaska",
+      "pacific_northwest"
+    ],
+    "pacific_northwest": [
+      "mississippi",
+      "alaska",
+      "iroquoia",
+      "great_plains",
+      "arctic_canada",
+      "new_england"
+    ],
+    "california": [
+      "southwest",
+      "texas",
+      "mexico_central",
+      "oaxaca",
+      "great_basin",
+      "hawaii"
+    ],
+    "great_basin": [
+      "texas",
+      "southwest",
+      "california",
+      "mississippi"
+    ],
+    "southwest": [
+      "texas",
+      "mexico_central",
+      "california",
+      "oaxaca",
+      "great_basin",
+      "hawaii"
+    ],
+    "great_plains": [
+      "iroquoia",
+      "alaska",
+      "florida",
+      "pacific_northwest",
+      "mississippi"
+    ],
+    "mississippi": [
+      "pacific_northwest",
+      "florida",
+      "great_plains",
+      "iroquoia",
+      "alaska",
+      "great_basin"
+    ],
+    "iroquoia": [
+      "great_plains",
+      "pacific_northwest",
+      "new_england",
+      "alaska",
+      "arctic_canada",
+      "mississippi"
+    ],
+    "new_england": [
+      "arctic_canada",
+      "iroquoia",
+      "pacific_northwest",
+      "alaska"
+    ],
+    "florida": [
+      "mississippi",
+      "great_plains",
+      "cuba",
+      "hispaniola"
+    ],
+    "texas": [
+      "southwest",
+      "mexico_central",
+      "great_basin",
+      "yucatan",
+      "california",
+      "cuba"
+    ],
+    "mexico_central": [
+      "southwest",
+      "oaxaca",
+      "texas",
+      "yucatan",
+      "california",
+      "hawaii"
+    ],
+    "yucatan": [
+      "oaxaca",
+      "central_america",
+      "mexico_central",
+      "cuba",
+      "texas"
+    ],
+    "oaxaca": [
+      "yucatan",
+      "mexico_central",
+      "central_america",
+      "southwest",
+      "california",
+      "hawaii"
+    ],
+    "central_america": [
+      "yucatan",
+      "colombia",
+      "oaxaca",
+      "ecuador"
+    ],
+    "cuba": [
+      "hispaniola",
+      "florida",
+      "yucatan",
+      "texas"
+    ],
+    "hispaniola": [
+      "cuba",
+      "florida",
+      "venezuela",
+      "colombia"
+    ],
+    "colombia": [
+      "central_america",
+      "venezuela",
+      "ecuador",
+      "amazon",
+      "hispaniola"
+    ],
+    "venezuela": [
+      "guiana",
+      "amazon",
+      "colombia",
+      "andes",
+      "hispaniola"
+    ],
+    "guiana": [
+      "amazon",
+      "brazil_north",
+      "venezuela",
+      "mato_grosso"
+    ],
+    "amazon": [
+      "brazil_north",
+      "guiana",
+      "ecuador",
+      "venezuela",
+      "colombia",
+      "mato_grosso",
+      "andes",
+      "altiplano"
+    ],
+    "brazil_north": [
+      "amazon",
+      "guiana",
+      "mato_grosso",
+      "brazil_coast"
+    ],
+    "brazil_coast": [
+      "paraguay",
+      "brazil_north",
+      "pampas",
+      "mato_grosso"
+    ],
+    "mato_grosso": [
+      "andes",
+      "brazil_north",
+      "amazon",
+      "altiplano",
+      "guiana",
+      "brazil_coast",
+      "pampas",
+      "chile"
+    ],
+    "paraguay": [
+      "chile",
+      "brazil_coast",
+      "pampas",
+      "altiplano"
+    ],
+    "pampas": [
+      "paraguay",
+      "chile",
+      "brazil_coast",
+      "mato_grosso",
+      "patagonia"
+    ],
+    "patagonia": [
+      "antarctica",
+      "natal",
+      "pampas",
+      "chile"
+    ],
+    "chile": [
+      "paraguay",
+      "altiplano",
+      "pampas",
+      "mato_grosso",
+      "patagonia"
+    ],
+    "andes": [
+      "mato_grosso",
+      "amazon",
+      "altiplano",
+      "ecuador",
+      "venezuela"
+    ],
+    "altiplano": [
+      "mato_grosso",
+      "andes",
+      "chile",
+      "amazon",
+      "paraguay"
+    ],
+    "ecuador": [
+      "amazon",
+      "colombia",
+      "andes",
+      "central_america"
+    ],
+    "australia_north": [
+      "australia_east",
+      "new_guinea",
+      "sulawesi",
+      "australia_west",
+      "australia_south",
+      "new_zealand",
+      "fiji"
+    ],
+    "australia_west": [
+      "australia_south",
+      "java",
+      "australia_east",
+      "australia_north",
+      "new_zealand"
+    ],
+    "australia_east": [
+      "new_zealand",
+      "australia_north",
+      "australia_west",
+      "australia_south",
+      "new_guinea",
+      "fiji"
+    ],
+    "australia_south": [
+      "australia_west",
+      "australia_east",
+      "australia_north",
+      "java",
+      "new_zealand"
+    ],
+    "tasmania": [
+      "natal",
+      "antarctica",
+      "caput",
+      "madagascar"
+    ],
+    "new_zealand": [
+      "australia_east",
+      "australia_north",
+      "australia_south",
+      "australia_west",
+      "fiji"
+    ],
+    "new_guinea": [
+      "australia_north",
+      "sulawesi",
+      "fiji",
+      "australia_east"
+    ],
+    "fiji": [
+      "new_guinea",
+      "australia_north",
+      "australia_east",
+      "new_zealand"
+    ],
+    "hawaii": [
+      "mexico_central",
+      "southwest",
+      "oaxaca",
+      "california"
+    ],
+    "antarctica": [
+      "patagonia",
+      "natal",
+      "tasmania",
+      "caput"
     ]
   }
 }

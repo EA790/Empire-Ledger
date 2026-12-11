@@ -512,6 +512,879 @@
       "tin": 0,
       "iron": 0,
       "marble": 1
+    },
+    "alba": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "frisia": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "helvetia": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "noricum": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "pannonia": {
+      "wood": 2,
+      "stone": 1,
+      "clay": 2,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "moesia": {
+      "wood": 2,
+      "stone": 1,
+      "clay": 2,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "epirus": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "crete": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "sardinia": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "baleares": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "carpathia": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "baltic": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "finland": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "russia_west": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "ural": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "siberia_west": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "siberia_east": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "kamchatka": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "arctic_siberia": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "manchuria": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "korea": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "japan": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "tibet": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "sichuan": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 4,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "yangtze": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 4,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "lingnan": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "taiwan": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "philippines": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "sumatra": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "java": {
+      "wood": 2,
+      "stone": 1,
+      "clay": 2,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "borneo": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "sulawesi": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "malaya": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "ceylon": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "kashmir": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "arachosia": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "khorasan": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "kwarezm": {
+      "wood": 0,
+      "stone": 1,
+      "clay": 2,
+      "copper": 1,
+      "tin": 1,
+      "iron": 0,
+      "marble": 0
+    },
+    "ferghana": {
+      "wood": 2,
+      "stone": 1,
+      "clay": 2,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "gobi": {
+      "wood": 0,
+      "stone": 1,
+      "clay": 2,
+      "copper": 1,
+      "tin": 1,
+      "iron": 0,
+      "marble": 0
+    },
+    "morocco": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "sahel": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "senegambia": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "gold_coast": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "niger_bend": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 4,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "bornu": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "darfur": {
+      "wood": 0,
+      "stone": 1,
+      "clay": 2,
+      "copper": 1,
+      "tin": 1,
+      "iron": 0,
+      "marble": 0
+    },
+    "punt": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "madagascar": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "mozambique": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "angola": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "congo": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "namibia": {
+      "wood": 0,
+      "stone": 1,
+      "clay": 2,
+      "copper": 1,
+      "tin": 1,
+      "iron": 0,
+      "marble": 0
+    },
+    "kalahari": {
+      "wood": 0,
+      "stone": 1,
+      "clay": 2,
+      "copper": 1,
+      "tin": 1,
+      "iron": 0,
+      "marble": 0
+    },
+    "natal": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "alaska": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "arctic_canada": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "pacific_northwest": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "california": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "great_basin": {
+      "wood": 0,
+      "stone": 1,
+      "clay": 2,
+      "copper": 1,
+      "tin": 1,
+      "iron": 0,
+      "marble": 0
+    },
+    "southwest": {
+      "wood": 0,
+      "stone": 1,
+      "clay": 2,
+      "copper": 1,
+      "tin": 1,
+      "iron": 0,
+      "marble": 0
+    },
+    "great_plains": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "mississippi": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 4,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "iroquoia": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "new_england": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "florida": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "texas": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "mexico_central": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "yucatan": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "oaxaca": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "central_america": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "cuba": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "hispaniola": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "colombia": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "venezuela": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "guiana": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "amazon": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "brazil_north": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "brazil_coast": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "mato_grosso": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "paraguay": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 4,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "pampas": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "patagonia": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "chile": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "andes": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "altiplano": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "ecuador": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
+    },
+    "australia_north": {
+      "wood": 1,
+      "stone": 0,
+      "clay": 1,
+      "copper": 1,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "australia_west": {
+      "wood": 0,
+      "stone": 1,
+      "clay": 2,
+      "copper": 1,
+      "tin": 1,
+      "iron": 0,
+      "marble": 0
+    },
+    "australia_east": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "australia_south": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "tasmania": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "new_zealand": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "new_guinea": {
+      "wood": 3,
+      "stone": 0,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 0
+    },
+    "fiji": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "hawaii": {
+      "wood": 1,
+      "stone": 1,
+      "clay": 1,
+      "copper": 0,
+      "tin": 0,
+      "iron": 0,
+      "marble": 1
+    },
+    "antarctica": {
+      "wood": 0,
+      "stone": 3,
+      "clay": 0,
+      "copper": 2,
+      "tin": 0,
+      "iron": 2,
+      "marble": 2
     }
   },
   "recipes": [

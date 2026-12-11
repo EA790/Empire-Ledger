@@ -82,9 +82,9 @@ export const LandmassSchema = z.strictObject({
 });
 
 export const WorldSchema = z.strictObject({
-  version: z.literal(3),
+  version: z.literal(4),
   name: z.string().min(1),
-  projection: z.literal('mercator'),
+  projection: z.literal('equalearth'),
   bounds: z.strictObject({
     north: z.number().min(-90).max(90),
     south: z.number().min(-90).max(90),
@@ -353,7 +353,7 @@ export const RecipesSchema = z.strictObject({
 });
 
 export const AdjacencySchema = z.strictObject({
-  version: z.literal(1),
+  version: z.literal(2),
   adjacency: z.record(id, z.array(id)),
 });
 

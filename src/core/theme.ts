@@ -38,22 +38,34 @@ export function syncLayoutTokens(): void {
 }
 
 export const COLORS = {
-  backdrop: '#08070a',
-  parchment: '#efe2c8',
-  parchmentDim: '#c9b8a1',
-  ink: '#231a12',
-  gold: '#d9a441',
-  goldBright: '#f3c766',
-  crimson: '#a6293a',
-  verdigris: '#3f7d6b',
-  sky: '#1a2533',
-  panel: '#17110d',
-  panelRaised: '#211811',
-  hairline: '#3a2b1f',
-  text: '#f3e6d0',
-  textMuted: '#a08d78',
-  danger: '#d9563f',
-  positive: '#7bbf8a',
+  /** Deep navy ground. Every screen sits on this. */
+  backdrop: '#0A1128',
+  /** Glass panels: navy at partial alpha over the map or painting behind. */
+  glass: 'rgba(18,30,58,0.62)',
+  glassEdge: 'rgba(212,175,55,0.22)',
+  parchment: '#F0E6CE',
+  parchmentDim: '#C9BCA4',
+  ink: '#0A1128',
+  gold: '#D4AF37',
+  goldBright: '#F0D36B',
+  goldDim: '#9A7E27',
+  /** Second accent: steel blue for secondary actions and water depth. */
+  steel: '#4A6FA5',
+  steelBright: '#7C9BC9',
+  crimson: '#8C3A3A',
+  verdigris: '#3F7D6B',
+  sky: '#12203C',
+  ocean: '#0A1128',
+  land: '#B9AE8E',
+  landOlive: '#A3A27C',
+  landDim: '#8C876B',
+  panel: '#101A31',
+  panelRaised: '#17233D',
+  hairline: '#27395C',
+  text: '#E8E2D4',
+  textMuted: '#8FA0BE',
+  danger: '#C25A4A',
+  positive: '#7BBF8A',
 } as const;
 
 /** Danger zone geometry, in fractions of logical height. */
@@ -101,10 +113,10 @@ export interface SafeAreaInsets {
 export const ZERO_INSETS: SafeAreaInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 export const FONTS = {
-  display: (size: number, weight: number | string = 600) =>
-    `${weight} ${size}px "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif`,
+  display: (size: number, weight: number | string = 700) =>
+    `${weight} ${size}px "Playfair Display", Georgia, "Times New Roman", serif`,
   body: (size: number, weight: number | string = 400) =>
-    `${weight} ${size}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`,
+    `${weight} ${size}px Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`,
   mono: (size: number, weight: number | string = 500) =>
     `${weight} ${size}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`,
 } as const;

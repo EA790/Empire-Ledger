@@ -1,7 +1,12 @@
 /**
- * Geo + Mercator projection. Everything is precomputed once at load:
+ * Geo + Equal Earth projection. Everything is precomputed once at load:
  * lng/lat -> "map space" pixels, bounding boxes, and polygon point arrays.
  * Hit testing then happens in map space with no per-frame trig.
+ *
+ * Equal Earth rather than Mercator because the map is the whole planet: under
+ * Mercator the poles run to infinity and Antarctica cannot be drawn at all.
+ * Equal Earth keeps every continent's area roughly proportional and folds the
+ * poles into finite arcs, so the Arctic and Antarctica are both playable.
  */
 
 export interface LngLat {
@@ -36,40 +41,83 @@ export interface ProjectedPolygon {
 
 export const MAP_WIDTH = 2400;
 
-function mercatorY(lat: number): number {
-  const clamped = Math.max(-85, Math.min(85, lat));
-  return Math.log(Math.tan(Math.PI / 4 + (clamped * Math.PI) / 360));
+/** Equal Earth constants (Savrič, Patterson & Jenny, 2018). */
+const EE_A1 = 1.340264;
+const EE_A2 = -0.081106;
+const EE_A3 = 0.000893;
+const EE_A4 = 0.003796;
+const EE_M = Math.sqrt(3) / 2;
+
+/** Project a point to normalized Equal Earth coordinates (x in [-1,1]-ish). */
+function equalEarth(lng: number, lat: number): { x: number; y: number } {
+  const phi = (Math.max(-90, Math.min(90, lat)) * Math.PI) / 180;
+  const lam = (lng * Math.PI) / 180;
+  const theta = Math.asin(EE_M * Math.sin(phi));
+  const t2 = theta * theta;
+  const t6 = t2 * t2 * t2;
+  const denom = EE_M * (EE_A1 + 3 * EE_A2 * t2 + t6 * (7 * EE_A3 + 9 * EE_A4 * t2));
+  return {
+    x: (lam * Math.cos(theta)) / denom,
+    y: theta * (EE_A1 + EE_A2 * t2 + t6 * (EE_A3 + EE_A4 * t2)),
+  };
+}
+
+/** Inverse Equal Earth: map point back to lng/lat, used by reverse taps. */
+function equalEarthInverse(x: number, y: number): { lng: number; lat: number } {
+  let theta = y;
+  let t2 = 0;
+  for (let i = 0; i < 8; i++) {
+    t2 = theta * theta;
+    const t6 = t2 * t2 * t2;
+    const denom = EE_A1 + 3 * EE_A2 * t2 + t6 * (7 * EE_A3 + 9 * EE_A4 * t2);
+    const f = theta * (EE_A1 + EE_A2 * t2 + t6 * (EE_A3 + EE_A4 * t2)) - y;
+    const df = denom;
+    theta -= f / (df || 1e-9);
+  }
+  t2 = theta * theta;
+  const t6 = t2 * t2 * t2;
+  const denom = EE_M * (EE_A1 + 3 * EE_A2 * t2 + t6 * (7 * EE_A3 + 9 * EE_A4 * t2));
+  const lat = (Math.asin(Math.sin(theta) / EE_M) * 180) / Math.PI;
+  const lng = ((x * denom) / Math.cos(theta)) * 180 / Math.PI;
+  return { lng, lat };
 }
 
 export class Projection {
   readonly bounds: Bounds;
   readonly width: number;
   readonly height: number;
-  private readonly xRange: number;
   private readonly yNorth: number;
   private readonly ySouth: number;
 
   constructor(bounds: Bounds) {
     this.bounds = bounds;
-    this.xRange = Math.max(1e-6, bounds.east - bounds.west);
-    this.yNorth = mercatorY(bounds.north);
-    this.ySouth = mercatorY(bounds.south);
+    // Use projected extremes, so the frame exactly contains the map.
+    const nw = equalEarth(bounds.west, bounds.north);
+    const se = equalEarth(bounds.east, bounds.south);
+    const eq = equalEarth(bounds.west, 0);
+    this.yNorth = Math.max(nw.y, equalEarth(bounds.west, 0).y, se.y);
+    this.ySouth = Math.min(equalEarth(0, bounds.south).y, equalEarth(bounds.east, bounds.north).y, se.y);
     const yRange = Math.max(1e-6, this.yNorth - this.ySouth);
+    const xRange = Math.max(1e-6, se.x - eq.x);
     this.width = MAP_WIDTH;
-    this.height = (MAP_WIDTH * yRange) / ((this.xRange * Math.PI) / 180);
+    this.height = (MAP_WIDTH * yRange) / xRange;
   }
 
   project(lng: number, lat: number): WorldPoint {
-    const x = ((lng - this.bounds.west) / this.xRange) * this.width;
-    const y = ((this.yNorth - mercatorY(lat)) / (this.yNorth - this.ySouth)) * this.height;
+    const p = equalEarth(lng, lat);
+    const origin = equalEarth(this.bounds.west, 0);
+    const right = equalEarth(this.bounds.east, 0);
+    const x = ((p.x - origin.x) / Math.max(1e-9, right.x - origin.x)) * this.width;
+    const y = ((this.yNorth - p.y) / (this.yNorth - this.ySouth)) * this.height;
     return { x, y };
   }
 
   unproject(x: number, y: number): LngLat {
-    const lng = this.bounds.west + (x / this.width) * this.xRange;
-    const my = this.yNorth - (y / this.height) * (this.yNorth - this.ySouth);
-    const lat = (Math.atan(Math.exp(my)) * 360) / Math.PI - 90;
-    return { lng, lat };
+    const origin = equalEarth(this.bounds.west, 0);
+    const right = equalEarth(this.bounds.east, 0);
+    const ex = origin.x + (x / this.width) * (right.x - origin.x);
+    const ey = this.yNorth - (y / this.height) * (this.yNorth - this.ySouth);
+    return equalEarthInverse(ex, ey);
   }
 
   /**
