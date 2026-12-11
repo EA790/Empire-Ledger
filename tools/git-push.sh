@@ -22,4 +22,6 @@ if ! ssh -F .secrets/ssh_config -T git@github.com 2>&1 | grep -q "successfully a
   exit 1
 fi
 
-git push -u origin main
+# The auth check above uses -F, but a bare `git push` would ignore that config
+# and fall back to the default key and known_hosts. Point git at the same file.
+GIT_SSH_COMMAND="ssh -F .secrets/ssh_config" git push -u origin main
