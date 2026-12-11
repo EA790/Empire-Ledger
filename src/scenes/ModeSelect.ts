@@ -21,6 +21,7 @@ import type { GameData } from '../data/schemas';
 import type { WinCondition, WinKind } from '../game/state';
 import { eraForYear } from '../game/rules';
 import { hashSeed } from '../core/rng';
+import { drawAtlasBackdrop } from '../ui/backdrop';
 
 interface ModeCard {
   id: 'free' | 'story';
@@ -149,7 +150,7 @@ export class ModeSelect implements Scene {
         title: 'Story Mode',
         copy: 'Live a real figure’s life from birth, season by season. At fate nodes, take the canon path or diverge.',
         rect: { x: gutter, y: panelTop + cardH + gap, w, h: cardH },
-        accent: COLORS.crimson,
+        accent: COLORS.gold,
       },
     ];
 
@@ -389,52 +390,54 @@ export class ModeSelect implements Scene {
 
   render(ctx: CanvasRenderingContext2D): void {
     const cx = LOGICAL_WIDTH / 2;
-    const g = ctx.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
-    g.addColorStop(0, '#12100f');
-    g.addColorStop(0.55, '#0d0b09');
-    g.addColorStop(1, '#08070a');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    // Faded ancient atlas under a navy wash. Real coastlines, buried deep
+    // enough that they texture the glass rather than compete with it.
+    drawAtlasBackdrop(ctx, this.data.world, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
-    // Faint cartographic rings, then slow gold dust. The particles are a pure
-    // function of the clock and their index, so they drift without any state
-    // and never depend on Math.random (which would break determinism).
-    ctx.save();
-    ctx.strokeStyle = 'rgba(217,164,65,0.07)';
-    ctx.lineWidth = 1.5;
-    for (let i = 1; i <= 5; i++) {
-      ctx.beginPath();
-      ctx.ellipse(cx, 300, 180 + i * 95, 90 + i * 42, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+    // Slow gold dust. A pure function of the clock and the particle index, so
+    // it drifts without state and never depends on Math.random.
     const t = this.now / 1000;
     for (let i = 0; i < 70; i++) {
       const seed = (i * 2654435761) % 4294967296;
       const px = (seed % 1080) + Math.sin(t * 0.16 + i) * 14;
       const py = ((seed >> 11) % LOGICAL_HEIGHT) + ((t * (6 + (i % 5))) % 260);
       const a = 0.05 + 0.16 * (0.5 + 0.5 * Math.sin(t * 0.5 + i * 1.7));
-      ctx.fillStyle = `rgba(217,164,65,${a.toFixed(3)})`;
+      ctx.fillStyle = `rgba(212,175,55,${a.toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(px, py % LOGICAL_HEIGHT, i % 7 === 0 ? 2.2 : 1.3, 0, Math.PI * 2);
       ctx.fill();
     }
-    // Vignette: darker at the edges, so the cards read as lit from the centre.
-    const vg = ctx.createRadialGradient(cx, LOGICAL_HEIGHT * 0.42, LOGICAL_HEIGHT * 0.18, cx, LOGICAL_HEIGHT * 0.42, LOGICAL_HEIGHT * 0.78);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,0.55)');
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+    // Logo: royal gold, serif, wide-tracked. A hairline flourish above and a
+    // small steel-blue strapline below keep it from reading as a plain title.
+    ctx.save();
+    ctx.strokeStyle = 'rgba(212,175,55,0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - 210, 96);
+    ctx.lineTo(cx - 34, 96);
+    ctx.moveTo(cx + 34, 96);
+    ctx.lineTo(cx + 210, 96);
+    ctx.stroke();
+    ctx.fillStyle = COLORS.gold;
+    ctx.beginPath();
+    ctx.moveTo(cx, 88);
+    ctx.lineTo(cx + 9, 96);
+    ctx.lineTo(cx, 104);
+    ctx.lineTo(cx - 9, 96);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
 
-    drawText(ctx, 'STORIES OF EMPIRES', cx, 170, {
-      font: FONTS.display(56, 700),
-      color: COLORS.parchment,
+    drawText(ctx, 'STORIES OF EMPIRES', cx, 176, {
+      font: FONTS.display(58, 700),
+      color: COLORS.gold,
       align: 'center',
-      letterSpacing: 10,
+      letterSpacing: 6,
     });
-    drawText(ctx, 'ONE WORLD · THREE LAYERS · EVERY CENTURY', cx, 226, {
-      font: FONTS.body(21, 500),
-      color: COLORS.textMuted,
+    drawText(ctx, 'ONE WORLD · THREE LAYERS · EVERY CENTURY', cx, 230, {
+      font: FONTS.body(20, 500),
+      color: COLORS.steelBright,
       align: 'center',
       letterSpacing: 3.4,
     });
@@ -460,7 +463,7 @@ export class ModeSelect implements Scene {
 
   private drawResume(ctx: CanvasRenderingContext2D): void {
     const r = this.resumeRect;
-    fillRoundRect(ctx, r, 16, this.pressed === 'resume' ? 'rgba(217,164,65,0.2)' : 'rgba(30,23,17,0.9)');
+    fillRoundRect(ctx, r, 16, this.pressed === 'resume' ? 'rgba(217,164,65,0.2)' : 'rgba(18,30,56,0.78)');
     strokeRoundRect(ctx, r, 16, COLORS.gold, 1.5);
     drawText(ctx, 'CONTINUE SAVED GAME', r.x + 28, r.y + 38, {
       font: FONTS.body(24, 700),
@@ -480,8 +483,8 @@ export class ModeSelect implements Scene {
   }
 
   private drawBack(ctx: CanvasRenderingContext2D, label = '‹ BACK'): void {
-    fillRoundRect(ctx, this.backRect, 14, this.pressed === 'back' ? COLORS.panelRaised : 'rgba(28,21,15,0.95)');
-    strokeRoundRect(ctx, this.backRect, 14, COLORS.hairline, 1.5);
+    fillRoundRect(ctx, this.backRect, 14, this.pressed === 'back' ? COLORS.panelRaised : 'rgba(14,24,46,0.82)');
+    strokeRoundRect(ctx, this.backRect, 14, 'rgba(212,175,55,0.3)', 1.5);
     drawText(ctx, label, this.backRect.x + 26, this.backRect.y + 42, {
       font: FONTS.body(22, 600),
       color: COLORS.text,
@@ -519,7 +522,7 @@ export class ModeSelect implements Scene {
         kicker: 'FOUND',
         title: 'Create a New Country',
         body: 'No people, no coin, no food. Send your band to neighbouring cities, spend seasons on the road and live off your supplies until they join you.',
-        accent: COLORS.crimson,
+        accent: COLORS.gold,
         pressed: 'choose:founding',
       },
     ];
@@ -528,7 +531,7 @@ export class ModeSelect implements Scene {
       const r = this.choiceRects[c.id];
       const down = this.pressed === c.pressed;
       fillRoundRect(ctx, { ...r, y: r.y + (down ? 3 : 0) }, 22, down ? 'rgba(34,27,20,0.98)' : 'rgba(20,16,12,0.96)');
-      strokeRoundRect(ctx, r, 22, 'rgba(217,164,65,0.28)', 1.5);
+      strokeRoundRect(ctx, r, 22, 'rgba(212,175,55,0.3)', 1.5);
       ctx.fillStyle = c.accent;
       ctx.fillRect(r.x, r.y, 7, r.h);
       drawText(ctx, c.kicker, r.x + 34, r.y + 46, {
@@ -579,8 +582,8 @@ export class ModeSelect implements Scene {
       if (!r) return;
       const selected = this.existingCivId === civ.id;
       const down = this.pressed === `civ:${i}`;
-      fillRoundRect(ctx, { ...r, y: r.y + (down ? 2 : 0) }, 18, selected ? 'rgba(217,164,65,0.16)' : 'rgba(22,18,13,0.95)');
-      strokeRoundRect(ctx, r, 18, selected ? COLORS.gold : 'rgba(217,164,65,0.18)', selected ? 2.5 : 1.2);
+      fillRoundRect(ctx, { ...r, y: r.y + (down ? 2 : 0) }, 18, selected ? 'rgba(212,175,55,0.14)' : 'rgba(18,29,52,0.82)');
+      strokeRoundRect(ctx, r, 18, selected ? COLORS.gold : 'rgba(212,175,55,0.26)', selected ? 2.5 : 1.2);
       // Civ colour tab, so the roster reads like a legend on a map.
       ctx.fillStyle = civ.color;
       ctx.fillRect(r.x, r.y, r.w, 5);
@@ -612,7 +615,7 @@ export class ModeSelect implements Scene {
     const ready = this.existingCivId !== null;
     const r = this.continueRect;
     fillRoundRect(ctx, r, 16, ready ? (this.pressed === 'continue' ? COLORS.goldBright : COLORS.gold) : 'rgba(255,255,255,0.04)');
-    strokeRoundRect(ctx, r, 16, ready ? COLORS.gold : COLORS.hairline, 1.5);
+    strokeRoundRect(ctx, r, 16, ready ? COLORS.gold : 'rgba(212,175,55,0.3)', 1.5);
     drawText(ctx, ready ? 'CONTINUE' : 'PICK A PEOPLE', r.x + r.w / 2, r.y + r.h / 2 + 2, {
       font: FONTS.display(30, 700),
       color: ready ? COLORS.ink : COLORS.textMuted,
@@ -627,8 +630,8 @@ export class ModeSelect implements Scene {
     const cx = LOGICAL_WIDTH / 2;
 
     // Back
-    fillRoundRect(ctx, this.backRect, 14, this.pressed === 'back' ? COLORS.panelRaised : 'rgba(28,21,15,0.95)');
-    strokeRoundRect(ctx, this.backRect, 14, COLORS.hairline, 1.5);
+    fillRoundRect(ctx, this.backRect, 14, this.pressed === 'back' ? COLORS.panelRaised : 'rgba(14,24,46,0.82)');
+    strokeRoundRect(ctx, this.backRect, 14, 'rgba(212,175,55,0.3)', 1.5);
     drawText(ctx, '‹ BACK', this.backRect.x + 26, this.backRect.y + 42, {
       font: FONTS.body(22, 600),
       color: COLORS.text,
@@ -658,28 +661,42 @@ export class ModeSelect implements Scene {
       letterSpacing: 3,
     });
 
-    // Slider
+    // Slider: a thin gold rule, not a chunky track. Spent length is bright
+    // gold, the remainder is the same gold at low alpha, and the thumb is a
+    // solid gold disc with a soft halo.
     const t = this.sliderTrack;
-    fillRoundRect(ctx, { x: t.x, y: t.y, w: t.w, h: t.h }, 6, COLORS.panelRaised);
-    fillRoundRect(ctx, { x: t.x, y: t.y, w: (t.w * this.step) / SLIDER_STEPS, h: t.h }, 6, COLORS.gold);
+    const midY = t.y + t.h / 2;
+    fillRoundRect(ctx, { x: t.x, y: midY - 2, w: t.w, h: 4 }, 2, 'rgba(212,175,55,0.20)');
+    fillRoundRect(ctx, { x: t.x, y: midY - 2, w: (t.w * this.step) / SLIDER_STEPS, h: 4 }, 2, COLORS.gold);
     for (const era of this.data.eras.eras) {
       const step = sliderStepFromYear(era.startYear);
       const x = t.x + (step / SLIDER_STEPS) * t.w;
-      ctx.strokeStyle = 'rgba(243,230,208,0.35)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(212,175,55,0.35)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(x, t.y - 10);
-      ctx.lineTo(x, t.y + t.h + 10);
+      ctx.moveTo(x, midY - 14);
+      ctx.lineTo(x, midY + 14);
       ctx.stroke();
     }
     const knob = this.sliderKnob;
+    const kx = knob.x + knob.w / 2;
+    const ky = knob.y + knob.h / 2;
+    ctx.save();
+    ctx.shadowColor = 'rgba(212,175,55,0.6)';
+    ctx.shadowBlur = 22;
     ctx.beginPath();
-    ctx.arc(knob.x + knob.w / 2, knob.y + knob.h / 2, 30, 0, Math.PI * 2);
-    ctx.fillStyle = COLORS.goldBright;
+    ctx.arc(kx, ky, 27, 0, Math.PI * 2);
+    ctx.fillStyle = COLORS.gold;
     ctx.fill();
-    ctx.strokeStyle = '#2a1d0e';
-    ctx.lineWidth = 3;
-    ctx.stroke();
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(kx, ky, 27, 0, Math.PI * 2);
+    ctx.fillStyle = COLORS.gold;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(kx, ky, 10, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(10,17,40,0.55)';
+    ctx.fill();
     drawText(ctx, '8000 BCE', t.x, t.y + 62, { font: FONTS.mono(17), color: COLORS.textMuted });
     drawText(ctx, '2026 CE', t.x + t.w, t.y + 62, {
       font: FONTS.mono(17),
@@ -696,19 +713,31 @@ export class ModeSelect implements Scene {
     WIN_OPTIONS.forEach((opt, i) => {
       const r = this.winRects[i]!;
       const active = this.win.kind === opt.kind;
-      fillRoundRect(ctx, r, 14, active ? 'rgba(217,164,65,0.18)' : COLORS.panelRaised);
-      strokeRoundRect(ctx, r, 14, active ? COLORS.gold : COLORS.hairline, active ? 2 : 1);
-      drawText(ctx, opt.label, r.x + r.w / 2, r.y + 42, {
+      const radius = r.h / 2;
+      // Pill tabs. The selected one is solid gold with navy type; the rest are
+      // glass with a gold hairline so the row still belongs to the palette.
+      if (active) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(212,175,55,0.35)';
+        ctx.shadowBlur = 16;
+        fillRoundRect(ctx, r, radius, COLORS.gold);
+        ctx.restore();
+        fillRoundRect(ctx, r, radius, COLORS.gold);
+      } else {
+        fillRoundRect(ctx, r, radius, 'rgba(22,35,61,0.72)');
+        strokeRoundRect(ctx, r, radius, 'rgba(212,175,55,0.28)', 1.5);
+      }
+      drawText(ctx, opt.label, r.x + r.w / 2, r.y + 46, {
         font: FONTS.body(21, 700),
-        color: active ? COLORS.goldBright : COLORS.text,
+        color: active ? COLORS.backdrop : COLORS.text,
         align: 'center',
-        maxWidth: r.w - 14,
+        maxWidth: r.w - 22,
       });
-      drawText(ctx, opt.hint, r.x + r.w / 2, r.y + 78, {
+      drawText(ctx, opt.hint, r.x + r.w / 2, r.y + 80, {
         font: FONTS.body(16),
-        color: COLORS.textMuted,
+        color: active ? 'rgba(10,17,40,0.68)' : COLORS.textMuted,
         align: 'center',
-        maxWidth: r.w - 12,
+        maxWidth: r.w - 18,
       });
     });
 
@@ -721,18 +750,25 @@ export class ModeSelect implements Scene {
       COLORS.textMuted,
     );
 
-    // Start
+    // Start: one large gold pill, per the brief.
     const sr = this.startRect;
     const y = sr.y + (this.pressed === 'start' ? 3 : 0);
-    fillRoundRect(ctx, { x: sr.x, y: sr.y + 6, w: sr.w, h: sr.h }, 20, 'rgba(0,0,0,0.5)');
-    fillRoundRect(ctx, { x: sr.x, y, w: sr.w, h: sr.h }, 20, this.pressed === 'start' ? COLORS.goldBright : COLORS.gold);
-    drawText(ctx, `BEGIN IN ${this.yearLabel()}`, cx, y + 50, {
-      font: FONTS.display(36, 700),
-      color: COLORS.ink,
+    const radius = sr.h / 2;
+    ctx.save();
+    ctx.shadowColor = 'rgba(212,175,55,0.42)';
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 8;
+    fillRoundRect(ctx, { x: sr.x, y, w: sr.w, h: sr.h }, radius, this.pressed === 'start' ? COLORS.goldBright : COLORS.gold);
+    ctx.restore();
+    fillRoundRect(ctx, { x: sr.x, y, w: sr.w, h: sr.h }, radius, this.pressed === 'start' ? COLORS.goldBright : COLORS.gold);
+    drawText(ctx, 'BEGIN', cx, y + 52, {
+      font: FONTS.display(42, 700),
+      color: COLORS.backdrop,
       align: 'center',
+      letterSpacing: 10,
     });
-    drawText(ctx, `${this.eraName()} · ${this.win.kind === 'sandbox' ? 'No win condition' : 'Victory enabled'}`, cx, y + 90, {
-      font: FONTS.body(21, 600),
+    drawText(ctx, `${this.yearLabel()} · ${this.eraName()} · ${this.win.kind === 'sandbox' ? 'No win condition' : 'Victory enabled'}`, cx, y + 88, {
+      font: FONTS.body(19, 600),
       color: 'rgba(35,26,18,0.72)',
       align: 'center',
     });
@@ -743,22 +779,43 @@ export class ModeSelect implements Scene {
     const r = card.rect;
     const y = r.y + (isPressed ? 4 : 0);
 
-    fillRoundRect(ctx, { x: r.x + 6, y: r.y + 12, w: r.w, h: r.h }, 26, 'rgba(0,0,0,0.5)');
-    const grad = ctx.createLinearGradient(r.x, y, r.x + r.w, y + r.h);
-    grad.addColorStop(0, '#1e1712');
-    grad.addColorStop(1, '#14100d');
-    roundRect(ctx, { x: r.x, y, w: r.w, h: r.h }, 26);
+    fillRoundRect(ctx, { x: r.x + 6, y: r.y + 14, w: r.w, h: r.h }, 28, 'rgba(0,0,0,0.45)');
+
+    // Glassmorphism: navy at ~65% over the atlas, a faint top sheen, and a
+    // gold hairline edge. No blur filter: on canvas it is simulated by layer
+    // translucency, which is cheaper and keeps the coastlines legible.
+    ctx.save();
+    roundRect(ctx, { x: r.x, y, w: r.w, h: r.h }, 28);
+    const grad = ctx.createLinearGradient(r.x, y, r.x, y + r.h);
+    grad.addColorStop(0, 'rgba(30,45,80,0.74)');
+    grad.addColorStop(1, 'rgba(13,22,44,0.68)');
     ctx.fillStyle = grad;
     ctx.fill();
-    strokeRoundRect(ctx, { x: r.x, y, w: r.w, h: r.h }, 26, isPressed ? card.accent : COLORS.hairline, 2);
+    ctx.clip();
+    const sheen = ctx.createLinearGradient(0, y, 0, y + 110);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.07)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(r.x, y, r.w, 110);
+    ctx.restore();
+    strokeRoundRect(
+      ctx,
+      { x: r.x, y, w: r.w, h: r.h },
+      28,
+      isPressed ? COLORS.goldBright : 'rgba(212,175,55,0.34)',
+      isPressed ? 2 : 1.5,
+    );
 
     ctx.save();
-    roundRect(ctx, { x: r.x, y, w: r.w, h: r.h }, 26);
+    roundRect(ctx, { x: r.x, y, w: r.w, h: r.h }, 28);
     ctx.clip();
-    ctx.fillStyle = card.accent;
-    ctx.globalAlpha = 0.9;
-    ctx.fillRect(r.x, y, 10, r.h);
-    ctx.globalAlpha = 1;
+    // The gold left border the brief asks for, with just enough glow to lift
+    // the card off the map behind it.
+    ctx.shadowColor = 'rgba(212,175,55,0.5)';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = COLORS.gold;
+    ctx.fillRect(r.x, y, 7, r.h);
+    ctx.shadowBlur = 0;
 
     ctx.translate(r.x + r.w - 150, y + r.h / 2);
     ctx.strokeStyle = card.accent;
@@ -796,7 +853,7 @@ export class ModeSelect implements Scene {
     const textW = r.w - 260;
     drawText(ctx, card.kicker, textX, y + 78, {
       font: FONTS.mono(21, 600),
-      color: card.accent,
+      color: card.id === 'story' ? COLORS.steelBright : COLORS.gold,
       letterSpacing: 5,
     });
     drawText(ctx, card.title, textX, y + 152, {

@@ -119,27 +119,26 @@ export function drawMapHud(
 ): MapHudLayout {
   const layout = mapHudLayout();
 
-  // ---- Top panel: opaque enough to read against any terrain.
+  // ---- Top panel: semi-transparent navy, so terrain still shows through.
   const topGrad = ctx.createLinearGradient(0, 0, 0, layout.mapTop);
-  topGrad.addColorStop(0, 'rgba(10,9,8,0.99)');
-  topGrad.addColorStop(0.86, 'rgba(12,10,8,0.97)');
-  topGrad.addColorStop(1, 'rgba(12,10,8,0.9)');
+  topGrad.addColorStop(0, 'rgba(9,15,34,0.94)');
+  topGrad.addColorStop(0.8, 'rgba(10,17,40,0.84)');
+  topGrad.addColorStop(1, 'rgba(10,17,40,0.70)');
   ctx.fillStyle = topGrad;
   ctx.fillRect(0, 0, LOGICAL_WIDTH, layout.mapTop);
-  // Hairline under the panel, so the map edge is crisp.
-  ctx.fillStyle = 'rgba(217,164,65,0.28)';
+  // Gold hairline under the panel, so the map edge is crisp.
+  ctx.fillStyle = 'rgba(212,175,55,0.26)';
   ctx.fillRect(0, layout.mapTop - 2, LOGICAL_WIDTH, 2);
 
   // Hamburger, top-left safe area.
   const menu = layout.menu;
   const down = pressed === 'menu';
-  fillRoundRect(ctx, { ...menu, y: menu.y + (down ? 3 : 0) }, 16, down ? COLORS.panelRaised : 'rgba(34,26,18,0.98)');
-  strokeRoundRect(ctx, menu, 16, COLORS.hairline, 1.5);
+  fillRoundRect(ctx, { ...menu, y: menu.y + (down ? 3 : 0) }, 16, down ? COLORS.panelRaised : 'rgba(18,30,56,0.86)');
+  strokeRoundRect(ctx, menu, 16, 'rgba(212,175,55,0.28)', 1.5);
   const bx = menu.x + menu.w / 2;
   const by = menu.y + menu.h / 2;
-  ctx.fillStyle = COLORS.parchment;
   for (let i = 0; i < 3; i++) {
-    fillRoundRect(ctx, { x: bx - 22, y: by - 16 + i * 15, w: 44, h: 5 }, 2.5, COLORS.parchment);
+    fillRoundRect(ctx, { x: bx - 22, y: by - 16 + i * 15, w: 44, h: 5 }, 2.5, COLORS.gold);
   }
 
   // Date, centred on the top row.
@@ -162,14 +161,14 @@ export function drawMapHud(
   const stripH = 132;
   const clockLeft = layout.play.x - 20;
   const strip: Rect = { x: 20, y: stripY, w: clockLeft - 20, h: stripH };
-  fillRoundRect(ctx, strip, 16, 'rgba(22,17,12,0.98)');
-  strokeRoundRect(ctx, strip, 16, COLORS.hairline, 1);
+  fillRoundRect(ctx, strip, 16, 'rgba(18,30,56,0.72)');
+  strokeRoundRect(ctx, strip, 16, 'rgba(212,175,55,0.18)', 1);
 
   const cellW = strip.w / 4;
   RES_META.forEach((meta, i) => {
     const x = strip.x + i * cellW;
     if (i > 0) {
-      ctx.fillStyle = 'rgba(58,43,31,0.9)';
+      ctx.fillStyle = 'rgba(74,111,165,0.35)';
       ctx.fillRect(x, strip.y + 16, 1.5, strip.h - 32);
     }
     drawText(ctx, meta.label, x + 18, strip.y + 32, {
@@ -227,11 +226,15 @@ export function drawMapHud(
     { r: layout.speed2, label: '2×', value: 2 as ClockSpeed },
   ]) {
     const active = clock.speed === s.value;
-    fillRoundRect(ctx, s.r, 14, active ? 'rgba(217,164,65,0.26)' : 'rgba(255,255,255,0.05)');
-    strokeRoundRect(ctx, s.r, 14, active ? COLORS.gold : COLORS.hairline, active ? 2 : 1);
+    if (active) {
+      fillRoundRect(ctx, s.r, 14, COLORS.gold);
+    } else {
+      fillRoundRect(ctx, s.r, 14, 'rgba(255,255,255,0.04)');
+      strokeRoundRect(ctx, s.r, 14, 'rgba(212,175,55,0.2)', 1);
+    }
     drawText(ctx, s.label, s.r.x + s.r.w / 2, s.r.y + s.r.h / 2 + 2, {
       font: FONTS.display(30, 700),
-      color: active ? COLORS.goldBright : COLORS.textMuted,
+      color: active ? COLORS.backdrop : COLORS.textMuted,
       align: 'center',
       baseline: 'middle',
     });
@@ -239,43 +242,48 @@ export function drawMapHud(
 
   // ---- Bottom tabs.
   const tray = layout.tray;
-  const trayGrad = ctx.createLinearGradient(0, tray.y - 24, 0, LOGICAL_HEIGHT);
-  trayGrad.addColorStop(0, 'rgba(10,8,7,0)');
-  trayGrad.addColorStop(0.3, 'rgba(13,10,8,0.98)');
-  trayGrad.addColorStop(1, 'rgba(15,11,8,1)');
+  const trayGrad = ctx.createLinearGradient(0, tray.y - 30, 0, LOGICAL_HEIGHT);
+  trayGrad.addColorStop(0, 'rgba(10,17,40,0)');
+  trayGrad.addColorStop(0.35, 'rgba(8,14,32,0.94)');
+  trayGrad.addColorStop(1, 'rgba(7,12,28,1)');
   ctx.fillStyle = trayGrad;
-  ctx.fillRect(0, tray.y - 24, LOGICAL_WIDTH, tray.h + 24);
+  ctx.fillRect(0, tray.y - 30, LOGICAL_WIDTH, tray.h + 30);
 
+  // Simple icon tabs, no boxes: the active one is gold and gets a short gold
+  // rule above it. Everything else recedes to steel grey.
   layout.tabs.forEach((r, i) => {
     const tab = MAP_TABS[i]!;
     const isActive = activeTab === tab.id;
     const isDown = pressed === `tab:${tab.id}`;
-    fillRoundRect(
-      ctx,
-      { ...r, y: r.y + (isDown ? 2 : 0) },
-      14,
-      isActive ? 'rgba(217,164,65,0.2)' : isDown ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.045)',
-    );
-    if (isActive) strokeRoundRect(ctx, r, 14, COLORS.gold, 2);
-    drawText(ctx, tab.glyph, r.x + r.w / 2, r.y + r.h * 0.4, {
-      font: FONTS.body(30, 600),
-      color: isActive ? COLORS.goldBright : COLORS.textMuted,
+    const centre = r.x + r.w / 2;
+    const lift = isDown ? 2 : 0;
+    if (isActive) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(212,175,55,0.45)';
+      ctx.shadowBlur = 14;
+      fillRoundRect(ctx, { x: centre - 34, y: r.y - 3, w: 68, h: 4 }, 2, COLORS.gold);
+      ctx.restore();
+    }
+    drawText(ctx, tab.glyph, centre, r.y + r.h * 0.4 + lift, {
+      font: FONTS.body(32, 600),
+      color: isActive ? COLORS.gold : 'rgba(143,160,190,0.7)',
       align: 'center',
       baseline: 'middle',
     });
-    drawText(ctx, tab.label, r.x + r.w / 2, r.y + r.h * 0.76, {
-      font: FONTS.mono(17, 700),
-      color: isActive ? COLORS.goldBright : COLORS.textMuted,
+    drawText(ctx, tab.label, centre, r.y + r.h * 0.76 + lift, {
+      font: FONTS.mono(16, 700),
+      color: isActive ? COLORS.gold : 'rgba(143,160,190,0.62)',
       align: 'center',
       baseline: 'middle',
-      letterSpacing: 1.2,
+      letterSpacing: 1.4,
     });
   });
 
   // Holding count, in the gap the tray gradient leaves.
-  drawText(ctx, `${ownedCount} REGION${ownedCount === 1 ? '' : 'S'}`, 24, tray.y + 20, {
-    font: FONTS.mono(15, 600),
-    color: 'rgba(160,141,120,0.7)',
+  drawText(ctx, `${ownedCount} REGION${ownedCount === 1 ? '' : 'S'}`, LOGICAL_WIDTH - 24, tray.y + 8, {
+    font: FONTS.mono(14, 600),
+    color: 'rgba(143,160,190,0.55)',
+    align: 'right',
     letterSpacing: 1.6,
   });
 

@@ -79,9 +79,14 @@ export class WarScene implements Scene {
     this.layoutField();
   }
 
+  /** Height of the top bar: title, region, controls and strength bars. */
+  private headerHeight(): number {
+    return TOP_SAFE_PX + 330;
+  }
+
   private layoutField(): void {
-    const top = TOP_SAFE_PX + 250;
-    const bottom = LOGICAL_HEIGHT - 300;
+    const top = this.headerHeight() + 40;
+    const bottom = LOGICAL_HEIGHT - 240;
     const available = bottom - top;
     // Fit the field: width is sqrt(3)*size*cols, height 1.5*size*rows + size.
     const sizeW = (LOGICAL_WIDTH - 60) / (Math.sqrt(3) * (FIELD.cols + 0.5));
@@ -117,15 +122,17 @@ export class WarScene implements Scene {
 
   onPointer(ev: { type: string; x: number; y: number }): void {
     if (ev.type === 'down') {
+      // Once the battle is decided, the overlay owns the screen: only its own
+      // exit button responds, so a tap where PAUSE used to be does nothing.
+      if (this.battle.over) {
+        if (rectContains(this.controls.exit, ev.x, ev.y)) this.pressed = 'exit';
+        return;
+      }
       for (const [k, r] of Object.entries(this.controls)) {
         if (rectContains(r, ev.x, ev.y)) {
           this.pressed = k;
           return;
         }
-      }
-      if (this.battle.over) {
-        if (rectContains(this.controls.exit, ev.x, ev.y)) this.pressed = 'exit';
-        return;
       }
       // Board tap: select one of your units, or order the selected one.
       const h = pixelToHex({ x: ev.x, y: ev.y }, this.layout);
@@ -171,11 +178,11 @@ export class WarScene implements Scene {
   }
 
   render(ctx: CanvasRenderingContext2D): void {
-    // ---- Ground: near-black with a cold wash, so the hex glow reads.
+    // ---- Ground: the deep-navy page colour, so the field belongs to the app.
     const g = ctx.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
-    g.addColorStop(0, '#0a0d12');
-    g.addColorStop(0.5, '#0c1116');
-    g.addColorStop(1, '#07090c');
+    g.addColorStop(0, '#0C1634');
+    g.addColorStop(0.5, COLORS.backdrop);
+    g.addColorStop(1, '#080E20');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
@@ -189,11 +196,12 @@ export class WarScene implements Scene {
         const pulse = breath(this.time * 0.7, (c + r) * 0.5);
         hexPath(ctx, center, this.layout.size * 0.96);
         // A faint fill makes the cells legible without turning into a board game.
-        ctx.fillStyle = `rgba(24,32,40,${(0.12 + pulse * 0.06).toFixed(3)})`;
+        ctx.fillStyle = `rgba(150,160,180,${(0.035 + pulse * 0.025).toFixed(3)})`;
         ctx.fill();
-        const alpha = 0.20 + pulse * 0.10;
-        ctx.strokeStyle = `rgba(216,177,92,${alpha.toFixed(3)})`;
-        ctx.lineWidth = 1 + pulse * 1.1;
+        // Muted grey grid. The only colour on the field comes from the armies.
+        const alpha = 0.16 + pulse * 0.08;
+        ctx.strokeStyle = `rgba(163,174,193,${alpha.toFixed(3)})`;
+        ctx.lineWidth = 1 + pulse * 0.8;
         ctx.stroke();
       }
     }
@@ -204,9 +212,9 @@ export class WarScene implements Scene {
       if (u && u.hp > 0) {
         for (const h of reachable(this.battle, u)) {
           hexPath(ctx, this.hexCenter(h), this.layout.size * 0.9);
-          ctx.fillStyle = 'rgba(216,177,92,0.10)';
+          ctx.fillStyle = 'rgba(74,111,165,0.14)';
           ctx.fill();
-          ctx.strokeStyle = 'rgba(216,177,92,0.42)';
+          ctx.strokeStyle = 'rgba(124,155,201,0.55)';
           ctx.lineWidth = 1.6;
           ctx.stroke();
         }
@@ -224,12 +232,12 @@ export class WarScene implements Scene {
     const top = this.layout.originY - this.layout.size;
     const h = LOGICAL_HEIGHT - 300 - top;
     const left = ctx.createLinearGradient(0, 0, LOGICAL_WIDTH * 0.42, 0);
-    left.addColorStop(0, 'rgba(216,177,92,0.10)');
-    left.addColorStop(1, 'rgba(216,177,92,0)');
+    left.addColorStop(0, 'rgba(74,111,165,0.16)');
+    left.addColorStop(1, 'rgba(74,111,165,0)');
     ctx.fillStyle = left;
     ctx.fillRect(0, top, LOGICAL_WIDTH * 0.42, h);
     const right = ctx.createLinearGradient(LOGICAL_WIDTH, 0, LOGICAL_WIDTH * 0.58, 0);
-    right.addColorStop(0, 'rgba(150,52,52,0.12)');
+    right.addColorStop(0, 'rgba(150,52,52,0.18)');
     right.addColorStop(1, 'rgba(150,52,52,0)');
     ctx.fillStyle = right;
     ctx.fillRect(LOGICAL_WIDTH * 0.58, top, LOGICAL_WIDTH * 0.42, h);
@@ -250,63 +258,65 @@ export class WarScene implements Scene {
       return;
     }
     const mine = u.side === 'player';
-    const base = mine ? COLORS.gold : '#b05050';
-    const glow = mine ? 'rgba(216,177,92,0.5)' : 'rgba(176,80,80,0.5)';
+    // Small circular tokens: blue for your army, red for theirs. The glow sits
+    // at ~20–30% of the army colour, so sides stay readable without shouting.
+    const army = mine ? '#3D6DB5' : '#B04A4A';
+    const armyBright = mine ? '#7C9BC9' : '#D98A8A';
+    const armyDeep = mine ? '#1B3560' : '#5A2222';
+    const glow = mine ? 'rgba(61,109,181,0.28)' : 'rgba(176,74,74,0.28)';
     const selected = this.selected === u.id;
+    const lift = u.strike * size * 0.06;
+    const cx = center.x;
+    const cy = center.y - lift;
+    const radius = size * 0.34;
 
     if (selected) {
       hexPath(ctx, center, size * 0.92);
-      ctx.strokeStyle = COLORS.goldBright;
+      ctx.strokeStyle = armyBright;
       ctx.lineWidth = 3;
       ctx.stroke();
     }
 
-    // Colour halo.
-    const halo = ctx.createRadialGradient(center.x, center.y, 2, center.x, center.y, size * 0.8);
+    // Border glow: a soft disc of the army colour under the token.
+    const halo = ctx.createRadialGradient(cx, cy, radius * 0.6, cx, cy, size * 0.82);
     halo.addColorStop(0, glow);
     halo.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = halo;
-    ctx.fillRect(center.x - size, center.y - size, size * 2, size * 2);
+    ctx.fillRect(cx - size, cy - size, size * 2, size * 2);
 
-    // Token: a rounded shield, slightly lifted when striking.
-    const lift = u.strike * size * 0.07;
-    const w = size * 0.78;
-    const h = size * 0.9;
-    const x = center.x - w / 2;
-    const y = center.y - h / 2 - lift;
+    // Token.
+    ctx.save();
+    ctx.shadowColor = mine ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0.45)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 4;
     ctx.beginPath();
-    ctx.moveTo(x, y + 6);
-    ctx.quadraticCurveTo(x, y, x + 6, y);
-    ctx.lineTo(x + w - 6, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + 6);
-    ctx.lineTo(x + w, y + h * 0.62);
-    ctx.quadraticCurveTo(x + w, y + h, center.x, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h * 0.62);
-    ctx.closePath();
-    ctx.fillStyle = mine ? 'rgba(44,36,22,0.98)' : 'rgba(40,24,24,0.98)';
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    const fill = ctx.createLinearGradient(cx, cy - radius, cx, cy + radius);
+    fill.addColorStop(0, army);
+    fill.addColorStop(1, armyDeep);
+    ctx.fillStyle = fill;
     ctx.fill();
-    ctx.strokeStyle = base;
-    ctx.lineWidth = 2.4;
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = armyBright;
+    ctx.lineWidth = 2.2;
     ctx.stroke();
 
-    drawText(ctx, UNIT_META[u.kind].glyph, center.x, center.y + 2, {
-      font: FONTS.display(size * 0.44, 700),
-      color: base,
+    drawText(ctx, UNIT_META[u.kind].glyph, cx, cy + 1, {
+      font: FONTS.display(radius * 1.05, 700),
+      color: 'rgba(244,240,230,0.92)',
       align: 'center',
       baseline: 'middle',
     });
 
     // Health bar under the token.
-    const barW = w * 0.86;
-    const barX = center.x - barW / 2;
-    const barY = y + h + 5;
-    fillRoundRect(ctx, { x: barX, y: barY, w: barW, h: 4 }, 2, 'rgba(0,0,0,0.6)');
-    fillRoundRect(
-      ctx,
-      { x: barX, y: barY, w: (barW * u.hp) / u.maxHp, h: 4 },
-      2,
-      mine ? COLORS.gold : '#c06060',
-    );
+    const barW = radius * 1.9;
+    const barX = cx - barW / 2;
+    const barY = cy + radius + 7;
+    fillRoundRect(ctx, { x: barX, y: barY, w: barW, h: 5 }, 2.5, 'rgba(0,0,0,0.55)');
+    fillRoundRect(ctx, { x: barX, y: barY, w: (barW * u.hp) / u.maxHp, h: 5 }, 2.5, armyBright);
 
     // Strike flash.
     if (u.strike > 0.15) {
@@ -319,44 +329,53 @@ export class WarScene implements Scene {
 
   private renderHud(ctx: CanvasRenderingContext2D): void {
     const params = this.params;
-    // ---- Header band.
-    ctx.fillStyle = 'rgba(6,8,11,0.92)';
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, TOP_SAFE_PX + 236);
-    drawText(ctx, 'FIELD OF BATTLE', LOGICAL_WIDTH / 2, TOP_SAFE_PX + 40, {
+    const headerH = this.headerHeight();
+
+    // ---- Top bar: semi-transparent navy with a gold hairline underneath.
+    const bar = ctx.createLinearGradient(0, 0, 0, headerH);
+    bar.addColorStop(0, 'rgba(9,15,34,0.97)');
+    bar.addColorStop(0.85, 'rgba(10,17,40,0.9)');
+    bar.addColorStop(1, 'rgba(10,17,40,0.62)');
+    ctx.fillStyle = bar;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, headerH);
+    ctx.fillStyle = 'rgba(212,175,55,0.24)';
+    ctx.fillRect(0, headerH - 2, LOGICAL_WIDTH, 2);
+
+    drawText(ctx, 'FIELD OF BATTLE', LOGICAL_WIDTH / 2, TOP_SAFE_PX + 30, {
       font: FONTS.mono(19, 600),
       color: COLORS.textMuted,
       align: 'center',
       letterSpacing: 6,
     });
-    drawText(ctx, (params?.regionName ?? 'THE FIELD').toUpperCase(), LOGICAL_WIDTH / 2, TOP_SAFE_PX + 106, {
+    drawText(ctx, (params?.regionName ?? 'THE FIELD').toUpperCase(), LOGICAL_WIDTH / 2, TOP_SAFE_PX + 90, {
       font: FONTS.display(50, 700),
-      color: COLORS.parchment,
+      color: COLORS.gold,
       align: 'center',
       maxWidth: LOGICAL_WIDTH - 80,
       letterSpacing: 2,
     });
 
     // Strength bars, one per army.
-    const barY = TOP_SAFE_PX + 148;
+    const barY = TOP_SAFE_PX + 122;
     const barW = (LOGICAL_WIDTH - 120) / 2;
     const p = sideStrength(this.battle, 'player');
     const e = sideStrength(this.battle, 'enemy');
-    this.strengthBar(ctx, 40, barY, barW, params?.playerName ?? 'YOUR ARMY', p, COLORS.gold, 'left');
-    this.strengthBar(ctx, LOGICAL_WIDTH - 40 - barW, barY, barW, params?.enemyName ?? 'THE ENEMY', e, '#c06060', 'right');
+    this.strengthBar(ctx, 40, barY, barW, params?.playerName ?? 'YOUR ARMY', p, '#7C9BC9', 'left');
+    this.strengthBar(ctx, LOGICAL_WIDTH - 40 - barW, barY, barW, params?.enemyName ?? 'THE ENEMY', e, '#D98A8A', 'right');
 
-    // ---- Bottom controls: pause / 1x / 2x, plus exit.
-    const cy = LOGICAL_HEIGHT - 190;
-    const h = 132;
+    // ---- Controls, all in the top bar: withdraw left; pause and speeds right.
+    const cy = TOP_SAFE_PX + 196;
+    const h = 120;
     this.controls.exit = { x: 32, y: cy, w: 210, h };
     this.controls.pause = { x: LOGICAL_WIDTH - 32 - 132 - 12 - 132 - 12 - 200, y: cy, w: 200, h };
     this.controls.speed1 = { x: LOGICAL_WIDTH - 32 - 132 - 12 - 132, y: cy, w: 132, h };
     this.controls.speed2 = { x: LOGICAL_WIDTH - 32 - 132, y: cy, w: 132, h };
 
     const ex = this.controls.exit;
-    fillRoundRect(ctx, ex, 14, this.pressed === 'exit' ? COLORS.panelRaised : 'rgba(255,255,255,0.05)');
-    strokeRoundRect(ctx, ex, 14, COLORS.hairline, 1.2);
+    fillRoundRect(ctx, ex, 14, this.pressed === 'exit' ? COLORS.panelRaised : 'rgba(255,255,255,0.04)');
+    strokeRoundRect(ctx, ex, 14, 'rgba(212,175,55,0.22)', 1.2);
     drawText(ctx, this.battle.over ? 'LEAVE FIELD' : 'WITHDRAW', ex.x + ex.w / 2, ex.y + ex.h / 2 + 2, {
-      font: FONTS.mono(21, 700),
+      font: FONTS.mono(20, 700),
       color: COLORS.textMuted,
       align: 'center',
       baseline: 'middle',
@@ -364,11 +383,20 @@ export class WarScene implements Scene {
     });
 
     const pb = this.controls.pause;
-    fillRoundRect(ctx, pb, 14, this.playing ? 'rgba(255,255,255,0.06)' : COLORS.gold);
-    strokeRoundRect(ctx, pb, 14, COLORS.gold, 1.6);
+    if (this.playing) {
+      fillRoundRect(ctx, pb, 14, 'rgba(255,255,255,0.05)');
+      strokeRoundRect(ctx, pb, 14, 'rgba(212,175,55,0.28)', 1.2);
+    } else {
+      ctx.save();
+      ctx.shadowColor = 'rgba(212,175,55,0.4)';
+      ctx.shadowBlur = 16;
+      fillRoundRect(ctx, pb, 14, COLORS.gold);
+      ctx.restore();
+      fillRoundRect(ctx, pb, 14, COLORS.gold);
+    }
     drawText(ctx, this.playing ? '❚❚  PAUSE' : '▶  PLAY', pb.x + pb.w / 2, pb.y + pb.h / 2 + 2, {
-      font: FONTS.mono(23, 700),
-      color: this.playing ? COLORS.parchment : COLORS.ink,
+      font: FONTS.mono(22, 700),
+      color: this.playing ? COLORS.text : COLORS.backdrop,
       align: 'center',
       baseline: 'middle',
       letterSpacing: 2,
@@ -379,28 +407,49 @@ export class WarScene implements Scene {
       { r: this.controls.speed2, label: '2×', value: 2 as Speed },
     ]) {
       const active = this.speed === s.value && this.playing;
-      fillRoundRect(ctx, s.r, 14, active ? 'rgba(216,177,92,0.24)' : 'rgba(255,255,255,0.05)');
-      strokeRoundRect(ctx, s.r, 14, active ? COLORS.gold : COLORS.hairline, active ? 2 : 1);
+      if (active) {
+        fillRoundRect(ctx, s.r, 14, COLORS.gold);
+      } else {
+        fillRoundRect(ctx, s.r, 14, 'rgba(255,255,255,0.04)');
+        strokeRoundRect(ctx, s.r, 14, 'rgba(212,175,55,0.2)', 1);
+      }
       drawText(ctx, s.label, s.r.x + s.r.w / 2, s.r.y + s.r.h / 2 + 2, {
         font: FONTS.display(30, 700),
-        color: active ? COLORS.goldBright : COLORS.textMuted,
+        color: active ? COLORS.backdrop : COLORS.textMuted,
         align: 'center',
         baseline: 'middle',
       });
     }
 
-    // Ticker: newest event, then the battle timer.
+    // ---- Bottom strip: newest event, the timer, and living counts.
+    const stripH = 108;
+    const stripY = LOGICAL_HEIGHT - stripH;
+    const strip = ctx.createLinearGradient(0, stripY - 20, 0, LOGICAL_HEIGHT);
+    strip.addColorStop(0, 'rgba(8,13,30,0)');
+    strip.addColorStop(0.35, 'rgba(8,13,30,0.92)');
+    strip.addColorStop(1, 'rgba(7,12,28,1)');
+    ctx.fillStyle = strip;
+    ctx.fillRect(0, stripY - 20, LOGICAL_WIDTH, stripH + 20);
+    ctx.fillStyle = 'rgba(212,175,55,0.18)';
+    ctx.fillRect(0, stripY, LOGICAL_WIDTH, 1.5);
+
     if (this.battle.log[0]) {
-      drawText(ctx, this.battle.log[0], 32, cy - 30, {
+      drawText(ctx, this.battle.log[0], 32, stripY + 40, {
         font: FONTS.body(20, 500),
         color: COLORS.textMuted,
-        maxWidth: LOGICAL_WIDTH - 300,
+        maxWidth: LOGICAL_WIDTH - 320,
       });
     }
     const alive = `${living(this.battle, 'player').length} vs ${living(this.battle, 'enemy').length}`;
-    drawText(ctx, alive, LOGICAL_WIDTH - 32, cy - 30, {
+    drawText(ctx, alive, LOGICAL_WIDTH - 32, stripY + 40, {
       font: FONTS.mono(20, 600),
       color: COLORS.textMuted,
+      align: 'right',
+      letterSpacing: 1.5,
+    });
+    drawText(ctx, `${Math.round(this.battle.elapsed)}s`, LOGICAL_WIDTH - 32, stripY + 76, {
+      font: FONTS.mono(16, 600),
+      color: 'rgba(143,160,190,0.6)',
       align: 'right',
       letterSpacing: 1.5,
     });
@@ -408,12 +457,12 @@ export class WarScene implements Scene {
     // ---- Result overlay. Drawn over the field and the normal controls, with
     // its own exit button on top so the only way out is visible.
     if (this.battle.over) {
-      ctx.fillStyle = 'rgba(5,7,10,0.88)';
+      ctx.fillStyle = 'rgba(6,11,26,0.9)';
       ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
       const win = this.battle.winner === 'player';
       drawText(ctx, win ? 'THE FIELD IS YOURS' : 'THE LINE BREAKS', LOGICAL_WIDTH / 2, LOGICAL_HEIGHT * 0.4, {
         font: FONTS.display(58, 700),
-        color: win ? COLORS.goldBright : '#c06060',
+        color: win ? COLORS.goldBright : '#D98A8A',
         align: 'center',
         maxWidth: LOGICAL_WIDTH - 80,
         letterSpacing: 3,
@@ -438,10 +487,10 @@ export class WarScene implements Scene {
 
       const back = { x: 140, y: LOGICAL_HEIGHT * 0.54, w: LOGICAL_WIDTH - 280, h: 118 };
       this.controls.exit = back;
-      fillRoundRect(ctx, back, 16, this.pressed === 'exit' ? COLORS.goldBright : COLORS.gold);
+      fillRoundRect(ctx, back, 59, this.pressed === 'exit' ? COLORS.goldBright : COLORS.gold);
       drawText(ctx, 'RETURN TO REPORT', back.x + back.w / 2, back.y + back.h / 2 + 2, {
-        font: FONTS.display(26, 700),
-        color: COLORS.ink,
+        font: FONTS.display(28, 700),
+        color: COLORS.backdrop,
         align: 'center',
         baseline: 'middle',
         letterSpacing: 2,
