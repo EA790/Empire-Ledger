@@ -42,7 +42,9 @@ import {
   type Talent,
 } from '../game/talents';
 import { drawAtlasBackdrop } from '../ui/backdrop';
-import { drawText, fillRoundRect, rectContains, strokeRoundRect, wrapText } from '../ui/draw';
+import { easeOutCubic } from '../ui/ease';
+import { drawText, fillRoundRect, inflateRect, rectContains, strokeRoundRect, wrapText } from '../ui/draw';
+import { rubberBand, stepScroll } from '../ui/scroll';
 import type { GameData } from '../data/schemas';
 
 export interface CharacterSheetParams {
@@ -66,10 +68,6 @@ const GUTTER = 40;
 const CARD_W = LOGICAL_WIDTH - GUTTER * 2;
 /** Hit rects grow by this much so the sheet is comfortable to tap. */
 const HIT_PAD = 6;
-
-function easeOut(t: number): number {
-  return 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
-}
 
 export class CharacterSheetScene implements Scene {
   readonly name = 'CharacterSheetScene';
@@ -207,15 +205,12 @@ export class CharacterSheetScene implements Scene {
     }
 
     if (!this.dragging) {
-      if (this.scroll < 0 || this.scroll > this.maxScroll) {
-        const target = this.scroll < 0 ? 0 : this.maxScroll;
-        this.scroll += (target - this.scroll) * Math.min(1, (dtMs / 16.667) * 0.18);
-        this.velocity = 0;
-      } else if (Math.abs(this.velocity) > 0.02) {
-        this.scroll = Math.max(0, Math.min(this.maxScroll, this.scroll + this.velocity * (dtMs / 16.667)));
-        this.velocity *= 0.92;
-        this.buildHits();
-      }
+      const before = this.scroll;
+      const next = stepScroll({ scroll: this.scroll, velocity: this.velocity }, this.maxScroll, dtMs);
+      this.scroll = next.scroll;
+      this.velocity = next.velocity;
+      // Hit rects follow the scroll offset, so only rebuild when it moved.
+      if (this.scroll !== before) this.buildHits();
     }
   }
 
@@ -247,7 +242,7 @@ export class CharacterSheetScene implements Scene {
         this.dragging = false;
         return;
       }
-      const hit = this.hits.find((h) => rectContains(inflate(h.rect, HIT_PAD), ev.x, ev.y));
+      const hit = this.hits.find((h) => rectContains(inflateRect(h.rect, HIT_PAD), ev.x, ev.y));
       this.pressed = hit ? `${hit.kind}:${hit.id}` : null;
       return;
     }
@@ -258,9 +253,7 @@ export class CharacterSheetScene implements Scene {
       if (Math.abs(dy) > 8) this.moved = true;
       const raw = this.dragStart - dy;
       // Rubber band past both ends.
-      if (raw < 0) this.scroll = raw * 0.32;
-      else if (raw > this.maxScroll) this.scroll = this.maxScroll + (raw - this.maxScroll) * 0.32;
-      else this.scroll = raw;
+      this.scroll = rubberBand(raw, this.maxScroll);
       this.velocity = -dy / 8;
       this.buildHits();
       return;
@@ -296,7 +289,7 @@ export class CharacterSheetScene implements Scene {
     }
 
     const hit = was ? this.hits.find((h) => `${h.kind}:${h.id}` === was) : undefined;
-    if (!hit || !rectContains(inflate(hit.rect, HIT_PAD), ev.x, ev.y)) return;
+    if (!hit || !rectContains(inflateRect(hit.rect, HIT_PAD), ev.x, ev.y)) return;
 
     if (hit.kind === 'talent') {
       const before = this.sheet.talent;
@@ -498,7 +491,7 @@ export class CharacterSheetScene implements Scene {
 
   private selectionGlow(id: string): number {
     const t = this.anim.get(id);
-    return t === undefined ? 1 : 0.82 + 0.18 * easeOut(t / 320);
+    return t === undefined ? 1 : 0.82 + 0.18 * easeOutCubic(t / 320);
   }
 
   private drawTalentCard(ctx: CanvasRenderingContext2D, talent: Talent, r: Rect): void {
@@ -723,8 +716,3 @@ export class CharacterSheetScene implements Scene {
   }
 }
 
-function inflate(r: Rect, pad: number): Rect {
-  return { x: r.x - pad, y: r.y - pad, w: r.w + pad * 2, h: r.h + pad * 2 };
-}
-
-export { easeOut };

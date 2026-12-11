@@ -24,7 +24,7 @@ import {
   type Rect,
 } from '../core/theme';
 import type { GameData } from '../data/schemas';
-import type { Story, StoryEnding, StoryEvent } from '../data/storySchema';
+import type { Story, StoryEvent } from '../data/storySchema';
 import {
   buildTree,
   choose,
@@ -52,6 +52,16 @@ import {
   TREE_BOX,
   type TreeGeometry,
 } from '../game/treeLayout';
+import { statColor } from '../game/stats';
+import { rubberBand, stepScroll } from '../ui/scroll';
+import {
+  currentCardHeight,
+  endingAccent,
+  endingLabel,
+  epilogueHeight,
+  estimateLines,
+  pastCardHeight,
+} from '../game/timeline';
 import { drawAtlasBackdrop } from '../ui/backdrop';
 import {
   drawText,
@@ -204,23 +214,15 @@ export class StoryScene implements Scene {
     this.now += dtMs;
     if (this.lastLayoutFor !== LOGICAL_HEIGHT) this.layout();
 
-    // Inertia + rubber-band spring for the two scrolling lists.
+    // Inertia + rubber-band spring, shared with the other long lists.
     if (!this.dragging && this.stage !== 'tree' && this.maxScroll >= 0) {
-      const frames = Math.min(3, dtMs / 16.667);
-      const boundsOut = this.scroll < 0 || this.scroll > this.maxScroll;
-      if (boundsOut) {
-        const target = this.scroll < 0 ? 0 : this.maxScroll;
-        this.scroll += (target - this.scroll) * Math.min(1, 0.16 * frames);
-        this.scrollVelocity *= 0.82;
-        if (Math.abs(target - this.scroll) < 0.4) {
-          this.scroll = target;
-          this.scrollVelocity = 0;
-        }
-      } else if (Math.abs(this.scrollVelocity) > 0.02) {
-        this.scroll += this.scrollVelocity * frames;
-        this.scrollVelocity *= 0.93;
-        if (this.scroll < 0 || this.scroll > this.maxScroll) this.scrollVelocity = 0;
-      }
+      const next = stepScroll(
+        { scroll: this.scroll, velocity: this.scrollVelocity },
+        this.maxScroll,
+        dtMs,
+      );
+      this.scroll = next.scroll;
+      this.scrollVelocity = next.velocity;
     }
   }
 
@@ -439,9 +441,7 @@ export class StoryScene implements Scene {
       if (Math.abs(dy) > 10) this.moved = true;
       const raw = this.dragStartScroll - dy;
       const previous = this.scroll;
-      if (raw < 0) this.scroll = raw * 0.34;
-      else if (raw > this.maxScroll) this.scroll = this.maxScroll + (raw - this.maxScroll) * 0.34;
-      else this.scroll = raw;
+      this.scroll = rubberBand(raw, this.maxScroll);
       const dt = Math.max(8, nowMs - this.lastMoveAt);
       this.scrollVelocity = ((this.scroll - previous) / dt) * 16.667;
       this.lastMoveAt = nowMs;
@@ -966,7 +966,7 @@ export class StoryScene implements Scene {
         color: accent,
         letterSpacing: 2,
       });
-      const lines = wrapTextLines(node.title, w - 44, FONTS.display(34, 700)).slice(0, 2);
+      const lines = estimateLines(node.title, w - 44, FONTS.display(34, 700)).slice(0, 2);
       lines.forEach((line, i) => {
         drawText(ctx, line, rect.x + 22, rect.y + 78 + i * 38, {
           font: FONTS.display(34, 700),
@@ -1027,7 +1027,7 @@ export class StoryScene implements Scene {
         letterSpacing: 1.8,
       });
     }
-    const lines = wrapTextLines(node.title, w - 44, FONTS.display(34, 700)).slice(0, 2);
+    const lines = estimateLines(node.title, w - 44, FONTS.display(34, 700)).slice(0, 2);
     lines.forEach((line, i) => {
       drawText(ctx, line, rect.x + 22, rect.y + 76 + i * 38, {
         font: FONTS.display(34, 700),
@@ -1254,13 +1254,6 @@ export class StoryScene implements Scene {
   private drawStatStrip(ctx: CanvasRenderingContext2D, run: CampaignRun, y: number): void {
     const gap = 8;
     const w = (CARD_W - gap * 4) / 5;
-    const tint: Record<string, string> = {
-      smart: '#9BB8E0',
-      looks: '#D9B9A0',
-      happiness: '#7FBF8A',
-      sadness: '#C98C86',
-      fitness: '#C7B27A',
-    };
     STAT_KEYS.forEach((key, i) => {
       const x = GUTTER + i * (w + gap);
       const value = run.stats[key];
@@ -1272,12 +1265,12 @@ export class StoryScene implements Scene {
       });
       drawText(ctx, `${value}`, x + w - 10, y + 27, {
         font: FONTS.body(19, 700),
-        color: tint[key] ?? COLORS.parchment,
+        color: statColor(key, COLORS.parchment),
         align: 'right',
       });
       ctx.fillStyle = 'rgba(143,160,190,0.14)';
       ctx.fillRect(x + 12, y + 33, w - 24, 3);
-      ctx.fillStyle = tint[key] ?? COLORS.gold;
+      ctx.fillStyle = statColor(key, COLORS.gold);
       ctx.fillRect(x + 12, y + 33, (w - 24) * (value / 100), 3);
     });
   }
@@ -1715,78 +1708,4 @@ export class StoryScene implements Scene {
     }
   }
 
-}
-
-/** Wrapping helper that also works when the font is not yet loaded. */
-function wrapTextLines(text: string, width: number, font: string): string[] {
-  // Canvas is unavailable at layout time in tests; approximate 0.5em glyphs.
-  const size = Number(/(\d+)px/.exec(font)?.[1] ?? 28);
-  const perLine = Math.max(8, Math.floor(width / (size * 0.52)));
-  const words = text.split(/\s+/);
-  const lines: string[] = [];
-  let line = '';
-  for (const w of words) {
-    if ((line + ' ' + w).trim().length > perLine && line) {
-      lines.push(line.trim());
-      line = w;
-    } else {
-      line = `${line} ${w}`.trim();
-    }
-  }
-  if (line) lines.push(line);
-  return lines;
-}
-
-function pastCardHeight(event: StoryEvent, textW: number): number {
-  const tl = Math.min(2, wrapTextLines(event.title, textW - 20, FONTS.display(36, 700)).length);
-  return Math.max(210, 34 + 62 + tl * 42 + 48);
-}
-
-function epilogueHeight(ending: StoryEnding | null, textW: number): number {
-  if (!ending) return 420;
-  const tl = Math.min(2, wrapTextLines(ending.title, textW, FONTS.display(38, 700)).length);
-  const xl = wrapTextLines(ending.text, textW, FONTS.body(22, 400)).length;
-  return 34 + 40 + tl * 44 + 10 + xl * 31 + 16 + 28 + 28 + 30 + 34 + 100 + 34;
-}
-
-function endingAccent(type: StoryEnding['type'] | undefined): string {
-  switch (type) {
-    case 'battle':
-      return '#C98C6A';
-    case 'assassination':
-      return '#C97A7A';
-    case 'old-age':
-      return '#8FA7C9';
-    case 'alt-history':
-      return '#B49AC9';
-    default:
-      return COLORS.gold;
-  }
-}
-
-function endingLabel(type: StoryEnding['type']): string {
-  switch (type) {
-    case 'battle':
-      return 'BATTLE ENDING';
-    case 'assassination':
-      return 'ASSASSINATION';
-    case 'old-age':
-      return 'OLD AGE';
-    case 'alt-history':
-      return 'ALTERNATE HISTORY';
-    default:
-      return 'CANON ENDING';
-  }
-}
-
-/**
- * Height of the expanded current card. The renderer walks the same sequence,
- * so a change here must be mirrored in drawEventCard's cursor arithmetic.
- */
-function currentCardHeight(event: StoryEvent, textW: number): number {
-  const tl = Math.min(2, wrapTextLines(event.title, textW - 20, FONTS.display(44, 700)).length);
-  const sl = wrapTextLines(event.summary, textW, FONTS.body(27, 400)).length;
-  const wl = wrapTextLines(event.why, textW, FONTS.body(24, 400)).length;
-  const cl = Math.min(2, wrapTextLines(event.choice, textW, FONTS.body(25, 500)).length);
-  return 34 + 62 + tl * 50 + 10 + sl * 39 + 8 + wl * 34 + 26 + 24 + cl * 32 + 30 + 2 * 132 + 18 + 34;
 }

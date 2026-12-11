@@ -21,6 +21,11 @@ export function roundRect(
   ctx.closePath();
 }
 
+/** Grow a rect by `pad` on every side; the hit-target idiom for small controls. */
+export function inflateRect(r: Rect, pad: number): Rect {
+  return { x: r.x - pad, y: r.y - pad, w: r.w + pad * 2, h: r.h + pad * 2 };
+}
+
 export function fillRoundRect(
   ctx: CanvasRenderingContext2D,
   r: Rect,

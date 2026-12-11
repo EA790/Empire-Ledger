@@ -7,6 +7,9 @@ artifacts/
 /android/
 /ios/
 
+# local engine design notes (never pushed)
+_engine/
+
 # local git/deploy secrets
 .secrets/
 *.keystore

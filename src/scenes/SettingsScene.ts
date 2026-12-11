@@ -29,6 +29,8 @@ import { clearSave, saveLocation } from '../game/save';
 import { clearStory } from '../game/storySaves';
 import { drawAtlasBackdrop } from '../ui/backdrop';
 import { audio } from '../audio/engine';
+import { easeOutCubic } from '../ui/ease';
+import { rubberBand, stepScroll } from '../ui/scroll';
 import { drawSoftCard, drawText, fillRoundRect, rectContains, strokeRoundRect, wrapText } from '../ui/draw';
 
 export interface SettingsParams {
@@ -48,6 +50,7 @@ export class SettingsScene implements Scene {
   private values: SettingsValues = defaults();
   private category: Category = 'audio';
   private scroll = 0;
+  private velocity = 0;
   private maxScroll = 0;
   private dragFrom = 0;
   private dragStart = 0;
@@ -77,6 +80,7 @@ export class SettingsScene implements Scene {
     this.values = loadSettings();
     this.category = 'audio';
     this.scroll = 0;
+    this.velocity = 0;
     this.pressed = null;
     this.toast = '';
     this.confirmClear = 0;
@@ -135,10 +139,12 @@ export class SettingsScene implements Scene {
     if (this.lastLayoutFor !== LOGICAL_HEIGHT) this.layout();
     if (this.toast && this.now > this.toastUntil) this.toast = '';
     if (this.confirmClear && this.now > this.confirmClear) this.confirmClear = 0;
-    if (!this.dragging && (this.scroll < 0 || this.scroll > this.maxScroll)) {
-      const target = this.scroll < 0 ? 0 : this.maxScroll;
-      this.scroll += (target - this.scroll) * Math.min(1, (dtMs / 16.667) * 0.2);
-      this.buildRows();
+    if (!this.dragging) {
+      const before = this.scroll;
+      const next = stepScroll({ scroll: this.scroll, velocity: this.velocity }, this.maxScroll, dtMs);
+      this.scroll = next.scroll;
+      this.velocity = next.velocity;
+      if (this.scroll !== before) this.buildRows();
     }
   }
 
@@ -174,7 +180,7 @@ export class SettingsScene implements Scene {
       if (this.dragging) {
         const dy = ev.y - this.dragFrom;
         const raw = this.dragStart - dy;
-        this.scroll = raw < 0 ? raw * 0.3 : raw > this.maxScroll ? this.maxScroll + (raw - this.maxScroll) * 0.3 : raw;
+        this.scroll = rubberBand(raw, this.maxScroll);
         this.buildRows();
         return;
       }
@@ -200,6 +206,7 @@ export class SettingsScene implements Scene {
       if (category !== this.category) {
         this.category = category;
         this.scroll = 0;
+        this.velocity = 0;
         this.tabChangedAt = this.now;
         this.buildRows();
       }
@@ -389,7 +396,7 @@ export class SettingsScene implements Scene {
     // Rows belonging to a category that was just opened slide in by a few
     // pixels and fade up: the list assembles rather than teleporting.
     const since = Math.max(0, Math.min(1, (this.now - this.tabChangedAt) / 260));
-    const ease = 1 - Math.pow(1 - since, 3);
+    const ease = easeOutCubic(since);
     const r: Rect = { ...rect, y: rect.y + (1 - ease) * 16 + (held ? 2 : 0) };
     ctx.save();
     ctx.globalAlpha = disabled ? 0.8 : 0.35 + 0.65 * ease;
