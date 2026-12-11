@@ -50,6 +50,8 @@ export interface CharacterSheetParams {
   onBegin(sheet: CharacterSheet): void;
   /** Carry a sheet back in when returning from the map. */
   sheet?: CharacterSheet;
+  /** Free Play founder's name, shown on the sheet so the person has an identity. */
+  founder?: { first: string; middle: string; last: string };
 }
 
 type Tab = 'talent' | 'traits' | 'destiny';
@@ -95,6 +97,7 @@ export class CharacterSheetScene implements Scene {
   /** Per-item animation clock, keyed by id, for the selection transition. */
   private anim = new Map<string, number>();
   private lastStats: ReturnType<typeof statsFor> | null = null;
+  private founder: CharacterSheetParams['founder'] | null = null;
 
   constructor(_host: SceneHost, data: GameData) {
     this.data = data;
@@ -103,6 +106,7 @@ export class CharacterSheetScene implements Scene {
   enter(params?: unknown): void {
     this.params = (params as CharacterSheetParams) ?? null;
     if (this.params?.sheet) this.sheet = this.params.sheet;
+    this.founder = this.params?.founder ?? null;
     this.now = 0;
     this.scroll = 0;
     this.velocity = 0;
@@ -403,9 +407,13 @@ export class CharacterSheetScene implements Scene {
       color: COLORS.gold,
       letterSpacing: 2.6,
     });
-    drawText(ctx, 'The person you bring to history', GUTTER, r.y + 84, {
-      font: FONTS.display(38, 700),
+    const named = this.founder
+      ? [this.founder.first, this.founder.middle, this.founder.last].filter(Boolean).join(' ')
+      : '';
+    drawText(ctx, named || 'The person you bring to history', GUTTER, r.y + 84, {
+      font: FONTS.display(named ? 42 : 38, 700),
       color: COLORS.parchment,
+      maxWidth: CARD_W - 130,
     });
   }
 

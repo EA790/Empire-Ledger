@@ -2197,119 +2197,255 @@
       "type": "alt-history",
       "title": "A Scholar's Son",
       "text": "Philip sends the boy to Athens instead of to the cavalry. He returns a philosopher with a soft voice and no appetite for war; Macedon's army follows his father's generals, and Alexander dies at fifty in a library, remembered for a book on Homer.",
-      "eventId": "atg-001"
+      "eventId": "atg-001",
+      "requires": {
+        "stats": [
+          {
+            "key": "happiness",
+            "min": 56
+          }
+        ]
+      }
     },
     {
       "id": "end-atg-e05",
       "type": "assassination",
       "title": "The Cousin's Crown",
       "text": "Spare the rivals and they do not spare you. Amyntas is proclaimed king by the old guard within the year; Alexander is found in the palace garden with a Persian blade in his back, and the invasion of Asia is never prepared.",
-      "eventId": "atg-005"
+      "eventId": "atg-005",
+      "requires": {
+        "stats": [
+          {
+            "key": "smart",
+            "min": 69
+          }
+        ]
+      }
     },
     {
       "id": "end-atg-e07",
       "type": "alt-history",
       "title": "Thebes Unbroken",
       "text": "You accept the city's surrender and leave its walls standing. Thebes becomes the meeting place of every Greek grievance; Sparta and Athens join it, and the league your father built dissolves before you ever cross the Hellespont.",
-      "eventId": "atg-007"
+      "eventId": "atg-007",
+      "requires": {
+        "stats": [
+          {
+            "key": "happiness",
+            "min": 50
+          }
+        ]
+      }
     },
     {
       "id": "end-atg-e08",
       "type": "battle",
       "title": "The River Takes Him",
       "text": "You wait on the bank for the Persians to scatter. They do not. The cavalry charge goes in without you at its head, breaks, and Alexander is cut down in the shallows of the Granicus at twenty-two, his shield never reaching the far side.",
-      "eventId": "atg-008"
+      "eventId": "atg-008",
+      "requires": {
+        "stats": [
+          {
+            "key": "fitness",
+            "min": 77
+          }
+        ]
+      }
     },
     {
       "id": "end-atg-e10",
       "type": "alt-history",
       "title": "The Great King's Bargain",
       "text": "You take everything west of the Euphrates and call it peace. Darius keeps Persepolis and Susa, and the empire you rule is rich, small and permanently afraid of the army that was left on the other bank.",
-      "eventId": "atg-010"
+      "eventId": "atg-010",
+      "requires": {
+        "stats": [
+          {
+            "key": "happiness",
+            "min": 56
+          }
+        ]
+      }
     },
     {
       "id": "end-atg-e11",
       "type": "battle",
       "title": "Seven Months Too Long",
       "text": "Tyre holds into a second season. Fever runs through the siege lines; Alexander is carried to the tent with the same illness that nearly killed him in Cilicia, and this time the physicians lose him at thirty.",
-      "eventId": "atg-011"
+      "eventId": "atg-011",
+      "requires": {
+        "stats": [
+          {
+            "key": "fitness",
+            "min": 83
+          }
+        ]
+      }
     },
     {
       "id": "end-atg-e13",
       "type": "alt-history",
       "title": "Pharaoh Without a Crown",
       "text": "You rule Egypt as the Persians did, through satraps and tax rolls, and refuse the title the priests offer. Memphis never builds the city at the Canopic mouth; the Mediterranean trades with Tyre for another thousand years.",
-      "eventId": "atg-013"
+      "eventId": "atg-013",
+      "requires": {
+        "stats": [
+          {
+            "key": "happiness",
+            "min": 50
+          }
+        ]
+      }
     },
     {
       "id": "end-atg-e15",
       "type": "battle",
       "title": "The Plain of Bones",
       "text": "At Gaugamela you lead the Companion cavalry too far into the Persian centre. The scythed chariots close behind the wedge and the king is lost in the dust of his own victory; the army that would have taken Babylon disintegrates by nightfall.",
-      "eventId": "atg-015"
+      "eventId": "atg-015",
+      "requires": {
+        "stats": [
+          {
+            "key": "fitness",
+            "min": 77
+          }
+        ]
+      }
     },
     {
       "id": "end-atg-e17",
       "type": "alt-history",
       "title": "Two Kings",
       "text": "You let Bessus keep Bactria as a vassal and turn west. The empire splits along the Hindu Kush within a year, and Alexander spends the rest of his life defending a frontier he never intended to have.",
-      "eventId": "atg-017"
+      "eventId": "atg-017",
+      "requires": {
+        "stats": [
+          {
+            "key": "happiness",
+            "min": 56
+          }
+        ]
+      }
     },
     {
       "id": "end-atg-e18",
       "type": "assassination",
       "title": "The Old Guard Revolts",
       "text": "You spare Parmenio. The veterans he commanded for twenty years will not forgive the purge of Philotas; in Ecbatana the king is killed by his own officers, and the murder is blamed on a Persian conspiracy nobody believes.",
-      "eventId": "atg-018"
+      "eventId": "atg-018",
+      "requires": {
+        "stats": [
+          {
+            "key": "smart",
+            "min": 69
+          }
+        ]
+      }
     },
     {
       "id": "end-atg-e21",
       "type": "assassination",
       "title": "The Wine and the Sword",
       "text": "Clitus lives through the night. He does not live through the year: the quarrel over Persian manners spreads through the officer corps, and Alexander is stabbed at Maracanda by men who had fought at his father's side.",
-      "eventId": "atg-021"
+      "eventId": "atg-021",
+      "requires": {
+        "stats": [
+          {
+            "key": "smart",
+            "min": 66
+          }
+        ]
+      }
     },
     {
       "id": "end-atg-e22",
       "type": "alt-history",
       "title": "Callisthenes Lives",
       "text": "You abandon prostration and keep the philosopher. The Macedonian court stays Macedonian; there is no fusion with the Persian nobility, and the empire remains a foreign occupation that outlives its founder by less than a decade.",
-      "eventId": "atg-022"
+      "eventId": "atg-022",
+      "requires": {
+        "stats": [
+          {
+            "key": "happiness",
+            "min": 47
+          }
+        ]
+      }
     },
     {
       "id": "end-atg-e23",
       "type": "alt-history",
       "title": "A Son of Two Worlds",
       "text": "You decline the marriage and leave the Sogdian chiefs unreconciled. Bactria never pacifies; instead of India, Alexander spends five years in a mountain war, and dies in a fortress rather than a palace.",
-      "eventId": "atg-023"
+      "eventId": "atg-023",
+      "requires": {
+        "stats": [
+          {
+            "key": "happiness",
+            "min": 56
+          }
+        ]
+      }
     },
     {
       "id": "end-atg-e24",
       "type": "battle",
       "title": "The Elephants Win",
       "text": "You cross the Hydaspes without the night march. Porus meets you on open ground with two hundred elephants and the phalanx cannot open its ranks in time; Alexander falls in the mud of the Punjab and the east is never entered.",
-      "eventId": "atg-024"
+      "eventId": "atg-024",
+      "requires": {
+        "stats": [
+          {
+            "key": "fitness",
+            "min": 83
+          }
+        ]
+      }
     },
     {
       "id": "end-atg-e25",
       "type": "alt-history",
       "title": "The Army Turns",
       "text": "You turn back at the Beas without argument. The army reaches Babylon intact, and the king who might have died in the Mallian town lives to divide his satrapies among his generals himself.",
-      "eventId": "atg-025"
+      "eventId": "atg-025",
+      "requires": {
+        "stats": [
+          {
+            "key": "happiness",
+            "min": 50
+          }
+        ]
+      }
     },
     {
       "id": "end-atg-e26",
       "type": "battle",
       "title": "The Wall at Multan",
       "text": "This time the ladders are not close behind. Alexander takes the wall alone with three companions and is cut down in the street of the Malli at thirty; the wound that nearly killed him in the record finishes the work.",
-      "eventId": "atg-026"
+      "eventId": "atg-026",
+      "requires": {
+        "stats": [
+          {
+            "key": "fitness",
+            "min": 77
+          }
+        ]
+      }
     },
     {
       "id": "end-atg-e32",
       "type": "old-age",
       "title": "The Road Not to Babylon",
       "text": "You winter in Ecbatana instead of descending to the river, and the fever never finds you. Alexander lives to sixty-one, gray and half-deaf, dividing his time between Babylon and a Macedonian estate, and dies in a bed with his generals watching each other.",
-      "eventId": "atg-032"
+      "eventId": "atg-032",
+      "requires": {
+        "stats": [
+          {
+            "key": "looks",
+            "min": 78
+          }
+        ]
+      }
     }
   ],
   "endingPolicy": "Canon paths follow the sourced record to the final chapter. Endings attached to a divergence are counterfactual fiction, not historical claims; each is labelled 'ALTERNATE HISTORY' on screen.",

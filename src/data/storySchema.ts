@@ -31,6 +31,32 @@ export const EndingTypeSchema = z.enum([
   'alt-history',
 ]);
 
+/**
+ * What a run must be carrying to earn an ending.
+ *
+ * Story endings gate on stats, which move with the choices: the fixed talent on
+ * a historical profile cannot be a real gate because every player has it. Free
+ * Play endings (game/talents.ts) gate on talent and traits, where the player
+ * really does choose.
+ */
+export const EndingRequirementSchema = z.strictObject({
+  stats: z
+    .array(
+      z.strictObject({
+        key: z.enum(['smart', 'looks', 'happiness', 'sadness', 'fitness']),
+        min: z.number().int().min(0).max(100),
+      }),
+    )
+    .min(1)
+    .max(2)
+    .optional(),
+  /** Reserved for story endings that should require a talent. */
+  talent: z.string().min(2).optional(),
+  traits: z.array(z.string().min(2)).min(1).max(3).optional(),
+});
+
+export type EndingRequirement = z.infer<typeof EndingRequirementSchema>;
+
 export const StoryEndingSchema = z.strictObject({
   id,
   type: EndingTypeSchema,
@@ -38,6 +64,8 @@ export const StoryEndingSchema = z.strictObject({
   text: z.string().min(1),
   /** The decision this ending grows out of. */
   eventId: id,
+  /** Omitted only on the canon close, which is the record itself. */
+  requires: EndingRequirementSchema.optional(),
 });
 
 export const StoryEventSchema = z.strictObject({

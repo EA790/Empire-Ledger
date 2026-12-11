@@ -153,6 +153,14 @@ export function choose(story: Story, run: CampaignRun, optionId: 'canon' | 'dive
   }
 
   const ended = option.ending ?? null;
+  if (ended) {
+    const target =
+      story.endings.find((e) => e.id === ended) ??
+      (story.canonEnding.id === ended ? story.canonEnding : null);
+    // A gated branch cannot be taken on stats it does not have. The UI disables
+    // the button too; this guard keeps saved or scripted input honest.
+    if (target && !endingRequirementMet(target, run)) return run;
+  }
   return {
     ...run,
     index: ended ? story.events.length : run.index + 1,
@@ -253,6 +261,24 @@ export interface TreeEdge {
   to: string;
   kind: 'canon' | 'diverge';
   reached: boolean;
+}
+
+/**
+ * True when a run carries what an ending asks for. Story endings gate on stats
+ * only; the requirement is checked before the choice's own deltas are applied,
+ * so the hint the player sees is the rule that is enforced.
+ */
+export function endingRequirementMet(ending: StoryEnding, run: CampaignRun): boolean {
+  const req = ending.requires;
+  if (!req?.stats) return true;
+  return req.stats.every((want) => run.stats[want.key] >= want.min);
+}
+
+/** "Fitness 80+" — the short label used on locked branches and ending cards. */
+export function endingRequirementLabel(ending: StoryEnding): string | null {
+  const stats = ending.requires?.stats;
+  if (!stats?.length) return null;
+  return stats.map((want) => `${STAT_LABELS[want.key]} ${want.min}+`).join(' · ');
 }
 
 export interface StoryTree {

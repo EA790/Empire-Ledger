@@ -84,6 +84,8 @@ export interface StrategicParams {
   founding?: boolean;
   /** An inherited people, whose era strength becomes the opening stock. */
   playerCivId?: string;
+  /** The Free Play founder's full name; overrides the inherited people's name. */
+  playerName?: string;
   startResources?: { food: number; coin: number; manpower: number; influence: number };
   /** Opens the slot browser so a manual save picks its own slot. */
   onOpenSaves?: () => void;
@@ -224,9 +226,11 @@ export class StrategicMapScene implements Scene {
         founding: this.params.founding,
         startResources: this.params.startResources,
         sheet: this.params.sheet,
-        playerName: this.params.playerCivId
-          ? this.data.civs.civs.find((c) => c.id === this.params.playerCivId)?.name
-          : undefined,
+        playerName:
+          this.params.playerName ??
+          (this.params.playerCivId
+            ? this.data.civs.civs.find((c) => c.id === this.params.playerCivId)?.name
+            : undefined),
       });
     this.camera.reset();
     this.camera.centerY = this.model.height * 0.42;
@@ -918,10 +922,12 @@ export class StrategicMapScene implements Scene {
     ctx.roundRect(r.x, r.y, r.w, r.h, 20);
     ctx.stroke();
     ctx.restore();
-    drawText(ctx, `YOUR LIFE ENDS AS · ${ending.kind.toUpperCase()}`, r.x + 24, r.y + 28, {
+    const who = this.state.player.name ? `${this.state.player.name.toUpperCase()} · ` : '';
+    drawText(ctx, `${who}YOUR LIFE ENDS AS · ${ending.kind.toUpperCase()}`, r.x + 24, r.y + 28, {
       font: FONTS.body(13, 700),
       color: 'rgba(143,160,190,0.9)',
       letterSpacing: 1.8,
+      maxWidth: r.w - 48,
     });
     drawText(ctx, ending.title, r.x + 24, r.y + 70, {
       font: FONTS.display(36, 700),

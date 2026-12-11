@@ -30,6 +30,8 @@ import {
   choose,
   currentEvent,
   endingFor,
+  endingRequirementLabel,
+  endingRequirementMet,
   formatDelta,
   formatStatDelta,
   isComplete,
@@ -421,7 +423,11 @@ export class StoryScene implements Scene {
       }
       // Timeline taps only count once we know it was not a scroll.
       const opt = this.optionAt(ev.x, ev.y);
-      this.pressed = opt ? `option:${opt.optionId}` : null;
+      const story = this.activeStory();
+      const option = opt && story ? currentEvent(story, this.runFor(story))?.options.find((o) => o.id === opt.optionId) : null;
+      const lock =
+        story && option ? this.optionLock(story, option, this.runFor(story)) : null;
+      this.pressed = opt && !lock ? `option:${opt.optionId}` : null;
       if (!opt && rectContains(this.shifted(this.restartRect), ev.x, ev.y)) this.pressed = 'restart';
       if (!opt && rectContains(this.shifted(this.figuresRect), ev.x, ev.y)) this.pressed = 'figures';
       return;
@@ -1475,10 +1481,28 @@ export class StoryScene implements Scene {
     // ---- option buttons
     card.optionRects.forEach((r, i) => {
       const option = event.options[i]!;
-      this.drawOption(ctx, this.shifted(r), option, this.pressed === `option:${option.id}`, i === 0);
+      const lock = this.optionLock(story, option, run);
+      this.drawOption(
+        ctx,
+        this.shifted(r),
+        option,
+        lock ? false : this.pressed === `option:${option.id}`,
+        i === 0,
+        lock,
+      );
     });
 
     ctx.restore();
+  }
+
+  /** Requirement text for the ending attached to a divergence option. */
+  private optionLock(story: Story, option: StoryEvent['options'][number], run: CampaignRun): string | null {
+    if (!option.ending) return null;
+    const ending =
+      story.endings.find((e) => e.id === option.ending) ??
+      (story.canonEnding.id === option.ending ? story.canonEnding : null);
+    if (!ending?.requires) return null;
+    return endingRequirementMet(ending, run) ? null : endingRequirementLabel(ending);
   }
 
   private drawOption(
@@ -1487,15 +1511,26 @@ export class StoryScene implements Scene {
     option: StoryEvent['options'][number],
     pressed: boolean,
     canon: boolean,
+    /** Non-null when the branch's ending needs stats this run does not have. */
+    lock: string | null = null,
   ): void {
     const dy = pressed ? 3 : 0;
-    const base = canon ? 'rgba(212,175,55,0.1)' : 'rgba(74,111,165,0.14)';
+    const locked = lock !== null && !canon;
+    const base = locked
+      ? 'rgba(14,21,38,0.58)'
+      : canon
+        ? 'rgba(212,175,55,0.1)'
+        : 'rgba(74,111,165,0.14)';
     fillRoundRect(ctx, { ...r, y: r.y + dy }, 18, base);
     strokeRoundRect(
       ctx,
       { ...r, y: r.y + dy },
       18,
-      canon ? 'rgba(212,175,55,0.55)' : 'rgba(124,155,201,0.42)',
+      locked
+        ? 'rgba(120,138,170,0.2)'
+        : canon
+          ? 'rgba(212,175,55,0.55)'
+          : 'rgba(124,155,201,0.42)',
       1.5,
     );
 
@@ -1505,15 +1540,22 @@ export class StoryScene implements Scene {
     for (const line of labelLines) {
       drawText(ctx, line, r.x + 22, ly, {
         font: labelFont,
-        color: canon ? COLORS.parchment : '#D6E2F2',
+        color: locked ? 'rgba(214,226,242,0.45)' : canon ? COLORS.parchment : '#D6E2F2',
       });
       ly += 32;
     }
-    drawText(ctx, canon ? 'CANON' : 'DIVERGE', r.x + 22, r.y + dy + r.h - 20, {
-      font: FONTS.body(15, 700),
-      color: canon ? COLORS.gold : COLORS.steelBright,
-      letterSpacing: 1.8,
-    });
+    drawText(
+      ctx,
+      locked ? `LOCKED · NEEDS ${lock}` : canon ? 'CANON' : 'DIVERGE',
+      r.x + 22,
+      r.y + dy + r.h - 20,
+      {
+        font: FONTS.body(15, 700),
+        color: locked ? '#D9A096' : canon ? COLORS.gold : COLORS.steelBright,
+        letterSpacing: 1.4,
+        maxWidth: r.w - 190,
+      },
+    );
 
     // Resource chips, stacked on the right.
     const chips = option.effects

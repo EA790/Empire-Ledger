@@ -1999,133 +1999,285 @@
       "type": "alt-history",
       "title": "The Tobacco Trader",
       "text": "You stay in Kavala and never take the sultan's commission. There is no pasha of Egypt, no dynasty, no Suez; the province is ruled by whichever Ottoman officer arrives next, and the name Muhammad Ali means nothing outside a market square.",
-      "eventId": "mah-001"
+      "eventId": "mah-001",
+      "requires": {
+        "stats": [
+          {
+            "key": "happiness",
+            "min": 38
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e03",
       "type": "battle",
       "title": "The Water at Aboukir",
       "text": "Sidney Smith's gig is elsewhere that morning. The Albanian officer who would have governed Egypt drowns in the bay at thirty, and the country is fought over by Mamelukes and the Porte for another generation.",
-      "eventId": "mah-003"
+      "eventId": "mah-003",
+      "requires": {
+        "stats": [
+          {
+            "key": "fitness",
+            "min": 65
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e04",
       "type": "assassination",
       "title": "The Charge at Rahmanieh",
       "text": "You send the regiment and stay with the baggage. The charge fails without you; the clan chiefs find a leader who does not risk his own skin, and Mehemet Ali is murdered in his tent by his own Albanians within the year.",
-      "eventId": "mah-004"
+      "eventId": "mah-004",
+      "requires": {
+        "stats": [
+          {
+            "key": "smart",
+            "min": 70
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e05",
       "type": "alt-history",
       "title": "With the Mamelukes",
       "text": "You stay loyal to the beys. They win, and Egypt remains a Mameluke oligarchy with an Albanian guard; you die a rich commander, never a ruler, and the country has no modern army, no fleet, no Khartum.",
-      "eventId": "mah-005"
+      "eventId": "mah-005",
+      "requires": {
+        "stats": [
+          {
+            "key": "happiness",
+            "min": 29
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e07",
       "type": "battle",
       "title": "The British Land at Alexandria",
       "text": "The 1807 expedition is better handled. The British hold Alexandria, then Rosetta, then Cairo; the pasha who might have unified Egypt is killed covering the retreat, and Egypt becomes a British protectorate a century early.",
-      "eventId": "mah-007"
+      "eventId": "mah-007",
+      "requires": {
+        "stats": [
+          {
+            "key": "fitness",
+            "min": 68
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e09",
       "type": "alt-history",
       "title": "The Beys Survive",
       "text": "You do not spring the trap at the Citadel. The Mamelukes remain a rival army within Egypt; the country is never centralized, never taxed as one estate, and the pasha spends his life in a balance of forces he cannot break.",
-      "eventId": "mah-009"
+      "eventId": "mah-009",
+      "requires": {
+        "stats": [
+          {
+            "key": "happiness",
+            "min": 35
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e13",
       "type": "battle",
       "title": "Navarino",
       "text": "The fleet is saved by staying in port. Without the Greek disaster you keep Constantinople's favour, but the promised pashaliks are still withheld; you die a loyal vali with a small navy and no Syria.",
-      "eventId": "mah-013"
+      "eventId": "mah-013",
+      "requires": {
+        "stats": [
+          {
+            "key": "fitness",
+            "min": 62
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e14",
       "type": "alt-history",
       "title": "No Syrian War",
       "text": "You wait for the sultan to move first. He does, with a reorganized army and British advice; the Egyptians are beaten on their own frontier, and the hereditary pashalik is lost before it is ever won.",
-      "eventId": "mah-014"
+      "eventId": "mah-014",
+      "requires": {
+        "stats": [
+          {
+            "key": "happiness",
+            "min": 29
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e16",
       "type": "battle",
       "title": "Konia",
       "text": "Reshid Pasha wins the day. The Egyptian army falls back through the Taurus and the sultan's terms are dictated at Cairo; Ibrahim is taken hostage, and the pasha's last years are spent as a supervised governor.",
-      "eventId": "mah-016"
+      "eventId": "mah-016",
+      "requires": {
+        "stats": [
+          {
+            "key": "fitness",
+            "min": 68
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e17",
       "type": "alt-history",
       "title": "The Convention Refused",
       "text": "You hold the army within sight of the capital and refuse the Kutaiah terms. Russia lands troops, Britain sends the fleet, and Egypt is partitioned between them before the decade is out — a small country crushed between empires it cannot fight.",
-      "eventId": "mah-017"
+      "eventId": "mah-017",
+      "requires": {
+        "stats": [
+          {
+            "key": "happiness",
+            "min": 35
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e20",
       "type": "assassination",
       "title": "The Syrian Revolt",
       "text": "You go to Damascus to crush the rising yourself. A Druze marksman ends the pasha in the street outside the citadel; Ibrahim inherits a province in open revolt and an Ottoman army on the frontier.",
-      "eventId": "mah-020"
+      "eventId": "mah-020",
+      "requires": {
+        "stats": [
+          {
+            "key": "smart",
+            "min": 70
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e23",
       "type": "alt-history",
       "title": "The Offer Accepted",
       "text": "You accept the Porte's terms in 1839: hereditary Egypt, Syria for Ibrahim, and no war. The dynasty is secure forty years early, the fleet stays in Alexandria, and there is no 1840 humiliation to remember.",
-      "eventId": "mah-023"
+      "eventId": "mah-023",
+      "requires": {
+        "stats": [
+          {
+            "key": "happiness",
+            "min": 29
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e25",
       "type": "battle",
       "title": "The Fleet at Beirut",
       "text": "You fight the allied squadron instead of withdrawing. The Egyptian navy is sunk in the roads, Ibrahim is cut off in the mountains, and the pasha surrenders on the deck of a British ship — Egypt itself is taken from him.",
-      "eventId": "mah-025"
+      "eventId": "mah-025",
+      "requires": {
+        "stats": [
+          {
+            "key": "fitness",
+            "min": 68
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e26",
       "type": "assassination",
       "title": "The Fourth Deposition",
       "text": "You refuse Napier's terms and hold Alexandria. The city falls after a bombardment; in the chaos a Turkish officer who lost a brother at Nezib shoots the old pasha in his own palace, and the firman of 1841 is never issued.",
-      "eventId": "mah-026"
+      "eventId": "mah-026",
+      "requires": {
+        "stats": [
+          {
+            "key": "smart",
+            "min": 73
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e29",
       "type": "old-age",
       "title": "The Last Window",
       "text": "You live to eighty-nine, blind and half-mad, still carried to the window to watch the harbour. The dynasty you founded rules Egypt for another century, and the last thing you hear is a French steamer sounding its horn.",
-      "eventId": "mah-029"
+      "eventId": "mah-029",
+      "requires": {
+        "stats": [
+          {
+            "key": "looks",
+            "min": 44
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e02",
       "type": "alt-history",
       "title": "The Merchant's Road",
       "text": "You keep to the caravan routes and never enter the sultan's service. The Albanian companies are disbanded, the French land at Alexandria against a governor who has never fought, and Egypt enters the nineteenth century as a province of nobody in particular.",
-      "eventId": "mah-002"
+      "eventId": "mah-002",
+      "requires": {
+        "stats": [
+          {
+            "key": "happiness",
+            "min": 29
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e06",
       "type": "assassination",
       "title": "The Firman Refused",
       "text": "You tear up the sultan's firman and rule without it. Constantinople declares you a rebel; the Albanian officers who might have defended you are bought one by one, and a knife finds you in the bath-house at Cairo before the month is out.",
-      "eventId": "mah-006"
+      "eventId": "mah-006",
+      "requires": {
+        "stats": [
+          {
+            "key": "smart",
+            "min": 76
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e10",
       "type": "battle",
       "title": "The Desert Column",
       "text": "You lead the Wahhabi expedition yourself and the desert takes the army. Ambushed in a wadi short of Diriyah, the pasha's column is destroyed and his body is never recovered; the Arabian war ends with an Ottoman general governing Egypt from the citadel.",
-      "eventId": "mah-010"
+      "eventId": "mah-010",
+      "requires": {
+        "stats": [
+          {
+            "key": "fitness",
+            "min": 65
+          }
+        ]
+      }
     },
     {
       "id": "end-mah-e11",
       "type": "battle",
       "title": "The Greek Command",
       "text": "You take the Greek command in person and sail with the fleet. At Navarino the allied squadrons do not stop at a demonstration; the Egyptian flagship is sunk with the pasha aboard, and the dynasty dies in its first generation.",
-      "eventId": "mah-011"
+      "eventId": "mah-011",
+      "requires": {
+        "stats": [
+          {
+            "key": "fitness",
+            "min": 62
+          }
+        ]
+      }
     }
   ],
   "endingPolicy": "Canon paths follow the sourced record to the final chapter. Endings attached to a divergence are counterfactual fiction, not historical claims; each is labelled 'ALTERNATE HISTORY' on screen.",

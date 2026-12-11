@@ -12,6 +12,7 @@ import { DebugHud } from './ui/hud';
 import { BootScreen } from './scenes/BootScreen';
 import { resourcesFor } from './game/talents';
 import { CharacterSheetScene } from './scenes/CharacterSheetScene';
+import { NameScene } from './scenes/NameScene';
 import { SaveSlotsScene } from './scenes/SaveSlotsScene';
 import { SettingsScene } from './scenes/SettingsScene';
 import { listStorySlots, saveStory, type StorySnapshot } from './game/storySaves';
@@ -24,6 +25,7 @@ import { BattleScene } from './scenes/BattleScene';
 import { WarScene } from './scenes/WarScene';
 import { makeDate } from './core/histDate';
 import { hashSeed } from './core/rng';
+import { formatName } from './game/names';
 import { loadData, renderErrorCard } from './data/loader';
 import { listSaves } from './game/save';
 import { setBottomSafe } from './ui/mapHud';
@@ -110,6 +112,7 @@ function boot(): void {
     ['BootScreen', () => new BootScreen(host, data)],
     ['ModeSelect', () => new ModeSelect(host, data)],
     ['StrategicMapScene', () => new StrategicMapScene(host, data)],
+    ['NameScene', () => new NameScene(host, data)],
     ['CharacterSheetScene', () => new CharacterSheetScene(host, data)],
     ['CityScene', () => new CityScene(host, data)],
     ['BattleScene', () => new BattleScene(host)],
@@ -167,6 +170,7 @@ function boot(): void {
     playerCivId?: string;
     startResources?: { food: number; coin: number; manpower: number; influence: number };
     sheet?: import('./game/talents').CharacterSheet;
+    playerName?: string;
   }) => {
     router.push('StrategicMapScene', {
       ...setup,
@@ -182,15 +186,28 @@ function boot(): void {
    * taps a region, it becomes theirs, and the clock starts.
    */
   const startFree = (setup: FreeSetup) => {
-    // Free Play is the only mode that builds a person; Story Mode figures are
-    // fixed. The sheet is chosen first, then the map opens with its mods.
-    router.push('CharacterSheetScene', {
+    // Free Play is the only mode that builds a person: a name first, then the
+    // talent/trait sheet, then the map with its mods. Story Mode figures are
+    // fixed and skip both steps.
+    router.push('NameScene', {
       onBack: () => router.replace('ModeSelect', { ...modeSelectParams }),
-      onBegin: (sheet: import('./game/talents').CharacterSheet) => beginFree(setup, sheet),
+      onContinue: (founder: import('./game/names').FounderName) => {
+        router.push('CharacterSheetScene', {
+          onBack: () => router.back(),
+          founder,
+          onBegin: (sheet: import('./game/talents').CharacterSheet) =>
+            beginFree(setup, sheet, founder),
+        });
+      },
     });
   };
 
-  const beginFree = (setup: FreeSetup, sheet: import('./game/talents').CharacterSheet) => {
+  const beginFree = (
+    setup: FreeSetup,
+    sheet: import('./game/talents').CharacterSheet,
+    founder: import('./game/names').FounderName,
+  ) => {
+    const playerName = formatName(founder);
     const seed = `free-${hashSeed(`${setup.year}:${setup.win.kind}:${Date.now().toString(36)}`).toString(36)}`;
     const civ = setup.civId
       ? data.civs.civs.find((c) => c.id === setup.civId) ?? null
@@ -211,6 +228,7 @@ function boot(): void {
           influence: resourcesFor(sheet).influence,
         },
         sheet,
+        playerName,
       });
       return;
     }
@@ -224,6 +242,7 @@ function boot(): void {
       founding: true,
       playerCivId: setup.playerCivId,
       sheet,
+      playerName,
     });
   };
 
@@ -242,7 +261,14 @@ function boot(): void {
           resumeState: state,
         });
       },
-      onNewGame: () => startFree({ year: -334, win: { kind: 'sandbox', target: 0 }, playerCivId: 'player', founding: true, civId: null }),
+      onNewGame: () =>
+        startFree({
+          year: -334,
+          win: { kind: 'survive', target: 50 },
+          playerCivId: 'player',
+          founding: true,
+          civId: null,
+        }),
     });
   };
 
