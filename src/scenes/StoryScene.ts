@@ -43,6 +43,13 @@ import {
   type TreeNode,
 } from '../game/campaign';
 import type { StorySnapshot } from '../game/storySaves';
+import {
+  fitTransform,
+  focusTransform,
+  layoutStoryTree,
+  TREE_BOX,
+  type TreeGeometry,
+} from '../game/treeLayout';
 import { drawAtlasBackdrop } from '../ui/backdrop';
 import {
   drawText,
@@ -102,6 +109,8 @@ export function restoreStorySnapshot(snapshot: StorySnapshot): void {
 }
 
 const GUTTER = 40;
+/** Only used before the layout has been computed. */
+const ROW_FALLBACK = 196;
 const CARD_W = LOGICAL_WIDTH - GUTTER * 2;
 
 function yearLabel(year: number): string {
@@ -147,6 +156,7 @@ export class StoryScene implements Scene {
 
   // Tree view: world-space zoom/pan plus the two-pointer pinch baseline.
   private tree: StoryTree | null = null;
+  private treeLayout: TreeGeometry | null = null;
   private treeZoom = 0.9;
   private treePanX = 0;
   private treePanY = 0;
@@ -517,6 +527,7 @@ export class StoryScene implements Scene {
     const story = this.activeStory();
     if (!story) return;
     this.tree = buildTree(story, this.runFor(story));
+    this.treeLayout = layoutStoryTree(this.tree);
     this.stage = 'tree';
     this.treeFitPending = true;
     this.treePointers.clear();
@@ -555,27 +566,31 @@ export class StoryScene implements Scene {
     };
   }
 
-  /** Readable default: the current chapter sits in the upper third. */
+  /** Readable default: the current chapter sits in the upper third, with the
+   *  near branches in frame so the fan is visible without dragging. */
   private centerTree(): void {
     const current = this.findCurrentNode();
-    const targetX = current ? this.nodePoint(current).x : 0;
-    const targetY = current ? this.nodePoint(current).y : 0;
-    this.treeZoom = 0.82;
-    this.treePanX = -targetX;
-    this.treePanY = -0.2 * (this.treeViewport.h / this.treeZoom) - targetY;
+    const focus = current ? this.nodePoint(current) : null;
+    const camera = focusTransform(
+      this.treeLayout ?? layoutStoryTree(this.tree ?? { nodes: [], edges: [], frontier: 0 }),
+      this.treeViewport,
+      focus,
+    );
+    this.treeZoom = camera.zoom;
+    this.treePanX = camera.panX;
+    this.treePanY = camera.panY;
   }
 
-  /** Whole-life overview for the Fit button. */
+  /** Whole-life overview for the Fit button: the feather, edge to edge. */
   private fitTree(): void {
-    const story = this.activeStory();
-    if (!story) return;
-    const maxDepth = story.events.length;
-    const bounds = { minX: -220, maxX: 700, minY: -100, maxY: maxDepth * 210 + 180 };
-    const fitX = (this.treeViewport.w - 40) / (bounds.maxX - bounds.minX);
-    const fitY = (this.treeViewport.h - 40) / (bounds.maxY - bounds.minY);
-    this.treeZoom = Math.max(0.18, Math.min(1.1, Math.min(fitX, fitY)));
-    this.treePanX = -240;
-    this.treePanY = -bounds.maxY / 2;
+    if (!this.treeLayout) return;
+    const fit = fitTransform(this.treeLayout, {
+      w: this.treeViewport.w,
+      h: this.treeViewport.h,
+    });
+    this.treeZoom = fit.zoom;
+    this.treePanX = fit.panX;
+    this.treePanY = fit.panY;
   }
 
   private findCurrentNode(): TreeNode | null {
@@ -740,9 +755,9 @@ export class StoryScene implements Scene {
 
   // ------------------------------------------------------------- tree render
 
+  /** Card centre for a node, from the feather layout (see game/treeLayout). */
   private nodePoint(node: TreeNode): { x: number; y: number } {
-    const branch = node.kind === 'ending' && !node.canon;
-    return { x: branch ? 470 : 0, y: node.depth * 210 + (branch ? 28 : 0) };
+    return this.treeLayout?.positions.get(node.id) ?? { x: 0, y: node.depth * ROW_FALLBACK };
   }
 
   private renderTree(ctx: CanvasRenderingContext2D, story: Story | null): void {
@@ -750,6 +765,7 @@ export class StoryScene implements Scene {
     const run = this.runFor(story);
     const tree = this.tree ?? buildTree(story, run);
     this.tree = tree;
+    if (!this.treeLayout) this.treeLayout = layoutStoryTree(tree);
     const figure = this.data.figures.figures.find((f) => f.id === story.character);
     const found = tree.nodes.filter((n) => n.kind === 'ending' && n.reached).length;
     const total = tree.nodes.filter((n) => n.kind === 'ending').length;
@@ -765,7 +781,7 @@ export class StoryScene implements Scene {
     let lx = GUTTER;
     const legend: Array<[string, string, boolean]> = [
       ['Reached', COLORS.gold, false],
-      ['Unknown', 'rgba(143,160,190,0.5)', false],
+      ['Unknown', 'rgba(186,199,222,0.55)', false],
       ['You are here', COLORS.goldBright, true],
     ];
     for (const [label, color, pulse] of legend) {
@@ -915,22 +931,24 @@ export class StoryScene implements Scene {
 
   private drawTreeNode(ctx: CanvasRenderingContext2D, node: TreeNode): void {
     const p = this.nodePoint(node);
-    const w = 360;
-    const h = 140;
+    const w = TREE_BOX.w;
+    const h = TREE_BOX.h;
     const rect: Rect = { x: p.x - w / 2, y: p.y - h / 2, w, h };
     const pulse = 0.55 + 0.45 * Math.sin(this.now / 380);
 
     if (node.kind === 'ending') {
       const accent = node.canon ? COLORS.gold : endingAccent(node.endingType);
       if (!node.reached) {
-        fillRoundRect(ctx, rect, 18, 'rgba(16,24,44,0.88)');
-        strokeRoundRect(ctx, rect, 18, 'rgba(120,138,170,0.24)', 1.5);
-        ctx.setLineDash([6, 6]);
-        strokeRoundRect(ctx, rect, 18, 'rgba(120,138,170,0.22)', 1.5);
+        // Sealed, not invisible: a locked ending still has to show that the
+        // branch exists, or the tree looks like a bare spine.
+        fillRoundRect(ctx, rect, 18, 'rgba(31,43,73,0.94)');
+        strokeRoundRect(ctx, rect, 18, 'rgba(150,170,205,0.36)', 1.5);
+        ctx.setLineDash([7, 6]);
+        strokeRoundRect(ctx, rect, 18, 'rgba(150,170,205,0.28)', 1.5);
         ctx.setLineDash([]);
-        drawText(ctx, '?', p.x, p.y + 22, {
+        drawText(ctx, '?', p.x, p.y + 24, {
           font: FONTS.display(58, 700),
-          color: 'rgba(143,160,190,0.5)',
+          color: 'rgba(186,199,222,0.6)',
           align: 'center',
         });
         return;
@@ -953,14 +971,14 @@ export class StoryScene implements Scene {
     }
 
     if (!node.reached) {
-      fillRoundRect(ctx, rect, 18, 'rgba(16,24,44,0.9)');
-      strokeRoundRect(ctx, rect, 18, 'rgba(120,138,170,0.24)', 1.5);
-      ctx.setLineDash([6, 6]);
-      strokeRoundRect(ctx, rect, 18, 'rgba(120,138,170,0.2)', 1.5);
+      fillRoundRect(ctx, rect, 18, 'rgba(26,37,62,0.94)');
+      strokeRoundRect(ctx, rect, 18, 'rgba(146,166,200,0.34)', 1.5);
+      ctx.setLineDash([7, 6]);
+      strokeRoundRect(ctx, rect, 18, 'rgba(146,166,200,0.26)', 1.5);
       ctx.setLineDash([]);
-      drawText(ctx, '?', p.x, p.y + 14, {
+      drawText(ctx, '?', p.x, p.y + 16, {
         font: FONTS.display(38, 700),
-        color: 'rgba(143,160,190,0.5)',
+        color: 'rgba(186,199,222,0.62)',
         align: 'center',
       });
       return;

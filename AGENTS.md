@@ -33,3 +33,18 @@ freecode reads this file before every change. Add anything it should always reme
   that every event cites a fetched source. Run it after any story edit.
 - Fate nodes: Alexander at the Mallian wall-leap (atg-026), Napoleon at Waterloo
   (nap-029), Muhammad Ali at the London convention and the deposition (mah-024/026).
+
+## Story tree geometry
+- Geometry lives in `src/game/treeLayout.ts`, not the scene: `layoutStoryTree` returns
+  card centres plus bounds, `fitTransform` frames the whole life, `focusTransform`
+  sets the opening camera. Tests in `tests/treeLayout.test.ts` assert no two cards
+  overlap and that the canon close hangs below the last chapter.
+- The canon spine sits on the quill at x=0; divergences alternate wings (even index
+  right, odd left) and step outward with `FAN_STEP` and down with `FAN_SWEEP`, so the
+  silhouette widens from first choice to last. Keep `FAN_NEAR` >= 470: at 380 the
+  first branch card sat only 20 units off the spine and read as a merged block.
+- Default camera zoom comes from `focusTransform` (about 0.74), never a hard-coded
+  0.82 — that framed *inside* the fan and the tree looked like one column.
+- Unreached nodes are sealed, not invisible: `rgba(31,43,73,0.94)` fill and a
+  `rgba(150,170,205,0.36)` dashed edge. Darker than that and the wings vanish
+  against the tree wash at default zoom.
