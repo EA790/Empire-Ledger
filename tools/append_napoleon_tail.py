@@ -17,7 +17,7 @@ import json
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PATH = ROOT / "maps" / "NAP" / "napoleon.json"
+PATH = ROOT / "data" / "stories" / "napoleon.json"
 
 BIO = "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I."
 CAMPAIGN = "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Waterloo_Campaign,_1815"

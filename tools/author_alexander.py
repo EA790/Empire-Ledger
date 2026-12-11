@@ -17,7 +17,7 @@ import json
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / "maps" / "ATG" / "alexander.json"
+OUT = ROOT / "data" / "stories" / "alexander.json"
 
 SOURCE = "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great"
 

@@ -21,7 +21,7 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MAPS = ROOT / "maps"
+MAPS = ROOT / "data" / "stories"
 
 REQUIRED_EVENT = ("id", "year", "season", "place", "title", "summary", "why", "choice", "people", "source", "verified")
 
@@ -32,7 +32,7 @@ def fail(path: pathlib.Path, msg: str) -> None:
 
 
 def main() -> None:
-    files = sorted(MAPS.glob("*/*.json"))
+    files = sorted(MAPS.glob("*.json"))
     if not files:
         fail(MAPS, "no story files found")
 
@@ -59,6 +59,16 @@ def main() -> None:
         order: list[tuple[int, int]] = []
         for e in events:
             missing = [k for k in REQUIRED_EVENT if k not in e]
+            opts = e.get("options") or []
+            if len(opts) != 2:
+                fail(path, f"{e['id']} needs two options (run tools/add_story_options.py)")
+            if {o['id'] for o in opts} != {"canon", "diverge"}:
+                fail(path, f"{e['id']} options must be canon and diverge")
+            for o in opts:
+                if not o.get("label") or len(o["label"]) > 60:
+                    fail(path, f"{e['id']} option label too long or empty")
+                if not o.get("effects"):
+                    fail(path, f"{e['id']} {o['id']} has no effects")
             if missing:
                 fail(path, f"{e.get('id')} missing {missing}")
             if e["id"] in ids:

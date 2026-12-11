@@ -7,6 +7,8 @@
 
 import { z } from 'zod';
 import { HistoricalBordersSchema } from '../game/history';
+import { StoriesSchema, type StoriesData } from './storySchema';
+import { EffectSchema } from './effects';
 
 export const DATA_FILES = [
   'world',
@@ -21,6 +23,7 @@ export const DATA_FILES = [
   'adjacency',
   'materials',
   'historical_borders',
+  'stories',
 ] as const;
 
 export type DataFileName = (typeof DATA_FILES)[number];
@@ -135,17 +138,8 @@ export const FiguresSchema = z.strictObject({
     .min(1),
 });
 
-export const FlagName = z
-  .string()
-  .regex(/^[a-z0-9]+:[a-z0-9_-]+$/, 'flags are namespaced like timeline:alexander-lives');
-
-export const EffectSchema = z.strictObject({
-  flag: FlagName.optional(),
-  resource: z.enum(['food', 'coin', 'manpower', 'influence']).optional(),
-  amount: z.number().int().optional(),
-  /** Divergence-cost: what the player gives up by leaving the canon. */
-  cost: z.enum(['none', 'treasury', 'stability', 'prestige', 'morale']).optional(),
-});
+export { FlagName, EffectSchema } from './effects';
+export type { Effect } from './effects';
 
 export const EventSchema = z.strictObject({
   id,
@@ -370,6 +364,7 @@ export const SCHEMAS = {
   units: UnitsSchema,
   materials: RecipesSchema,
   historical_borders: HistoricalBordersSchema,
+  stories: StoriesSchema,
 } as const;
 
 export type WorldData = z.infer<typeof WorldSchema>;
@@ -381,6 +376,7 @@ export type BuildingsData = z.infer<typeof BuildingsSchema>;
 export type ErasData = z.infer<typeof ErasSchema>;
 export type ResearchData = z.infer<typeof ResearchSchema>;
 export type RecipesData = z.infer<typeof RecipesSchema>;
+export type { StoriesData };
 export type UnitsData = z.infer<typeof UnitsSchema>;
 export type AdjacencyData = z.infer<typeof AdjacencySchema>;
 export type GameData = { [K in DataFileName]: z.infer<(typeof SCHEMAS)[K]> };

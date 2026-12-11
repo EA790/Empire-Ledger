@@ -15,6 +15,7 @@ import unitsJson from '../data/units.json';
 import adjacencyJson from '../data/adjacency.json';
 import materialsJson from '../data/materials.json';
 import historicalBordersJson from '../data/historical_borders.json';
+import storiesJson from './fixtures/stories';
 
 const loaded = loadData({
   world: worldJson,
@@ -27,6 +28,7 @@ const loaded = loadData({
   research: researchJson,
   units: unitsJson,
   adjacency: adjacencyJson, materials: materialsJson, historical_borders: historicalBordersJson,
+    stories: storiesJson,
 });
 if (!loaded.ok) throw new Error('shipped data failed to load');
 const data = loaded.data;

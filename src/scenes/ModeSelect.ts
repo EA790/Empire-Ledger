@@ -44,6 +44,7 @@ export interface FreeSetup {
 
 export interface ModeSelectParams {
   onFree(setup: FreeSetup): void;
+  onStory(): void;
   onResume(): void;
   hasSave: boolean;
   onLoadError(message: string): void;
@@ -258,8 +259,7 @@ export class ModeSelect implements Scene {
       this.eraId = eraForYear(this.data.eras, this.year());
       this.layout();
     } else {
-      this.toast = 'Story Mode arrives in Milestone 5. The roster is already on the shelf.';
-      this.toastUntil = this.now + 3400;
+      this.params?.onStory();
     }
   }
 

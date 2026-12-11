@@ -11,6 +11,7 @@ import { layout } from './core/layout';
 import { DebugHud } from './ui/hud';
 import { BootScreen } from './scenes/BootScreen';
 import { ModeSelect, type FreeSetup } from './scenes/ModeSelect';
+import { StoryScene } from './scenes/StoryScene';
 import { StrategicMapScene } from './scenes/StrategicMapScene';
 import { CityScene } from './scenes/CityScene';
 import { BattleScene } from './scenes/BattleScene';
@@ -34,6 +35,9 @@ import unitsJson from '../data/units.json';
 import adjacencyJson from '../data/adjacency.json';
 import materialsJson from '../data/materials.json';
 import historicalBordersJson from '../data/historical_borders.json';
+import alexanderStoryJson from '../data/stories/alexander.json';
+import napoleonStoryJson from '../data/stories/napoleon.json';
+import muhammadAliStoryJson from '../data/stories/muhammad_ali.json';
 
 function fatal(title: string, detail: string): void {
   const layer = document.getElementById('dom-layer') ?? document.body;
@@ -68,6 +72,10 @@ function boot(): void {
     adjacency: adjacencyJson,
     materials: materialsJson,
     historical_borders: historicalBordersJson,
+    stories: {
+      version: 1,
+      stories: [alexanderStoryJson, napoleonStoryJson, muhammadAliStoryJson],
+    },
   });
 
   if (!loaded.ok) {
@@ -99,6 +107,7 @@ function boot(): void {
     ['CityScene', () => new CityScene(host, data)],
     ['BattleScene', () => new BattleScene(host)],
     ['WarScene', () => new WarScene(host)],
+    ['StoryScene', () => new StoryScene(host, data)],
   ]);
   router = new SceneRouter(ctx, factories);
 
@@ -210,9 +219,17 @@ function boot(): void {
     });
   };
 
+  const openStory = (character?: string) => {
+    router.push('StoryScene', {
+      character,
+      onExit: () => router.back(),
+    });
+  };
+
   let saveExists = false;
   const modeSelectParams = {
     onFree: startFree,
+    onStory: () => openStory(),
     onResume: () => void resume(),
     hasSave: false,
     onLoadError: (message: string) => {
@@ -318,6 +335,8 @@ function boot(): void {
       openCity,
       openMap,
       mapScene,
+      openStory,
+      storyScene: () => router.currentScene as unknown as StoryScene | null,
     };
   }
 }

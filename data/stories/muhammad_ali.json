@@ -36,7 +36,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Stay in the tobacco trade",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Take a commission when the wars come",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-002",
@@ -57,7 +89,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Take the sultan's pay",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Wait for a better patron",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-003",
@@ -78,7 +142,39 @@
       ],
       "war": "Battle of Aboukir",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Rally the routed men on the beach",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Get clear of the water",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-004",
@@ -98,7 +194,39 @@
       ],
       "war": "Battle of Rahmanieh",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Lead the charge in person",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Send the regiment and keep the credit",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-005",
@@ -118,7 +246,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Back the Mamelukes",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "The sultan's officers",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-006",
@@ -138,7 +298,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Rule through the sheiks who elected you",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Through your own soldiers",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-007",
@@ -159,7 +351,39 @@
       ],
       "war": "Alexandria expedition",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Parade the prisoners through Cairo",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Send them back as a gesture",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-008",
@@ -179,7 +403,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Build a European fleet",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Keep the old Ottoman establishment",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-009",
@@ -199,7 +455,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Destroy the Mameluke beys",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Keep them as a counterweight to the Porte",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-010",
@@ -220,7 +508,39 @@
       ],
       "war": "Wahhabi War",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Press the Arabian war to the end",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Settle with the Wahhabis",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-011",
@@ -240,7 +560,39 @@
       ],
       "war": "Sudan expedition",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Push the frontier into the Sudan",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Consolidate Egypt first",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-012",
@@ -262,7 +614,39 @@
       ],
       "war": "Greek War of Independence",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Send Ibrahim and the fleet",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Refuse and keep the army at home",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-013",
@@ -283,7 +667,39 @@
       ],
       "war": "Battle of Navarino",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Accept the loss and keep the alliance",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Begin to plan for Syria",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-014",
@@ -304,7 +720,39 @@
       ],
       "war": "Egyptian-Ottoman War",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Strike at Syria before the sultan strikes Egypt",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Wait for the Porte to move",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-015",
@@ -326,7 +774,39 @@
       ],
       "war": "Siege of Acre",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Stop at the Taurus and negotiate",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Keep advancing",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-016",
@@ -348,7 +828,39 @@
       ],
       "war": "Battle of Konya",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "March on Constantinople",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Halt and let the powers mediate",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-017",
@@ -370,7 +882,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Take the provinces and withdraw",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Hold the army within striking distance of the capital",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-018",
@@ -392,7 +936,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Ask the powers to guarantee your provinces",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Keep dealing with the Porte alone",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-019",
@@ -412,7 +988,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Declare independence",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Keep the tribute and the Ottoman cover",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-020",
@@ -433,7 +1041,39 @@
       ],
       "war": "Syrian revolt",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Crush the revolt in person",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Loosen the monopolies that caused it",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-021",
@@ -455,7 +1095,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Defy the treaty and risk the British fleet",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Reform the monopolies",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-022",
@@ -477,7 +1149,39 @@
       ],
       "war": "Battle of Nezib",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Keep the surrendered fleet",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Return it as a bargaining chip",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-023",
@@ -499,7 +1203,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Accept the Porte's terms at once",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Hold out for the whole of Syria",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-024",
@@ -522,7 +1258,42 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Accept within the ten days",
+          "outcome": "The record holds — narrowly.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 6
+            },
+            {
+              "flag": "timeline:muhammad_ali-canon"
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Trust French support and refuse",
+          "outcome": "The fate node turns.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 8
+            },
+            {
+              "resource": "influence",
+              "amount": -3
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-025",
@@ -544,7 +1315,39 @@
       ],
       "war": "Oriental Crisis",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Fight for Syria",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Withdraw the army to save Egypt",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-026",
@@ -566,7 +1369,42 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Hold Alexandria against the fleet",
+          "outcome": "The record holds — narrowly.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 6
+            },
+            {
+              "flag": "timeline:muhammad_ali-canon"
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Trade the Ottoman fleet for a hereditary Egypt",
+          "outcome": "The fate node turns.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 8
+            },
+            {
+              "resource": "influence",
+              "amount": -3
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-027",
@@ -588,7 +1426,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Accept a diminished but hereditary Egypt",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Refuse the sultan's firman",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-028",
@@ -609,7 +1479,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Cling to the government",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Hand it to Ibrahim while you can still choose",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mah-029",
@@ -630,7 +1532,40 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Be remembered as the enlightened viceroy",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "The ruthless survivor",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:muhammad_ali-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     }
-  ]
+  ],
+  "mechanics": "Choices pay Influence for the canon path; diverging trades Influence for Coin and sets a timeline flag. Effects are game mechanics, not historical claims."
 }

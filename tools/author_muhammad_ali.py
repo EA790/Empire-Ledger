@@ -15,7 +15,7 @@ import json
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / "maps" / "MAH" / "muhammad_ali.json"
+OUT = ROOT / "data" / "stories" / "muhammad_ali.json"
 SOURCE = "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Mehemet_Ali"
 
 EVENTS = [

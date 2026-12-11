@@ -43,7 +43,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Stand by the baptismal record",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Let the disputed birth date seed a legend",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-002",
@@ -63,7 +95,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Submit to the monks' narrow curriculum",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Teach yourself the mathematics of artillery",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-003",
@@ -84,7 +148,39 @@
       ],
       "war": "Siege of Toulon",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Serve the Republic that imprisoned your friends",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "The royalists holding the fleet",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-004",
@@ -104,7 +200,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Patient staff work in the Alps",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "A gamble on the passes into Lombardy",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-005",
@@ -124,7 +252,39 @@
       ],
       "war": "13 Vendémiaire",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Use cannon in the streets of the capital",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Let the sections take the Convention",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-007",
@@ -145,7 +305,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Take a politically useful widow as wife",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Wait for a match that can give you an heir",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-006",
@@ -165,7 +357,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Accept a subordinate role in a coalition army",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Demand the Italian command outright",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-008",
@@ -185,7 +409,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Sail for Paris and the political fight",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Stay with the army in the field",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-009",
@@ -205,7 +461,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Rule through the existing councils",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Close them and govern alone",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-010",
@@ -225,7 +513,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Submit the constitution to the voters first",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Take office and ratify afterwards",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-011",
@@ -245,7 +565,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Publish the true turnout",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Let the landslide stand as proof of national consent",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-012",
@@ -266,7 +618,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Reconcile with Rome",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Keep the revolutionary church of the state",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-013",
@@ -286,7 +670,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Accept the life consulship",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Keep the ten-year mandate and its limits",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-014",
@@ -308,7 +724,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Let the Pope place the crown on your head",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Take it from his hands yourself",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-017",
@@ -328,7 +776,39 @@
       ],
       "war": "Battle of Austerlitz",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "March on Vienna at speed",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Secure the Rhine first and lose the surprise",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-016",
@@ -349,7 +829,39 @@
       ],
       "war": "Battle of Trafalgar",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Admit the defeat",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Bury it in a bulletin about storms",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-015",
@@ -371,7 +883,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Wait for Villeneuve",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Abandon the invasion and march on Austria",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-018",
@@ -391,7 +935,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Dismember Austria",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Keep it as a defeated partner against Russia",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-019",
@@ -411,7 +987,39 @@
       ],
       "war": "Battle of Jena-Auerstädt",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Pursue the Prussian army to destruction",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Pause for a negotiated peace",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-020",
@@ -431,7 +1039,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Enforce a blockade no fleet can enforce",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Accept British goods and the revenue they bring",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-022",
@@ -452,7 +1092,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Make an ally of the Tsar",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Push Russia into a humiliating peace",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-021",
@@ -472,7 +1144,39 @@
       ],
       "war": "Battle of Friedland",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Exploit the victory into Russia",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Offer the Tsar a partnership",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-023",
@@ -492,7 +1196,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "March through Spain as an ally",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Treat Spain itself as the real target",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-024",
@@ -512,7 +1248,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Install a Bonaparte on the Spanish throne",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Keep the Bourbons as clients",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-025",
@@ -532,7 +1300,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Abdicate in favour of your son",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Abdicate unconditionally for yourself",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-026",
@@ -554,7 +1354,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Retire to Elba with the imperial title",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Refuse exile and fight on",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-027",
@@ -576,7 +1408,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "March on Paris openly",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Gather the army quietly before the Bourbons can react",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-028",
@@ -598,7 +1462,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Govern as a constitutional monarch",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Dissolve the chambers at the first victory",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-029",
@@ -621,7 +1517,42 @@
       ],
       "war": "Battle of Waterloo",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Waterloo_Campaign,_1815",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Commit the Guard",
+          "outcome": "The record holds — narrowly.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 6
+            },
+            {
+              "flag": "timeline:napoleon-canon"
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Keep it as the reserve that could cover a retreat",
+          "outcome": "The fate node turns.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 8
+            },
+            {
+              "resource": "influence",
+              "amount": -3
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-030",
@@ -643,7 +1574,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Sail for the United States",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Trust the British to treat him as a guest",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-031",
@@ -668,7 +1631,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Refuse the title of general",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Accept it and keep the household together",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-032",
@@ -691,7 +1686,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Dictate an honest account",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Build the legend that could restore the dynasty",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "nap-033",
@@ -711,7 +1738,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Leave a sober record of the reign",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "A myth fit for a second empire",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:napoleon-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     }
   ],
   "span": {
@@ -720,5 +1779,6 @@
   },
   "fateNodes": [
     "nap-029"
-  ]
+  ],
+  "mechanics": "Choices pay Influence for the canon path; diverging trades Influence for Coin and sets a timeline flag. Effects are game mechanics, not historical claims."
 }

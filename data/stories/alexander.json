@@ -37,7 +37,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Raise the boy as a Macedonian king",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "As a Greek philosopher's pupil",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-002",
@@ -59,7 +91,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Follow the philosopher's politics",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "The hero's Homer",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-003",
@@ -80,7 +144,39 @@
       ],
       "war": "Battle of Chaeronea",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Lead the decisive cavalry charge",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Hold the line with the phalanx",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-004",
@@ -103,7 +199,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Wait at your mother's court",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Return and force the succession question",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-005",
@@ -126,7 +254,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Purge the rivals",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Risk a divided court",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-006",
@@ -146,7 +306,39 @@
       ],
       "war": "Balkan campaign",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Turn for home after the Danube",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Push deeper into the north",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-007",
@@ -166,7 +358,39 @@
       ],
       "war": "Destruction of Thebes",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Raze the city as an example",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Accept a surrender",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-008",
@@ -187,7 +411,39 @@
       ],
       "war": "Battle of the Granicus",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Charge the river line at once",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Wait for the Persians to disperse",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-009",
@@ -208,7 +464,39 @@
       ],
       "war": "Siege of Halicarnassus",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Reduce the citadels",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Leave them blockaded and march inland",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-010",
@@ -229,7 +517,39 @@
       ],
       "war": "Battle of Issus",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Take the Euphrates bargain",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Claim the entire Achaemenid realm",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-011",
@@ -249,7 +569,39 @@
       ],
       "war": "Siege of Tyre",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Storm the island city",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Leave it and risk the fleet behind you",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-012",
@@ -269,7 +621,39 @@
       ],
       "war": "Siege of Gaza",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Pause the army for the siege",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Bypass Gaza and leave it hostile",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-013",
@@ -289,7 +673,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Rule as a Persian-style satrap",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Be crowned in the Egyptian manner",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-014",
@@ -309,7 +725,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Found a new Greek city",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Govern from Memphis",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-015",
@@ -330,7 +778,39 @@
       ],
       "war": "Battle of Gaugamela",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Pursue Darius immediately",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Secure Babylon and Susa first",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-016",
@@ -350,7 +830,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Burn the palace as revenge",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Keep it as the seat of your new empire",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-017",
@@ -372,7 +884,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Pursue Bessus into the east",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Stop at the Iranian plateau",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-018",
@@ -394,7 +938,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Spare the old general",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Remove every rival at home",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-019",
@@ -415,7 +991,39 @@
       ],
       "war": "Bactrian campaign",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Settle the country with Greek cities",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Rule through the old satraps",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-020",
@@ -435,7 +1043,39 @@
       ],
       "war": "Battle of the Jaxartes",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Fortify the river line",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Carry the war to the steppe",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-021",
@@ -456,7 +1096,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Punish yourself for the murder",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Let the king's word stand",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-022",
@@ -478,7 +1150,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Demand prostration",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Keep the Macedonian forms",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-023",
@@ -500,7 +1204,39 @@
       ],
       "war": "Siege of the Sogdian Rock",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Marry the captive princess",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Leave the mountain chiefs unreconciled",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-024",
@@ -521,7 +1257,39 @@
       ],
       "war": "Battle of the Hydaspes",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Destroy Porus' army",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Restore him as an ally",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-025",
@@ -544,7 +1312,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Force the crossing",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Turn back with the army still loyal",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-026",
@@ -566,7 +1366,42 @@
       ],
       "war": "Siege of the Mallian town",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Leap the wall with three companions",
+          "outcome": "The record holds — narrowly.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 6
+            },
+            {
+              "flag": "timeline:alexander-canon"
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Wait for the ladders and the army",
+          "outcome": "The fate node turns.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 8
+            },
+            {
+              "resource": "influence",
+              "amount": -3
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-027",
@@ -587,7 +1422,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Sail the fleet to the Gulf",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "March the army back overland",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-028",
@@ -609,7 +1476,39 @@
       ],
       "war": "Gedrosian march",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Take the coastal desert to bring the army home",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Trust the fleet alone",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-029",
@@ -631,7 +1530,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Fuse the peoples at Susa",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Keep Macedonians as a ruling caste",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-030",
@@ -651,7 +1582,39 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Discharge the veterans and rely on Oriental troops",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Buy back the Macedonian rank and file",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-031",
@@ -672,7 +1635,39 @@
       ],
       "war": "Cossaean campaign",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Honour Hephaestion as a hero",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Keep the funeral within Macedonian custom",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "atg-032",
@@ -695,7 +1690,40 @@
       ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Alexander_the_Great",
-      "verified": true
+      "verified": true,
+      "options": [
+        {
+          "id": "canon",
+          "label": "Name an heir before the fever takes your speech",
+          "outcome": "The record holds.",
+          "effects": [
+            {
+              "resource": "influence",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "diverge",
+          "label": "Leave the army to choose",
+          "outcome": "History forks here.",
+          "effects": [
+            {
+              "resource": "coin",
+              "amount": 5
+            },
+            {
+              "resource": "influence",
+              "amount": -2
+            },
+            {
+              "flag": "timeline:alexander-diverged",
+              "cost": "prestige"
+            }
+          ]
+        }
+      ]
     }
-  ]
+  ],
+  "mechanics": "Choices pay Influence for the canon path; diverging trades Influence for Coin and sets a timeline flag. Effects are game mechanics, not historical claims."
 }
