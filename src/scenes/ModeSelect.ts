@@ -612,17 +612,22 @@ export class ModeSelect implements Scene {
   private renderFreeChoice(ctx: CanvasRenderingContext2D): void {
     this.drawBack(ctx, '‹ MAIN MENU');
     const cx = LOGICAL_WIDTH / 2;
-    drawText(ctx, 'FREE PLAY', cx, 330, {
+    // Anchor the heading to the cards rather than to a fixed y: the back button
+    // is positioned from the safe area, and on a tall phone a fixed heading
+    // landed on top of it.
+    const headBase = this.choiceRects.existing.y;
+    drawText(ctx, 'FREE PLAY', cx, headBase - 132, {
       font: FONTS.display(64, 700),
       color: COLORS.parchment,
       align: 'center',
       letterSpacing: 6,
     });
-    drawText(ctx, 'TAKE UP AN EMPIRE THAT ALREADY EXISTS — OR FOUND ONE FROM NOTHING', cx, 382, {
+    drawText(ctx, 'TAKE UP AN EMPIRE THAT ALREADY EXISTS — OR FOUND ONE FROM NOTHING', cx, headBase - 86, {
       font: FONTS.body(19, 500),
       color: COLORS.textMuted,
       align: 'center',
       letterSpacing: 2,
+      maxWidth: LOGICAL_WIDTH - 90,
     });
 
     const cards: Array<{ id: 'existing' | 'founding'; kicker: string; title: string; body: string; accent: string; pressed: string }> = [
