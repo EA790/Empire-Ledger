@@ -185,7 +185,14 @@ export class ModeSelect implements Scene {
     }));
 
     this.startRect = { x: 48, y: LOGICAL_HEIGHT - 300, w: LOGICAL_WIDTH - 96, h: 118 };
-    this.settingsRect = { x: LOGICAL_WIDTH - 48 - 176, y: 272, w: 176, h: 82 };
+    // Settings sits at the masthead's right on a tall phone. If the cards start
+    // above that (a short window), lift it so it never covers a card.
+    this.settingsRect = {
+      x: LOGICAL_WIDTH - 48 - 176,
+      y: Math.max(8, Math.min(272, stackTop - 94)),
+      w: 176,
+      h: 82,
+    };
     const resumeW = (LOGICAL_WIDTH - 96 - 18) / 2;
     this.loadFreeRect = { x: 48, y: resumeY, w: resumeW, h: resumeH };
     this.loadStoryRect = { x: 48 + resumeW + 18, y: resumeY, w: resumeW, h: resumeH };
@@ -438,36 +445,43 @@ export class ModeSelect implements Scene {
 
     // Logo: royal gold, serif, wide-tracked. A hairline flourish above and a
     // small steel-blue strapline below keep it from reading as a plain title.
+    // The masthead is authored for a tall phone (roughly 1,400 logical px and
+    // up). On a short window it would sit under the first card, so the whole
+    // block scales with the height and keeps its own clear band above the cards.
+    const hs = Math.min(1, LOGICAL_HEIGHT / 1400);
+    const ruleY = 96 * hs;
     ctx.save();
     ctx.strokeStyle = 'rgba(212,175,55,0.55)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(cx - 210, 96);
-    ctx.lineTo(cx - 34, 96);
-    ctx.moveTo(cx + 34, 96);
-    ctx.lineTo(cx + 210, 96);
+    ctx.moveTo(cx - 210, ruleY);
+    ctx.lineTo(cx - 34, ruleY);
+    ctx.moveTo(cx + 34, ruleY);
+    ctx.lineTo(cx + 210, ruleY);
     ctx.stroke();
     ctx.fillStyle = COLORS.gold;
     ctx.beginPath();
-    ctx.moveTo(cx, 88);
-    ctx.lineTo(cx + 9, 96);
-    ctx.lineTo(cx, 104);
-    ctx.lineTo(cx - 9, 96);
+    ctx.moveTo(cx, ruleY - 8);
+    ctx.lineTo(cx + 9, ruleY);
+    ctx.lineTo(cx, ruleY + 8);
+    ctx.lineTo(cx - 9, ruleY);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
 
-    drawText(ctx, 'STORIES OF EMPIRES', cx, 176, {
-      font: FONTS.display(58, 700),
+    drawText(ctx, 'STORIES OF EMPIRES', cx, 176 * hs, {
+      font: FONTS.display(Math.max(30, 58 * hs), 700),
       color: COLORS.gold,
       align: 'center',
-      letterSpacing: 6,
+      letterSpacing: Math.max(2, 6 * hs),
+      maxWidth: LOGICAL_WIDTH - 90,
     });
-    drawText(ctx, 'ONE WORLD · THREE LAYERS · EVERY CENTURY', cx, 230, {
-      font: FONTS.body(20, 500),
+    drawText(ctx, 'ONE WORLD · THREE LAYERS · EVERY CENTURY', cx, 230 * hs, {
+      font: FONTS.body(Math.max(12, 20 * hs), 500),
       color: COLORS.steelBright,
       align: 'center',
-      letterSpacing: 3.4,
+      letterSpacing: Math.max(1.4, 3.4 * hs),
+      maxWidth: LOGICAL_WIDTH - 90,
     });
 
     if (this.mode === 'free') this.renderFree(ctx);
@@ -957,6 +971,34 @@ export class ModeSelect implements Scene {
 
     const textX = r.x + 52;
     const textW = r.w - 260;
+
+    // A short window (a desktop browser in this portrait app) leaves each card
+    // barely 100px tall. The tall-card layout would paint the title past the
+    // card and over its neighbour, so below 300px the body copy is dropped and
+    // every element is placed as a fraction of the card's own height.
+    if (r.h < 300) {
+      const kickerSize = Math.max(13, Math.min(20, Math.round(r.h * 0.11)));
+      const titleSize = Math.max(22, Math.min(44, Math.round(r.h * 0.3)));
+      drawText(ctx, card.kicker, textX, y + r.h * 0.28, {
+        font: FONTS.mono(kickerSize, 600),
+        color: card.id === 'story' ? COLORS.steelBright : COLORS.gold,
+        letterSpacing: 4,
+        maxWidth: textW,
+      });
+      drawText(ctx, card.title, textX, y + r.h * 0.62, {
+        font: FONTS.display(titleSize, 700),
+        color: COLORS.parchment,
+        maxWidth: textW,
+      });
+      drawText(ctx, card.id === 'free' ? 'BUILD A REALM ›' : 'ENTER CAMPAIGN ›', textX, y + r.h * 0.9, {
+        font: FONTS.body(Math.max(12, Math.min(18, Math.round(r.h * 0.1))), 700),
+        color: card.accent,
+        letterSpacing: 2,
+        maxWidth: textW,
+      });
+      return;
+    }
+
     drawText(ctx, card.kicker, textX, y + 78, {
       font: FONTS.mono(21, 600),
       color: card.id === 'story' ? COLORS.steelBright : COLORS.gold,
