@@ -14,7 +14,7 @@
  * palette, never a photograph: the whole app stays hand-drawn Canvas 2D.
  */
 
-import type { Scene, SceneHost } from '../core/router';
+import type { PointerEventLike, Scene, SceneHost } from '../core/router';
 import {
   COLORS,
   FONTS,
@@ -24,17 +24,27 @@ import {
   type Rect,
 } from '../core/theme';
 import type { GameData } from '../data/schemas';
-import type { Story, StoryEvent } from '../data/storySchema';
+import type { Story, StoryEnding, StoryEvent } from '../data/storySchema';
 import {
+  buildTree,
   choose,
   currentEvent,
+  endingFor,
   formatDelta,
+  formatStatDelta,
+  fullName,
   isComplete,
   legacyScore,
   startRun,
+  STAT_KEYS,
+  STAT_LABELS,
   type CampaignRun,
+  type StoryTree,
+  type TreeEdge,
+  type TreeNode,
 } from '../game/campaign';
 import { drawAtlasBackdrop } from '../ui/backdrop';
+import { askName } from '../ui/namePrompt';
 import {
   drawText,
   fillRoundRect,
@@ -94,7 +104,7 @@ export class StoryScene implements Scene {
 
   private data: GameData;
   private params: StorySceneParams | null = null;
-  private stage: 'figures' | 'campaign' = 'figures';
+  private stage: 'figures' | 'campaign' | 'tree' = 'figures';
   private openCharacter: string | null = null;
   private figureCards: FigureCard[] = [];
   private timeline: TimelineCard[] = [];
@@ -113,6 +123,26 @@ export class StoryScene implements Scene {
   private listTop = 0;
   private listBottom = 0;
 
+  // Rubber-band scrolling: velocity in logical px/frame, plus the bound the
+  // list springs back to when the finger pulls past either end.
+  private scrollVelocity = 0;
+  private lastMoveAt = 0;
+
+  // Tree view: world-space zoom/pan plus the two-pointer pinch baseline.
+  private tree: StoryTree | null = null;
+  private treeZoom = 0.9;
+  private treePanX = 0;
+  private treePanY = 0;
+  private treeDragFrom = { x: 0, y: 0, panX: 0, panY: 0 };
+  private treePointers = new Map<number, { x: number; y: number }>();
+  private pinchStart = 0;
+  private pinchZoom = 0;
+  private treeViewport: Rect = { x: 0, y: 0, w: 0, h: 0 };
+  private treeControls: Array<{ rect: Rect; action: 'in' | 'out' | 'fit' }> = [];
+  private treeButton: Rect = { x: 0, y: 0, w: 0, h: 0 };
+  private treeFitPending = true;
+  private promptOpen = false;
+
   constructor(_host: SceneHost, data: GameData) {
     this.data = data;
   }
@@ -122,28 +152,71 @@ export class StoryScene implements Scene {
     this.now = 0;
     this.pressed = null;
     this.scroll = 0;
+    this.scrollVelocity = 0;
     this.stage = this.params?.character ? 'campaign' : 'figures';
     this.openCharacter = this.params?.character ?? null;
+    this.treeFitPending = true;
     this.layout();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('wheel', this.onWheel, { passive: false });
+    }
   }
 
-  exit(): void {}
+  exit(): void {
+    if (typeof window !== 'undefined') window.removeEventListener('wheel', this.onWheel);
+  }
 
   reflow(): void {
     this.layout();
+    this.treeFitPending = true;
   }
 
   update(dtMs: number): void {
     this.now += dtMs;
     if (this.lastLayoutFor !== LOGICAL_HEIGHT) this.layout();
-    // Ease the scroll toward its target so a flick settles instead of sticking.
+
+    // Inertia + rubber-band spring for the two scrolling lists.
+    if (!this.dragging && this.stage !== 'tree' && this.maxScroll >= 0) {
+      const frames = Math.min(3, dtMs / 16.667);
+      const boundsOut = this.scroll < 0 || this.scroll > this.maxScroll;
+      if (boundsOut) {
+        const target = this.scroll < 0 ? 0 : this.maxScroll;
+        this.scroll += (target - this.scroll) * Math.min(1, 0.16 * frames);
+        this.scrollVelocity *= 0.82;
+        if (Math.abs(target - this.scroll) < 0.4) {
+          this.scroll = target;
+          this.scrollVelocity = 0;
+        }
+      } else if (Math.abs(this.scrollVelocity) > 0.02) {
+        this.scroll += this.scrollVelocity * frames;
+        this.scrollVelocity *= 0.93;
+        if (this.scroll < 0 || this.scroll > this.maxScroll) this.scrollVelocity = 0;
+      }
+    }
   }
 
+  private onWheel = (e: WheelEvent): void => {
+    if (this.stage !== 'tree') return;
+    e.preventDefault();
+    const canvas = document.querySelector('canvas');
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * LOGICAL_WIDTH;
+    const y = ((e.clientY - rect.top) / rect.height) * LOGICAL_HEIGHT;
+    this.zoomTreeAt(e.deltaY < 0 ? 1.12 : 0.89, x, y);
+  };
+
   onBack(): boolean {
+    if (this.stage === 'tree') {
+      this.stage = 'campaign';
+      this.layout();
+      return true;
+    }
     if (this.stage === 'campaign') {
       this.stage = 'figures';
       this.openCharacter = null;
       this.scroll = 0;
+      this.scrollVelocity = 0;
       this.layout();
       return true;
     }
@@ -182,7 +255,10 @@ export class StoryScene implements Scene {
     this.backRect = { x: GUTTER, y: headerTop, w: 104, h: 104 };
 
     if (this.stage === 'figures') this.layoutFigures(headerTop);
-    else this.layoutTimeline(headerTop);
+    else if (this.stage === 'tree') {
+      this.layoutTreeButton();
+      this.layoutTree();
+    } else this.layoutTimeline(headerTop);
   }
 
   private layoutFigures(headerTop: number): void {
@@ -215,31 +291,21 @@ export class StoryScene implements Scene {
     const cards: TimelineCard[] = [];
     const pad = 34;
     let y = this.listTop;
+    const complete = isComplete(story, run);
 
-    if (isComplete(story, run)) {
-      const height = 360;
-      cards.push({
-        kind: 'epilogue',
-        rect: { x: GUTTER, y, w: CARD_W, h: height },
-        height,
-        optionRects: [],
-        complete: true,
-      });
-      y += height + 22;
-    }
+    // Only chapters the player has actually reached. Anything ahead stays out
+    // of the timeline; the tree shows it as an unknown node instead.
+    const shown = complete
+      ? story.events.slice(0, run.choices.length)
+      : story.events.slice(0, Math.min(story.events.length, run.choices.length + 1));
 
     const textW = CARD_W - pad * 2;
-
-    story.events.forEach((event, i) => {
-      const isCurrent = i === run.index && !isComplete(story, run);
-      const isPast = i < run.index;
+    shown.forEach((event, i) => {
+      const isCurrent = !complete && i === run.choices.length;
+      const isPast = !isCurrent;
       let height: number;
-
-      if (isCurrent) {
-        height = currentCardHeight(event, textW);
-      } else {
-        height = isPast ? 170 : 112;
-      }
+      if (isCurrent) height = currentCardHeight(event, textW);
+      else height = isPast ? pastCardHeight(event, textW) : 112;
 
       const rect: Rect = { x: GUTTER, y, w: CARD_W, h: height };
       const optionRects: Rect[] = [];
@@ -252,6 +318,19 @@ export class StoryScene implements Scene {
       y += height + 18;
     });
 
+    if (complete) {
+      const ending = endingFor(story, run);
+      const height = epilogueHeight(ending, textW);
+      cards.push({
+        kind: 'epilogue',
+        rect: { x: GUTTER, y, w: CARD_W, h: height },
+        height,
+        optionRects: [],
+        complete: true,
+      });
+      y += height + 22;
+    }
+
     this.maxScroll = Math.max(0, y - this.listBottom);
     return cards;
   }
@@ -263,27 +342,37 @@ export class StoryScene implements Scene {
       this.layoutFigures(headerTop);
       return;
     }
-    this.listTop = Math.round(headerTop + 250);
+    this.layoutTreeButton();
+    this.listTop = Math.round(headerTop + 312);
     this.listBottom = LOGICAL_HEIGHT - 26;
     this.timeline = this.timelineCards(story, this.runFor(story));
     this.scroll = Math.max(0, Math.min(this.scroll, this.maxScroll));
-    // Epilogue buttons sit inside the first card.
+    // Epilogue buttons sit at the bottom of the final card.
     const epi = this.timeline.find((c) => c.kind === 'epilogue');
     if (epi) {
       const w = (CARD_W - 34 * 2 - 16) / 2;
-      this.restartRect = { x: epi.rect.x + 34, y: epi.rect.y + 236, w, h: 100 };
-      this.figuresRect = { x: epi.rect.x + 34 + w + 16, y: epi.rect.y + 236, w, h: 100 };
+      this.restartRect = { x: epi.rect.x + 34, y: epi.rect.y + epi.height - 34 - 100, w, h: 100 };
+      this.figuresRect = { x: epi.rect.x + 34 + w + 16, y: epi.rect.y + epi.height - 34 - 100, w, h: 100 };
     }
   }
 
   // ---------------------------------------------------------------- pointer
 
-  onPointer(ev: { type: string; x: number; y: number }): void {
+  onPointer(ev: PointerEventLike): void {
+    if (this.stage === 'tree') {
+      this.treePointer(ev);
+      return;
+    }
+
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : this.now;
+
     if (ev.type === 'down') {
       this.dragging = true;
       this.moved = false;
       this.dragFrom = ev.y;
       this.dragStartScroll = this.scroll;
+      this.scrollVelocity = 0;
+      this.lastMoveAt = nowMs;
       if (rectContains(this.backRect, ev.x, ev.y)) {
         this.pressed = 'back';
         this.dragging = false;
@@ -298,6 +387,11 @@ export class StoryScene implements Scene {
         }
         return;
       }
+      if (rectContains(this.treeButton, ev.x, ev.y)) {
+        this.pressed = 'tree';
+        this.dragging = false;
+        return;
+      }
       // Timeline taps only count once we know it was not a scroll.
       const opt = this.optionAt(ev.x, ev.y);
       this.pressed = opt ? `option:${opt.optionId}` : null;
@@ -310,7 +404,14 @@ export class StoryScene implements Scene {
       if (!this.dragging) return;
       const dy = ev.y - this.dragFrom;
       if (Math.abs(dy) > 10) this.moved = true;
-      this.scroll = Math.max(0, Math.min(this.maxScroll, this.dragStartScroll - dy));
+      const raw = this.dragStartScroll - dy;
+      const previous = this.scroll;
+      if (raw < 0) this.scroll = raw * 0.34;
+      else if (raw > this.maxScroll) this.scroll = this.maxScroll + (raw - this.maxScroll) * 0.34;
+      else this.scroll = raw;
+      const dt = Math.max(8, nowMs - this.lastMoveAt);
+      this.scrollVelocity = ((this.scroll - previous) / dt) * 16.667;
+      this.lastMoveAt = nowMs;
       return;
     }
 
@@ -322,7 +423,8 @@ export class StoryScene implements Scene {
     this.dragging = false;
     const was = this.pressed;
     this.pressed = null;
-    if (this.moved) return; // a scroll is not a tap
+    if (this.moved) return; // inertia takes over; a scroll is not a tap
+    this.scrollVelocity = 0;
 
     if (was === 'back' && rectContains(this.backRect, ev.x, ev.y)) {
       this.onBack();
@@ -338,11 +440,18 @@ export class StoryScene implements Scene {
       return;
     }
 
+    if (was === 'tree' && rectContains(this.treeButton, ev.x, ev.y)) {
+      this.openTree();
+      return;
+    }
+
     if (was === 'restart' && rectContains(this.shifted(this.restartRect), ev.x, ev.y)) {
       const story = this.activeStory();
       if (story) {
-        runs[story.character] = startRun(story);
+        const current = this.runFor(story);
+        runs[story.character] = startRun(story, current.playerName);
         this.scroll = 0;
+        this.scrollVelocity = 0;
         this.layout();
       }
       return;
@@ -351,6 +460,7 @@ export class StoryScene implements Scene {
       this.stage = 'figures';
       this.openCharacter = null;
       this.scroll = 0;
+      this.scrollVelocity = 0;
       this.layout();
       return;
     }
@@ -365,16 +475,182 @@ export class StoryScene implements Scene {
 
       const next = choose(story, run, optionId);
       runs[story.character] = next;
+      this.scrollVelocity = 0;
       this.layout();
 
-      // Keep the newly current card in view, just under the header.
-      const card = this.timeline.find((c) => c.event?.id === currentEvent(story, next)?.id);
-      if (card) {
-        const target = card.rect.y - this.listTop - 12;
-        this.scroll = Math.max(0, Math.min(this.maxScroll, target));
+      // Completed runs land on the epilogue; otherwise bring the new current
+      // card under the header.
+      if (isComplete(story, next)) {
+        this.scroll = this.maxScroll;
       } else {
-        this.scroll = 0;
+        const card = this.timeline.find((c) => c.event?.id === currentEvent(story, next)?.id);
+        if (card) {
+          const target = card.rect.y - this.listTop - 12;
+          this.scroll = Math.max(0, Math.min(this.maxScroll, target));
+        } else {
+          this.scroll = 0;
+        }
       }
+    }
+  }
+
+  // ------------------------------------------------------------------- tree
+
+  private openTree(): void {
+    const story = this.activeStory();
+    if (!story) return;
+    this.tree = buildTree(story, this.runFor(story));
+    this.stage = 'tree';
+    this.treeFitPending = true;
+    this.treePointers.clear();
+    this.layout();
+  }
+
+  private layoutTree(): void {
+    const top = this.backRect.y + 150;
+    this.treeViewport = {
+      x: 0,
+      y: top,
+      w: LOGICAL_WIDTH,
+      h: Math.max(200, LOGICAL_HEIGHT - top - 28),
+    };
+    const size = 78;
+    const x = LOGICAL_WIDTH - GUTTER - size;
+    this.treeControls = [
+      { rect: { x, y: this.treeViewport.y + 12, w: size, h: size }, action: 'in' },
+      { rect: { x, y: this.treeViewport.y + 12 + size + 10, w: size, h: size }, action: 'out' },
+      { rect: { x, y: this.treeViewport.y + 12 + (size + 10) * 2, w: size, h: size }, action: 'fit' },
+    ];
+    if (this.treeFitPending) {
+      this.treeFitPending = false;
+      this.centerTree();
+    }
+  }
+
+  private layoutTreeButton(): void {
+    const w = 132;
+    const h = 52;
+    this.treeButton = {
+      x: LOGICAL_WIDTH - GUTTER - w,
+      y: this.backRect.y + 48,
+      w,
+      h,
+    };
+  }
+
+  /** Readable default: the current chapter sits in the upper third. */
+  private centerTree(): void {
+    const current = this.findCurrentNode();
+    const targetX = current ? this.nodePoint(current).x : 0;
+    const targetY = current ? this.nodePoint(current).y : 0;
+    this.treeZoom = 0.82;
+    this.treePanX = -targetX;
+    this.treePanY = -0.2 * (this.treeViewport.h / this.treeZoom) - targetY;
+  }
+
+  /** Whole-life overview for the Fit button. */
+  private fitTree(): void {
+    const story = this.activeStory();
+    if (!story) return;
+    const maxDepth = story.events.length;
+    const bounds = { minX: -220, maxX: 700, minY: -100, maxY: maxDepth * 210 + 180 };
+    const fitX = (this.treeViewport.w - 40) / (bounds.maxX - bounds.minX);
+    const fitY = (this.treeViewport.h - 40) / (bounds.maxY - bounds.minY);
+    this.treeZoom = Math.max(0.18, Math.min(1.1, Math.min(fitX, fitY)));
+    this.treePanX = -240;
+    this.treePanY = -bounds.maxY / 2;
+  }
+
+  private findCurrentNode(): TreeNode | null {
+    if (!this.tree) return null;
+    return (
+      this.tree.nodes.find((n) => n.current) ??
+      this.tree.nodes.find((n) => n.kind === 'ending' && n.reached) ??
+      this.tree.nodes[0] ??
+      null
+    );
+  }
+
+  private zoomTreeAt(factor: number, sx: number, sy: number): void {
+    const cx = this.treeViewport.x + this.treeViewport.w / 2;
+    const cy = this.treeViewport.y + this.treeViewport.h / 2;
+    const wx = (sx - cx) / this.treeZoom - this.treePanX;
+    const wy = (sy - cy) / this.treeZoom - this.treePanY;
+    const next = Math.max(0.2, Math.min(2.4, this.treeZoom * factor));
+    this.treePanX = (sx - cx) / next - wx;
+    this.treePanY = (sy - cy) / next - wy;
+    this.treeZoom = next;
+  }
+
+  private treePointer(ev: PointerEventLike): void {
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : this.now;
+    if (ev.type === 'down') {
+      const control = this.treeControls.find((c) => rectContains(c.rect, ev.x, ev.y));
+      if (control) {
+        this.pressed = `tree:${control.action}`;
+        return;
+      }
+      if (rectContains(this.backRect, ev.x, ev.y)) {
+        this.pressed = 'back';
+        return;
+      }
+      this.treePointers.set(ev.id, { x: ev.x, y: ev.y });
+      if (this.treePointers.size === 1) {
+        this.treeDragFrom = { x: ev.x, y: ev.y, panX: this.treePanX, panY: this.treePanY };
+        this.moved = false;
+      } else if (this.treePointers.size === 2) {
+        const [a, b] = [...this.treePointers.values()];
+        this.pinchStart = Math.hypot((a?.x ?? 0) - (b?.x ?? 0), (a?.y ?? 0) - (b?.y ?? 0));
+        this.pinchZoom = this.treeZoom;
+      }
+      this.lastMoveAt = nowMs;
+      return;
+    }
+
+    if (ev.type === 'move') {
+      if (!this.treePointers.has(ev.id)) return;
+      this.treePointers.set(ev.id, { x: ev.x, y: ev.y });
+      if (this.treePointers.size >= 2 && this.pinchStart > 4) {
+        const [a, b] = [...this.treePointers.values()];
+        const dist = Math.hypot((a?.x ?? 0) - (b?.x ?? 0), (a?.y ?? 0) - (b?.y ?? 0));
+        this.treeZoom = Math.max(0.2, Math.min(2.4, this.pinchZoom * (dist / this.pinchStart)));
+        this.moved = true;
+        return;
+      }
+      if (this.treePointers.size === 1) {
+        const dx = (ev.x - this.treeDragFrom.x) / this.treeZoom;
+        const dy = (ev.y - this.treeDragFrom.y) / this.treeZoom;
+        if (Math.hypot(ev.x - this.treeDragFrom.x, ev.y - this.treeDragFrom.y) > 8) this.moved = true;
+        this.treePanX = this.treeDragFrom.panX + dx;
+        this.treePanY = this.treeDragFrom.panY + dy;
+      }
+      this.lastMoveAt = nowMs;
+      return;
+    }
+
+    // up / cancel
+    this.treePointers.delete(ev.id);
+    if (this.treePointers.size === 1) {
+      const [p] = [...this.treePointers.values()];
+      if (p) this.treeDragFrom = { x: p.x, y: p.y, panX: this.treePanX, panY: this.treePanY };
+    }
+    if (this.treePointers.size === 0) this.pinchStart = 0;
+    const was = this.pressed;
+    this.pressed = null;
+    if (this.moved) {
+      this.moved = false;
+      return;
+    }
+    if (was?.startsWith('tree:')) {
+      const action = was.slice(5);
+      if (action === 'in') this.zoomTreeAt(1.18, LOGICAL_WIDTH / 2, this.treeViewport.y + this.treeViewport.h / 2);
+      if (action === 'out') this.zoomTreeAt(1 / 1.18, LOGICAL_WIDTH / 2, this.treeViewport.y + this.treeViewport.h / 2);
+      if (action === 'fit') this.fitTree();
+      return;
+    }
+    if (was === 'back' && rectContains(this.backRect, ev.x, ev.y)) {
+      this.stage = 'campaign';
+      this.layout();
     }
   }
 
@@ -404,8 +680,27 @@ export class StoryScene implements Scene {
     this.stage = 'campaign';
     this.openCharacter = story.character;
     this.scroll = 0;
-    this.runFor(story);
+    this.scrollVelocity = 0;
+    this.treeButton = { x: 0, y: 0, w: 0, h: 0 };
+    const run = this.runFor(story);
     this.layout();
+    this.layoutTreeButton();
+    if (isComplete(story, run)) this.scroll = this.maxScroll;
+    if (!run.playerName) void this.promptName(story);
+  }
+
+  /** First / Middle / Last, asked once per run through the DOM keyboard. */
+  private async promptName(story: Story): Promise<void> {
+    if (this.promptOpen) return;
+    this.promptOpen = true;
+    const figure = this.data.figures.figures.find((f) => f.id === story.character);
+    const current = runs[story.character];
+    const name = await askName(current?.playerName ?? null, figure?.name ?? story.character);
+    this.promptOpen = false;
+    if (name && runs[story.character]) {
+      runs[story.character] = { ...runs[story.character]!, playerName: name };
+      this.layout();
+    }
   }
 
   // ----------------------------------------------------------------- render
@@ -436,7 +731,282 @@ export class StoryScene implements Scene {
     ctx.restore();
 
     if (this.stage === 'figures') this.renderFigures(ctx);
+    else if (this.stage === 'tree') this.renderTree(ctx, story);
     else this.renderCampaign(ctx, story);
+  }
+
+  // ------------------------------------------------------------- tree render
+
+  private nodePoint(node: TreeNode): { x: number; y: number } {
+    const branch = node.kind === 'ending' && !node.canon;
+    return { x: branch ? 470 : 0, y: node.depth * 210 + (branch ? 28 : 0) };
+  }
+
+  private renderTree(ctx: CanvasRenderingContext2D, story: Story | null): void {
+    if (!story) return;
+    const run = this.runFor(story);
+    const tree = this.tree ?? buildTree(story, run);
+    this.tree = tree;
+    const figure = this.data.figures.figures.find((f) => f.id === story.character);
+    const found = tree.nodes.filter((n) => n.kind === 'ending' && n.reached).length;
+    const total = tree.nodes.filter((n) => n.kind === 'ending').length;
+
+    this.renderHeader(
+      ctx,
+      figure?.name ?? story.character,
+      `STORY TREE · ${run.choices.length}/${story.events.length} CHAPTERS · ${found}/${total} ENDINGS FOUND`,
+    );
+
+    // Legend under the header.
+    const legendY = this.backRect.y + 124;
+    let lx = GUTTER;
+    const legend: Array<[string, string, boolean]> = [
+      ['Reached', COLORS.gold, false],
+      ['Unknown', 'rgba(143,160,190,0.5)', false],
+      ['You are here', COLORS.goldBright, true],
+    ];
+    for (const [label, color, pulse] of legend) {
+      ctx.beginPath();
+      ctx.arc(lx + 7, legendY - 5, 7, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.globalAlpha = pulse ? 0.55 + 0.45 * Math.sin(this.now / 420) : 1;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      drawText(ctx, label.toUpperCase(), lx + 22, legendY, {
+        font: FONTS.body(13, 600),
+        color: 'rgba(143,160,190,0.85)',
+        letterSpacing: 1.2,
+      });
+      lx += label.length * 10 + 62;
+    }
+
+    const vp = this.treeViewport;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, vp.y, LOGICAL_WIDTH, vp.h);
+    ctx.clip();
+    // A soft well rather than a hard panel edge.
+    const wash = ctx.createLinearGradient(0, vp.y, 0, vp.y + vp.h);
+    wash.addColorStop(0, 'rgba(8,14,30,0.5)');
+    wash.addColorStop(1, 'rgba(6,11,26,0.78)');
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, vp.y, LOGICAL_WIDTH, vp.h);
+
+    const cx = vp.x + vp.w / 2;
+    const cy = vp.y + vp.h / 2;
+    ctx.translate(cx, cy);
+    ctx.scale(this.treeZoom, this.treeZoom);
+    ctx.translate(this.treePanX, this.treePanY);
+
+    // Edges first, so nodes sit on top of them.
+    for (const edge of tree.edges) {
+      const from = tree.nodes.find((n) => n.id === edge.from);
+      const to = tree.nodes.find((n) => n.id === edge.to);
+      if (!from || !to) continue;
+      this.drawTreeEdge(ctx, from, to, edge);
+    }
+
+    for (const node of tree.nodes) this.drawTreeNode(ctx, node);
+
+    ctx.restore();
+
+    // Zoom controls, fixed to the screen.
+    for (const control of this.treeControls) {
+      const down = this.pressed === `tree:${control.action}`;
+      fillRoundRect(ctx, { ...control.rect, y: control.rect.y + (down ? 2 : 0) }, 20, 'rgba(18,30,58,0.86)');
+      strokeRoundRect(
+        ctx,
+        { ...control.rect, y: control.rect.y + (down ? 2 : 0) },
+        20,
+        'rgba(212,175,55,0.32)',
+        1.2,
+      );
+      const mx = control.rect.x + control.rect.w / 2;
+      const my = control.rect.y + control.rect.h / 2 + (down ? 2 : 0);
+      ctx.strokeStyle = COLORS.gold;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      if (control.action === 'in' || control.action === 'out') {
+        ctx.beginPath();
+        ctx.moveTo(mx - 12, my);
+        ctx.lineTo(mx + 12, my);
+        if (control.action === 'in') {
+          ctx.moveTo(mx, my - 12);
+          ctx.lineTo(mx, my + 12);
+        }
+        ctx.stroke();
+      } else {
+        for (const [x1, y1, x2, y2] of [
+          [mx - 12, my - 6, mx + 12, my - 6],
+          [mx - 12, my - 6, mx - 12, my + 12],
+          [mx + 12, my + 6, mx - 12, my + 6],
+          [mx + 12, my + 6, mx + 12, my - 12],
+        ] as const) {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+      }
+    }
+
+    const zoomLabel = `${Math.round(this.treeZoom * 100)}%`;
+    drawText(ctx, zoomLabel, LOGICAL_WIDTH / 2, LOGICAL_HEIGHT - 18, {
+      font: FONTS.body(15, 600),
+      color: 'rgba(143,160,190,0.7)',
+      align: 'center',
+      letterSpacing: 1.4,
+    });
+    drawText(ctx, 'Drag to travel · pinch or scroll to zoom', LOGICAL_WIDTH / 2, vp.y + 22, {
+      font: FONTS.body(14, 500),
+      color: 'rgba(143,160,190,0.55)',
+      align: 'center',
+    });
+  }
+
+  private drawTreeEdge(
+    ctx: CanvasRenderingContext2D,
+    from: TreeNode,
+    to: TreeNode,
+    edge: TreeEdge,
+  ): void {
+    const a = this.nodePoint(from);
+    const b = this.nodePoint(to);
+    const halfW = 180;
+    const halfH = 70;
+    const startsSide = a.x !== b.x;
+    const x1 = a.x + (startsSide ? (b.x > a.x ? halfW : -halfW) : 0);
+    const y1 = a.y + (startsSide ? 10 : halfH);
+    const x2 = b.x + (startsSide ? (b.x > a.x ? -halfW : halfW) : 0);
+    const y2 = b.y + (startsSide ? 10 : -halfH);
+    const reached = edge.reached;
+    const color = reached ? COLORS.gold : 'rgba(120,138,170,0.34)';
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = reached ? 3.4 : 2.2;
+    if (!reached) ctx.setLineDash([7, 7]);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    if (startsSide) {
+      const mid = (x1 + x2) / 2;
+      ctx.bezierCurveTo(mid, y1, mid, y2, x2, y2);
+    } else {
+      const bend = edge.kind === 'diverge' ? 30 : 0;
+      ctx.bezierCurveTo(x1 + bend, y1 + 34, x2 + bend, y2 - 34, x2, y2);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // Arrow head at the target end.
+    const angle = startsSide ? (b.x > a.x ? 0 : Math.PI) : Math.PI / 2;
+    ctx.translate(x2, y2);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-11, -6);
+    ctx.lineTo(-11, 6);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  private drawTreeNode(ctx: CanvasRenderingContext2D, node: TreeNode): void {
+    const p = this.nodePoint(node);
+    const w = 360;
+    const h = 140;
+    const rect: Rect = { x: p.x - w / 2, y: p.y - h / 2, w, h };
+    const pulse = 0.55 + 0.45 * Math.sin(this.now / 380);
+
+    if (node.kind === 'ending') {
+      const accent = node.canon ? COLORS.gold : endingAccent(node.endingType);
+      if (!node.reached) {
+        fillRoundRect(ctx, rect, 18, 'rgba(16,24,44,0.88)');
+        strokeRoundRect(ctx, rect, 18, 'rgba(120,138,170,0.24)', 1.5);
+        ctx.setLineDash([6, 6]);
+        strokeRoundRect(ctx, rect, 18, 'rgba(120,138,170,0.22)', 1.5);
+        ctx.setLineDash([]);
+        drawText(ctx, '?', p.x, p.y + 22, {
+          font: FONTS.display(58, 700),
+          color: 'rgba(143,160,190,0.5)',
+          align: 'center',
+        });
+        return;
+      }
+      fillRoundRect(ctx, rect, 18, 'rgba(24,36,64,0.96)');
+      strokeRoundRect(ctx, rect, 18, `${accent}cc`, 2);
+      drawText(ctx, endingLabel(node.endingType), rect.x + 22, rect.y + 34, {
+        font: FONTS.body(19, 700),
+        color: accent,
+        letterSpacing: 2,
+      });
+      const lines = wrapTextLines(node.title, w - 44, FONTS.display(34, 700)).slice(0, 2);
+      lines.forEach((line, i) => {
+        drawText(ctx, line, rect.x + 22, rect.y + 78 + i * 38, {
+          font: FONTS.display(34, 700),
+          color: COLORS.parchment,
+        });
+      });
+      return;
+    }
+
+    if (!node.reached) {
+      fillRoundRect(ctx, rect, 18, 'rgba(16,24,44,0.9)');
+      strokeRoundRect(ctx, rect, 18, 'rgba(120,138,170,0.24)', 1.5);
+      ctx.setLineDash([6, 6]);
+      strokeRoundRect(ctx, rect, 18, 'rgba(120,138,170,0.2)', 1.5);
+      ctx.setLineDash([]);
+      drawText(ctx, '?', p.x, p.y + 14, {
+        font: FONTS.display(38, 700),
+        color: 'rgba(143,160,190,0.5)',
+        align: 'center',
+      });
+      return;
+    }
+
+    fillRoundRect(ctx, rect, 18, node.current ? 'rgba(30,44,76,0.98)' : 'rgba(22,34,60,0.95)');
+    strokeRoundRect(
+      ctx,
+      rect,
+      18,
+      node.current ? `rgba(212,175,55,${0.55 + 0.35 * pulse})` : 'rgba(212,175,55,0.62)',
+      node.current ? 3 : 1.6,
+    );
+    if (node.current) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(212,175,55,0.4)';
+      ctx.shadowBlur = 26;
+      strokeRoundRect(ctx, rect, 18, 'rgba(212,175,55,0.32)', 2);
+      ctx.restore();
+    }
+
+    const year = `${Math.abs(node.year)} ${node.year < 0 ? 'BCE' : 'CE'}`;
+    drawText(ctx, year, rect.x + 22, rect.y + 32, {
+      font: FONTS.body(21, 700),
+      color: COLORS.gold,
+      letterSpacing: 1.8,
+    });
+    if (node.taken) {
+      drawText(ctx, node.taken === 'canon' ? 'CANON' : 'DIVERGED', rect.x + w - 22, rect.y + 32, {
+        font: FONTS.body(18, 700),
+        color: node.taken === 'canon' ? COLORS.gold : COLORS.steelBright,
+        align: 'right',
+        letterSpacing: 1.6,
+      });
+    } else if (node.current) {
+      drawText(ctx, 'NOW', rect.x + w - 22, rect.y + 32, {
+        font: FONTS.body(19, 700),
+        color: COLORS.goldBright,
+        align: 'right',
+        letterSpacing: 1.8,
+      });
+    }
+    const lines = wrapTextLines(node.title, w - 44, FONTS.display(34, 700)).slice(0, 2);
+    lines.forEach((line, i) => {
+      drawText(ctx, line, rect.x + 22, rect.y + 76 + i * 38, {
+        font: FONTS.display(34, 700),
+        color: COLORS.parchment,
+      });
+    });
   }
 
   private renderHeader(ctx: CanvasRenderingContext2D, title: string, sub: string): void {
@@ -594,15 +1164,23 @@ export class StoryScene implements Scene {
   private renderCampaign(ctx: CanvasRenderingContext2D, story: Story | null): void {
     if (!story) return;
     const run = this.runFor(story);
-    const chapter = Math.min(run.index + 1, story.events.length);
+    const complete = isComplete(story, run);
+    const chapter = Math.min(run.choices.length + (complete ? 0 : 1), story.events.length);
     const figure = this.data.figures.figures.find((f) => f.id === story.character);
     const title = figure?.name ?? story.character;
+    const player = fullName(run.playerName);
 
-    this.renderHeader(ctx, title, `${dateRange(story)} · ${chapter} OF ${story.events.length} CHAPTERS`);
+    this.renderHeader(
+      ctx,
+      title,
+      `${dateRange(story)} · ${chapter} OF ${story.events.length} CHAPTERS${player ? ` · ${player}` : ''}`,
+    );
 
     // Resource chips, right under the header, above the scrolling list.
     const chipsY = this.backRect.y + 118;
     this.drawResourceChips(ctx, run, chipsY);
+    this.drawStatStrip(ctx, run, chipsY + 54);
+    this.drawTreeButton(ctx);
 
     ctx.save();
     ctx.beginPath();
@@ -647,6 +1225,68 @@ export class StoryScene implements Scene {
     }
   }
 
+  /** Five Free Play stats, compact enough to fit under the resources. */
+  private drawStatStrip(ctx: CanvasRenderingContext2D, run: CampaignRun, y: number): void {
+    const gap = 8;
+    const w = (CARD_W - gap * 4) / 5;
+    const tint: Record<string, string> = {
+      smart: '#9BB8E0',
+      looks: '#D9B9A0',
+      happiness: '#7FBF8A',
+      sadness: '#C98C86',
+      fitness: '#C7B27A',
+    };
+    STAT_KEYS.forEach((key, i) => {
+      const x = GUTTER + i * (w + gap);
+      const value = run.stats[key];
+      fillRoundRect(ctx, { x, y, w, h: 42 }, 13, 'rgba(16,27,52,0.72)');
+      drawText(ctx, STAT_LABELS[key].toUpperCase(), x + 12, y + 18, {
+        font: FONTS.body(12, 700),
+        color: 'rgba(143,160,190,0.9)',
+        letterSpacing: 0.9,
+      });
+      drawText(ctx, `${value}`, x + w - 10, y + 27, {
+        font: FONTS.body(19, 700),
+        color: tint[key] ?? COLORS.parchment,
+        align: 'right',
+      });
+      ctx.fillStyle = 'rgba(143,160,190,0.14)';
+      ctx.fillRect(x + 12, y + 33, w - 24, 3);
+      ctx.fillStyle = tint[key] ?? COLORS.gold;
+      ctx.fillRect(x + 12, y + 33, (w - 24) * (value / 100), 3);
+    });
+  }
+
+  private drawTreeButton(ctx: CanvasRenderingContext2D): void {
+    const r = this.treeButton;
+    if (r.w <= 0) return;
+    const down = this.pressed === 'tree';
+    fillRoundRect(ctx, { ...r, y: r.y + (down ? 3 : 0) }, 26, 'rgba(18,30,58,0.78)');
+    strokeRoundRect(ctx, { ...r, y: r.y + (down ? 3 : 0) }, 26, 'rgba(212,175,55,0.4)', 1.5);
+    // Three connected nodes, the tree in miniature.
+    const cx = r.x + 26;
+    const cy = r.y + r.h / 2 + (down ? 3 : 0);
+    ctx.strokeStyle = COLORS.gold;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 10);
+    ctx.lineTo(cx, cy + 10);
+    ctx.moveTo(cx, cy - 10);
+    ctx.lineTo(cx + 12, cy - 2);
+    ctx.stroke();
+    for (const [dx, dy, rr] of [[0, -10, 4], [0, 10, 4], [12, -2, 4]] as const) {
+      ctx.beginPath();
+      ctx.arc(cx + dx, cy + dy, rr, 0, Math.PI * 2);
+      ctx.fillStyle = COLORS.gold;
+      ctx.fill();
+    }
+    drawText(ctx, 'TREE', r.x + 46, cy + 8, {
+      font: FONTS.body(20, 700),
+      color: COLORS.gold,
+      letterSpacing: 1.6,
+    });
+  }
+
   private drawEventCard(
     ctx: CanvasRenderingContext2D,
     card: TimelineCard,
@@ -664,17 +1304,17 @@ export class StoryScene implements Scene {
     const x = card.rect.x;
     const h = card.height;
 
-    const alpha = isCurrent ? 1 : isPast ? 0.9 : 0.52;
+    const alpha = isCurrent ? 1 : isPast ? 0.94 : 0.52;
     ctx.save();
     ctx.globalAlpha = alpha;
 
-    fillRoundRect(ctx, { x, y, w: CARD_W, h }, 22, isCurrent ? 'rgba(20,33,62,0.92)' : 'rgba(15,25,46,0.72)');
+    fillRoundRect(ctx, { x, y, w: CARD_W, h }, 22, isCurrent ? 'rgba(24,37,68,0.94)' : 'rgba(18,28,52,0.8)');
     strokeRoundRect(
       ctx,
       { x, y, w: CARD_W, h },
       22,
-      isCurrent ? 'rgba(212,175,55,0.55)' : isPast ? 'rgba(212,175,55,0.2)' : 'rgba(74,111,165,0.16)',
-      isCurrent ? 2.5 : 1.5,
+      isCurrent ? 'rgba(212,175,55,0.5)' : isPast ? 'rgba(212,175,55,0.22)' : 'rgba(74,111,165,0.16)',
+      isCurrent ? 2 : 1,
     );
     if (isCurrent) {
       ctx.save();
@@ -726,35 +1366,43 @@ export class StoryScene implements Scene {
     if (isPast) {
       // What the player chose, and what it cost.
       const label = choice ? choice.label : '—';
-      drawText(ctx, label, x + pad, y + h - 58, {
-        font: FONTS.body(24, 500),
-        color: 'rgba(201,188,164,0.8)',
-        maxWidth: CARD_W - pad * 2 - 220,
+      const statChip = choice
+        ? Object.entries(choice.statDeltas)
+            .slice(0, 1)
+            .map(([k, v]) => formatStatDelta(k as keyof typeof STAT_LABELS, v as number))[0]
+        : undefined;
+      drawText(ctx, label, x + pad, y + h - 30, {
+        font: FONTS.body(23, 500),
+        color: 'rgba(214,202,178,0.82)',
+        maxWidth: CARD_W - pad * 2 - 260,
       });
-      const delta = choice ? Object.entries(choice.deltas) : [];
-      const chips = delta.map(([k, v]) => formatDelta(k as 'influence', v as number));
-      let cx = x + CARD_W - pad;
-      for (const chip of chips.reverse()) {
-        const w = chip.length * 11 + 22;
-        const positive = chip.startsWith('+');
-        cx -= w;
-        fillRoundRect(ctx, { x: cx, y: y + h - 78, w, h: 34 }, 17, positive ? 'rgba(123,191,138,0.12)' : 'rgba(194,90,74,0.14)');
-        drawText(ctx, chip, cx + w / 2, y + h - 55, {
-          font: FONTS.body(17, 600),
-          color: positive ? COLORS.positive : '#D98C7A',
-          align: 'center',
+      const right = statChip ?? (choice ? formatDelta('influence', choice.deltas.influence ?? 0) : '');
+      if (right) {
+        drawText(ctx, right, x + CARD_W - pad, y + h - 30, {
+          font: FONTS.body(16, 700),
+          color: right.startsWith('+') ? '#A9D3B2' : '#D9A096',
+          align: 'right',
+          letterSpacing: 0.4,
         });
-        cx -= 8;
       }
       ctx.restore();
       return;
     }
 
     if (!isCurrent) {
-      drawText(ctx, 'SEALED', x + CARD_W - pad, y + pad + 6, {
-        font: FONTS.body(17, 700),
-        color: 'rgba(143,160,190,0.55)',
+      // A chapter the player has not reached: no title, no spoiler.
+      drawText(ctx, `${idx + 1}`, x + pad, y + 66, {
+        font: FONTS.display(44, 700),
+        color: 'rgba(143,160,190,0.32)',
+      });
+      drawText(ctx, '?', x + CARD_W - pad, y + 66, {
+        font: FONTS.display(44, 700),
+        color: 'rgba(143,160,190,0.45)',
         align: 'right',
+      });
+      drawText(ctx, 'SEALED', x + pad, y + 98, {
+        font: FONTS.body(15, 700),
+        color: 'rgba(143,160,190,0.45)',
         letterSpacing: 2,
       });
       ctx.restore();
@@ -824,12 +1472,17 @@ export class StoryScene implements Scene {
     const dy = pressed ? 3 : 0;
     const base = canon ? 'rgba(212,175,55,0.1)' : 'rgba(74,111,165,0.14)';
     fillRoundRect(ctx, { ...r, y: r.y + dy }, 18, base);
-    strokeRoundRect(ctx, { ...r, y: r.y + dy }, 18, canon ? 'rgba(212,175,55,0.6)' : 'rgba(124,155,201,0.5)', 2);
+    strokeRoundRect(
+      ctx,
+      { ...r, y: r.y + dy },
+      18,
+      canon ? 'rgba(212,175,55,0.55)' : 'rgba(124,155,201,0.42)',
+      1.5,
+    );
 
-    const inner = r.w - 44;
     const labelFont = FONTS.body(26, 600);
-    const labelLines = wrapText(ctx, option.label, inner - 170, labelFont).slice(0, 2);
-    let ly = r.y + dy + (labelLines.length === 1 ? 48 : 36);
+    const labelLines = wrapText(ctx, option.label, r.w - 44 - 168, labelFont).slice(0, 2);
+    let ly = r.y + dy + (labelLines.length === 1 ? 46 : 34);
     for (const line of labelLines) {
       drawText(ctx, line, r.x + 22, ly, {
         font: labelFont,
@@ -837,27 +1490,71 @@ export class StoryScene implements Scene {
       });
       ly += 32;
     }
-    drawText(ctx, canon ? 'CANON' : 'DIVERGE', r.x + 22, r.y + dy + r.h - 22, {
-      font: FONTS.body(16, 700),
+    drawText(ctx, canon ? 'CANON' : 'DIVERGE', r.x + 22, r.y + dy + r.h - 20, {
+      font: FONTS.body(15, 700),
       color: canon ? COLORS.gold : COLORS.steelBright,
       letterSpacing: 1.8,
     });
 
-    // Effect chips, stacked on the right.
+    // Resource chips, stacked on the right.
     const chips = option.effects
       .filter((e) => e.resource && typeof e.amount === 'number')
       .map((e) => formatDelta(e.resource as 'influence', e.amount as number));
-    let cy = r.y + dy + 22;
-    for (const chip of chips) {
+    let cy = r.y + dy + 18;
+    for (const chip of chips.slice(0, 2)) {
       const positive = chip.startsWith('+');
-      const w = Math.max(112, chip.length * 10.4 + 20);
-      fillRoundRect(ctx, { x: r.x + r.w - w - 18, y: cy, w, h: 32 }, 16, positive ? 'rgba(123,191,138,0.14)' : 'rgba(194,90,74,0.16)');
-      drawText(ctx, chip, r.x + r.w - w / 2 - 18, cy + 22, {
-        font: FONTS.body(16, 700),
+      const w = Math.max(108, chip.length * 10 + 18);
+      fillRoundRect(
+        ctx,
+        { x: r.x + r.w - w - 16, y: cy, w, h: 30 },
+        15,
+        positive ? 'rgba(123,191,138,0.13)' : 'rgba(194,90,74,0.15)',
+      );
+      drawText(ctx, chip, r.x + r.w - w / 2 - 16, cy + 21, {
+        font: FONTS.body(15, 700),
         color: positive ? COLORS.positive : '#E3A091',
         align: 'center',
       });
-      cy += 40;
+      cy += 36;
+    }
+
+    // Stat deltas sit along the bottom, where the eye lands after the label.
+    let sx = r.x + 112;
+    for (const key of STAT_KEYS) {
+      const amount = option.stats[key];
+      if (!amount) continue;
+      const chip = formatStatDelta(key, amount);
+      const w = chip.length * 9 + 18;
+      const positive = amount > 0;
+      fillRoundRect(
+        ctx,
+        { x: sx, y: r.y + dy + r.h - 40, w, h: 26 },
+        13,
+        positive ? 'rgba(123,191,138,0.1)' : 'rgba(194,90,74,0.12)',
+      );
+      drawText(ctx, chip, sx + w / 2, r.y + dy + r.h - 22, {
+        font: FONTS.body(13, 600),
+        color: positive ? '#A9D3B2' : '#D9A096',
+        align: 'center',
+      });
+      sx += w + 6;
+    }
+
+    if (option.ending) {
+      const tag = 'ENDS THIS LIFE';
+      const w = tag.length * 9 + 20;
+      fillRoundRect(
+        ctx,
+        { x: r.x + r.w - w - 16, y: r.y + dy + r.h - 40, w, h: 26 },
+        13,
+        'rgba(212,175,55,0.16)',
+      );
+      drawText(ctx, tag, r.x + r.w - w / 2 - 16, r.y + dy + r.h - 22, {
+        font: FONTS.body(13, 700),
+        color: COLORS.goldBright,
+        align: 'center',
+        letterSpacing: 0.8,
+      });
     }
   }
 
@@ -867,50 +1564,106 @@ export class StoryScene implements Scene {
     y: number,
     run: CampaignRun,
   ): void {
+    const story = this.activeStory();
+    const ending = story ? endingFor(story, run) : null;
     const x = card.rect.x;
     const pad = 34;
-    fillRoundRect(ctx, { x, y, w: CARD_W, h: card.height }, 22, 'rgba(20,33,62,0.94)');
-    strokeRoundRect(ctx, { x, y, w: CARD_W, h: card.height }, 22, 'rgba(212,175,55,0.55)', 2.5);
+    const textW = CARD_W - pad * 2;
+    const canon = !ending || ending.type === 'canon';
+    const accent = canon ? COLORS.gold : endingAccent(ending?.type);
 
-    drawText(ctx, 'THE RECORD CLOSES', x + pad, y + 58, {
-      font: FONTS.body(18, 700),
-      color: COLORS.gold,
-      letterSpacing: 2.4,
+    fillRoundRect(ctx, { x, y, w: CARD_W, h: card.height }, 24, 'rgba(24,37,68,0.96)');
+    strokeRoundRect(ctx, { x, y, w: CARD_W, h: card.height }, 24, `${accent}88`, 2);
+    ctx.save();
+    ctx.shadowColor = `${accent}44`;
+    ctx.shadowBlur = 34;
+    strokeRoundRect(ctx, { x, y, w: CARD_W, h: card.height }, 24, `${accent}33`, 2);
+    ctx.restore();
+
+    const kicker = canon ? 'THE RECORD CLOSES · CANON' : 'THE RECORD CLOSES · ALTERNATE HISTORY';
+    drawText(ctx, kicker, x + pad, y + 40, {
+      font: FONTS.body(16, 700),
+      color: accent,
+      letterSpacing: 2.2,
     });
-    drawText(ctx, `${run.choices.length} chapters lived`, x + pad, y + 112, {
-      font: FONTS.display(40, 700),
-      color: COLORS.parchment,
+
+    const titleFont = FONTS.display(38, 700);
+    let ty = y + 84;
+    if (ending) {
+      for (const line of wrapText(ctx, ending.title, textW, titleFont).slice(0, 2)) {
+        drawText(ctx, line, x + pad, ty, { font: titleFont, color: COLORS.parchment });
+        ty += 44;
+      }
+      ty += 6;
+      const bodyFont = FONTS.body(22, 400);
+      for (const line of wrapText(ctx, ending.text, textW, bodyFont)) {
+        drawText(ctx, line, x + pad, ty, { font: bodyFont, color: 'rgba(226,219,204,0.9)' });
+        ty += 31;
+      }
+    }
+    ty += 16;
+
+    const player = fullName(run.playerName);
+    if (player) {
+      drawText(ctx, `PLAYED AS ${player.toUpperCase()}`, x + pad, ty, {
+        font: FONTS.body(14, 700),
+        color: 'rgba(143,160,190,0.9)',
+        letterSpacing: 1.4,
+      });
+      ty += 28;
+    }
+
+    const statLine = STAT_KEYS.map((k) => `${STAT_LABELS[k]} ${run.stats[k]}`).join('  ·  ');
+    drawText(ctx, statLine, x + pad, ty, {
+      font: FONTS.body(18, 500),
+      color: 'rgba(201,188,164,0.9)',
     });
-    drawText(ctx, `Legacy ${legacyScore(run)} · ${run.resources.influence} influence · ${run.resources.coin} coin`, x + pad, y + 154, {
-      font: FONTS.body(23, 500),
-      color: COLORS.textMuted,
-    });
-    const diverged = run.choices.filter((c) => c.optionId === 'diverge').length;
+    ty += 28;
     drawText(
       ctx,
+      `${run.choices.length} chapters lived · Legacy ${legacyScore(run)} · ${run.resources.influence} influence · ${run.resources.coin} coin`,
+      x + pad,
+      ty,
+      {
+        font: FONTS.body(17, 500),
+        color: 'rgba(143,160,190,0.9)',
+      },
+    );
+
+    const diverged = run.choices.filter((c) => c.optionId === 'diverge').length;
+    const verdict =
       diverged === 0
         ? 'You kept to the record from first page to last.'
-        : `You left the record ${diverged} time${diverged === 1 ? '' : 's'}.`,
-      x + pad,
-      y + 196,
-      { font: FONTS.body(24, 400), color: 'rgba(232,226,212,0.88)', maxWidth: CARD_W - pad * 2 },
-    );
+        : `You left the record ${diverged} time${diverged === 1 ? '' : 's'}.`;
+    drawText(ctx, verdict, x + pad, ty + 30, {
+      font: FONTS.body(20, 400),
+      color: 'rgba(226,219,204,0.82)',
+      maxWidth: textW,
+    });
 
     for (const [r, label, primary] of [
       [this.restartRect, 'RUN AGAIN', true],
       [this.figuresRect, 'OTHER LIVES', false],
     ] as Array<[Rect, string, boolean]>) {
       const down = (primary && this.pressed === 'restart') || (!primary && this.pressed === 'figures');
-      fillRoundRect(ctx, { x: r.x, y: y + (r.y - card.rect.y) + (down ? 3 : 0), w: r.w, h: r.h }, 18, primary ? COLORS.gold : 'rgba(74,111,165,0.22)');
-      strokeRoundRect(ctx, { x: r.x, y: y + (r.y - card.rect.y) + (down ? 3 : 0), w: r.w, h: r.h }, 18, primary ? COLORS.goldBright : 'rgba(124,155,201,0.5)', 2);
-      drawText(ctx, label, r.x + r.w / 2, y + (r.y - card.rect.y) + r.h / 2 + 8 + (down ? 3 : 0), {
-        font: FONTS.body(24, 700),
+      const rect = { x: r.x, y: y + (r.y - card.rect.y) + (down ? 3 : 0), w: r.w, h: r.h };
+      fillRoundRect(ctx, rect, 20, primary ? COLORS.gold : 'rgba(74,111,165,0.24)');
+      strokeRoundRect(
+        ctx,
+        rect,
+        20,
+        primary ? COLORS.goldBright : 'rgba(124,155,201,0.4)',
+        1.5,
+      );
+      drawText(ctx, label, rect.x + rect.w / 2, rect.y + rect.h / 2 + 8, {
+        font: FONTS.body(23, 700),
         color: primary ? COLORS.ink : COLORS.parchment,
         align: 'center',
         letterSpacing: 1.6,
       });
     }
   }
+
 }
 
 /** Wrapping helper that also works when the font is not yet loaded. */
@@ -931,6 +1684,48 @@ function wrapTextLines(text: string, width: number, font: string): string[] {
   }
   if (line) lines.push(line);
   return lines;
+}
+
+function pastCardHeight(event: StoryEvent, textW: number): number {
+  const tl = Math.min(2, wrapTextLines(event.title, textW - 20, FONTS.display(36, 700)).length);
+  return Math.max(210, 34 + 62 + tl * 42 + 48);
+}
+
+function epilogueHeight(ending: StoryEnding | null, textW: number): number {
+  if (!ending) return 420;
+  const tl = Math.min(2, wrapTextLines(ending.title, textW, FONTS.display(38, 700)).length);
+  const xl = wrapTextLines(ending.text, textW, FONTS.body(22, 400)).length;
+  return 34 + 40 + tl * 44 + 10 + xl * 31 + 16 + 28 + 28 + 30 + 34 + 100 + 34;
+}
+
+function endingAccent(type: StoryEnding['type'] | undefined): string {
+  switch (type) {
+    case 'battle':
+      return '#C98C6A';
+    case 'assassination':
+      return '#C97A7A';
+    case 'old-age':
+      return '#8FA7C9';
+    case 'alt-history':
+      return '#B49AC9';
+    default:
+      return COLORS.gold;
+  }
+}
+
+function endingLabel(type: StoryEnding['type']): string {
+  switch (type) {
+    case 'battle':
+      return 'BATTLE ENDING';
+    case 'assassination':
+      return 'ASSASSINATION';
+    case 'old-age':
+      return 'OLD AGE';
+    case 'alt-history':
+      return 'ALTERNATE HISTORY';
+    default:
+      return 'CANON ENDING';
+  }
 }
 
 /**

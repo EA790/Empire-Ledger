@@ -91,14 +91,17 @@ export class Projection {
 
   constructor(bounds: Bounds) {
     this.bounds = bounds;
-    // Use projected extremes, so the frame exactly contains the map.
-    const nw = equalEarth(bounds.west, bounds.north);
-    const se = equalEarth(bounds.east, bounds.south);
-    const eq = equalEarth(bounds.west, 0);
-    this.yNorth = Math.max(nw.y, equalEarth(bounds.west, 0).y, se.y);
-    this.ySouth = Math.min(equalEarth(0, bounds.south).y, equalEarth(bounds.east, bounds.north).y, se.y);
+    // Frame the map from the projection's real extremes: width from the
+    // equator span (the widest line of latitude) and height from the pole
+    // extremes. Deriving the width from a south-latitude corner used to
+    // compress the map to a 1.64 aspect and squash every continent; Equal
+    // Earth's true world aspect is 2.05.
+    const xWest = equalEarth(bounds.west, 0);
+    const xEast = equalEarth(bounds.east, 0);
+    this.yNorth = equalEarth(0, bounds.north).y;
+    this.ySouth = equalEarth(0, bounds.south).y;
     const yRange = Math.max(1e-6, this.yNorth - this.ySouth);
-    const xRange = Math.max(1e-6, se.x - eq.x);
+    const xRange = Math.max(1e-6, xEast.x - xWest.x);
     this.width = MAP_WIDTH;
     this.height = (MAP_WIDTH * yRange) / xRange;
   }

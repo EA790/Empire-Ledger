@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Validate the authored story files in maps/*/*.json.
+"""Validate the authored story files in data/stories/*.json.
 
-These files are not loaded by the game yet, so a broken one would sit unnoticed
-until Story Mode is wired up. This check pins the contract the writing follows:
+This is the authoring-time counterpart to src/data/storySchema.ts. It pins the
+contract the writing follows:
 
   * codename/character/span/note/sources/events
-  * ids unique and prefixed with the folder tag
+  * ids unique and prefixed with the story tag
   * events chronological by (year, season), years inside span
   * every event cites a source listed as fetched
   * every place is a real coordinate
-  * fateNodes (if present) exist and are divergence points
+  * fateNodes exist and are divergence points
+  * two options per event, each with effects and all five stat deltas
+  * endings unique, typed, and pointing at a real event
+  * every attached ending exists exactly once
 
 Run: python3 tools/validate_stories.py
 """
@@ -21,9 +24,23 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MAPS = ROOT / "data" / "stories"
+STORIES = ROOT / "data" / "stories"
 
-REQUIRED_EVENT = ("id", "year", "season", "place", "title", "summary", "why", "choice", "people", "source", "verified")
+REQUIRED_EVENT = (
+    "id",
+    "year",
+    "season",
+    "place",
+    "title",
+    "summary",
+    "why",
+    "choice",
+    "people",
+    "source",
+    "verified",
+)
+ENDING_TYPES = {"canon", "battle", "assassination", "old-age", "alt-history"}
+STAT_KEYS = {"smart", "looks", "happiness", "sadness", "fitness"}
 
 
 def fail(path: pathlib.Path, msg: str) -> None:
@@ -32,11 +49,12 @@ def fail(path: pathlib.Path, msg: str) -> None:
 
 
 def main() -> None:
-    files = sorted(MAPS.glob("*.json"))
+    files = sorted(STORIES.glob("*.json"))
     if not files:
-        fail(MAPS, "no story files found")
+        fail(STORIES, "no story files found")
 
     total = 0
+    total_endings = 0
     for path in files:
         doc = json.loads(path.read_text())
         tag = doc.get("codename")
@@ -55,20 +73,11 @@ def main() -> None:
         events = doc["events"]
         if not events:
             fail(path, "no events")
+
         ids: set[str] = set()
         order: list[tuple[int, int]] = []
         for e in events:
             missing = [k for k in REQUIRED_EVENT if k not in e]
-            opts = e.get("options") or []
-            if len(opts) != 2:
-                fail(path, f"{e['id']} needs two options (run tools/add_story_options.py)")
-            if {o['id'] for o in opts} != {"canon", "diverge"}:
-                fail(path, f"{e['id']} options must be canon and diverge")
-            for o in opts:
-                if not o.get("label") or len(o["label"]) > 60:
-                    fail(path, f"{e['id']} option label too long or empty")
-                if not o.get("effects"):
-                    fail(path, f"{e['id']} {o['id']} has no effects")
             if missing:
                 fail(path, f"{e.get('id')} missing {missing}")
             if e["id"] in ids:
@@ -76,6 +85,22 @@ def main() -> None:
             ids.add(e["id"])
             if not e["id"].startswith(tag.lower() + "-"):
                 fail(path, f"{e['id']} not prefixed {tag.lower()}-")
+            if e["id"] in doc.get("fateNodes", []) and "war" not in e:
+                fail(path, f"fate node {e['id']} missing war field")
+
+            opts = e.get("options") or []
+            if len(opts) != 2:
+                fail(path, f"{e['id']} needs two options (run tools/add_story_options.py)")
+            if {o["id"] for o in opts} != {"canon", "diverge"}:
+                fail(path, f"{e['id']} options must be canon and diverge")
+            for o in opts:
+                if not o.get("label") or len(o["label"]) > 60:
+                    fail(path, f"{e['id']} option label too long or empty")
+                if not o.get("effects"):
+                    fail(path, f"{e['id']} {o['id']} has no effects")
+                if set(o.get("stats") or {}) != STAT_KEYS:
+                    fail(path, f"{e['id']} {o['id']} needs all five stat deltas")
+
             if not (doc["span"]["from"] <= e["year"] <= doc["span"]["to"]):
                 fail(path, f"{e['id']} year {e['year']} outside span")
             if e["season"] not in (0, 1, 2, 3):
@@ -99,12 +124,46 @@ def main() -> None:
             if fid not in ids:
                 fail(path, f"fate node {fid} does not exist")
 
+        canon = doc.get("canonEnding")
+        if not canon:
+            fail(path, "missing canonEnding")
+        endings = doc.get("endings", [])
+        if len(endings) < 10:
+            fail(path, f"only {len(endings)} alternate endings")
+        all_endings = endings + [canon]
+        ending_ids = [en["id"] for en in all_endings]
+        if len(set(ending_ids)) != len(ending_ids):
+            fail(path, "ending ids are not unique")
+        for en in all_endings:
+            if en["type"] not in ENDING_TYPES:
+                fail(path, f"{en['id']} has unknown ending type {en['type']}")
+            if en.get("eventId") not in ids:
+                fail(path, f"{en['id']} points at missing event {en.get('eventId')}")
+            if not en.get("title") or not en.get("text"):
+                fail(path, f"{en['id']} missing title or text")
+
+        attached = [
+            o["ending"]
+            for e in events
+            for o in e.get("options", [])
+            if o.get("ending")
+        ]
+        if len(attached) != len(set(attached)):
+            fail(path, "an ending is attached to more than one option")
+        for ref in attached:
+            if ref not in ending_ids:
+                fail(path, f"option points at missing ending {ref}")
+
+        total_endings += len(all_endings)
         span = f"{events[0]['year']}..{events[-1]['year']}"
         extra = f", fate {','.join(fate)}" if fate else ""
-        print(f"ok   {path.relative_to(ROOT)}  {len(events)} events  {span}{extra}")
+        print(
+            f"ok   {path.relative_to(ROOT)}  {len(events)} events  {span}"
+            f"  {len(all_endings)} endings{extra}"
+        )
         total += len(events)
 
-    print(f"\n{len(files)} stories, {total} events, all checks passed")
+    print(f"\n{len(files)} stories, {total} events, {total_endings} endings, all checks passed")
 
 
 if __name__ == "__main__":

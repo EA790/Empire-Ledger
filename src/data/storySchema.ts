@@ -14,6 +14,32 @@ import { EffectSchema } from './effects';
 
 const id = z.string().min(2);
 
+/** Five-stat deltas carried by every choice (Free Play's character stats). */
+export const StoryStatsSchema = z.strictObject({
+  smart: z.number().int().min(-20).max(20),
+  looks: z.number().int().min(-20).max(20),
+  happiness: z.number().int().min(-20).max(20),
+  sadness: z.number().int().min(-20).max(20),
+  fitness: z.number().int().min(-20).max(20),
+});
+
+export const EndingTypeSchema = z.enum([
+  'canon',
+  'battle',
+  'assassination',
+  'old-age',
+  'alt-history',
+]);
+
+export const StoryEndingSchema = z.strictObject({
+  id,
+  type: EndingTypeSchema,
+  title: z.string().min(1).max(80),
+  text: z.string().min(1),
+  /** The decision this ending grows out of. */
+  eventId: id,
+});
+
 export const StoryEventSchema = z.strictObject({
   id,
   year: z.number().int(),
@@ -38,6 +64,9 @@ export const StoryEventSchema = z.strictObject({
         label: z.string().min(1).max(60),
         outcome: z.string().min(1).max(80),
         effects: z.array(EffectSchema).min(1),
+        stats: StoryStatsSchema,
+        /** Divergences may end the run here instead of continuing the spine. */
+        ending: id.optional(),
       }),
     )
     .length(2),
@@ -52,7 +81,10 @@ export const StorySchema = z.strictObject({
   }),
   note: z.string().min(1),
   mechanics: z.string().min(1),
+  endingPolicy: z.string().min(1),
   fateNodes: z.array(id),
+  canonEnding: StoryEndingSchema,
+  endings: z.array(StoryEndingSchema).min(1),
   sources: z
     .array(
       z.strictObject({
@@ -73,4 +105,7 @@ export const StoriesSchema = z.strictObject({
 
 export type Story = z.infer<typeof StorySchema>;
 export type StoryEvent = z.infer<typeof StoryEventSchema>;
+export type StoryEnding = z.infer<typeof StoryEndingSchema>;
+export type EndingType = z.infer<typeof EndingTypeSchema>;
+export type StoryStats = z.infer<typeof StoryStatsSchema>;
 export type StoriesData = z.infer<typeof StoriesSchema>;

@@ -104,12 +104,13 @@ export function drawMap(
     );
   };
 
-  // Ocean: the deep-navy ground colour, warmed very slightly at the top so
-  // the water still has depth at a glance. Nothing here competes with gold.
+  // Ocean: Deep Navy (#0A1128) lifted toward royal blue at the top, because
+  // on an OLED phone the old near-black bottom stop read as unpainted glass.
+  // The water is now unmistakably blue while staying darker than any civ fill.
   const sea = ctx.createLinearGradient(0, 0, 0, h);
-  sea.addColorStop(0, '#101B36');
-  sea.addColorStop(0.55, '#0A1128');
-  sea.addColorStop(1, '#070D1E');
+  sea.addColorStop(0, '#16294D');
+  sea.addColorStop(0.5, '#11203F');
+  sea.addColorStop(1, '#0C1730');
   ctx.fillStyle = sea;
   ctx.fillRect(0, 0, w, h);
 
@@ -223,9 +224,8 @@ export function drawMap(
   // City pins, only for the player: rival capitals are found on the sheet.
   for (const city of Object.values(state.cities)) {
     if (city.owner !== state.player.civId) continue;
-    const region = model.region(city.regionId);
-    if (!region) continue;
-    const p = region.label;
+    const p = pinPoint(model, city);
+    if (!p) continue;
     if (!camera.isVisible({ minX: p.x, minY: p.y, maxX: p.x, maxY: p.y })) continue;
     drawPin(ctx, p.x, p.y, 1 / camera.scale, state.player.color);
   }
@@ -269,6 +269,52 @@ export function drawMap(
       ctx.restore();
     }
 
+    // Cities appear only once the camera is close enough to care: at 1.45x
+    // the band shows roughly a country, which is the moment a player asks
+    // "what is this town?". Every place in view gets a pin, and owner-held
+    // ones are tinted with the owner's colour.
+    if (camera.zoom >= 1.45) {
+      const showNames = camera.zoom >= 1.75;
+      const ranked = [...model.places].sort((a, b) => placeRank(a) - placeRank(b));
+      let named = 0;
+      for (const place of ranked) {
+        const s = camera.worldToScreen(place.x, place.y);
+        if (s.x < -40 || s.y < -40 || s.x > w + 40 || s.y > h + 40) continue;
+        const owner = ownerOf(state, place.regionId);
+        const color = owner ? colorFor(owner) : 'rgba(226,214,190,0.9)';
+        const r = place.kind === 'capital' ? 6 : 4.5;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, r + 1.6, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(6,10,22,0.65)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.restore();
+
+        if (!showNames || named >= 34) continue;
+        const font = FONTS.body(place.kind === 'capital' ? 21 : 18, 600);
+        ctx.save();
+        ctx.font = font;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const tw = ctx.measureText(place.name).width;
+        if (tw > 190) {
+          ctx.restore();
+          continue;
+        }
+        const ly = s.y + r + 5;
+        ctx.fillStyle = 'rgba(6,10,22,0.55)';
+        ctx.fillRect(s.x - tw / 2 - 5, ly - 2, tw + 10, 24);
+        ctx.fillStyle = 'rgba(244,238,226,0.95)';
+        ctx.fillText(place.name, s.x, ly);
+        ctx.restore();
+        named += 1;
+      }
+    }
+
     // Land no people holds is still playable, and the map says so — but only
     // for the largest few regions in view. A second line on every hamlet turned
     // the whole map into a wall of small caps.
@@ -294,6 +340,20 @@ export function drawMap(
       ctx.restore();
     }
   }
+}
+
+/** Cities draw on their real capital place, falling back to the region label. */
+function pinPoint(model: WorldModel, city: { regionId: string }): { x: number; y: number } | null {
+  const places = model.placesByRegion.get(city.regionId) ?? [];
+  const capital = places.find((p) => p.kind === 'capital') ?? places[0];
+  if (capital) return { x: capital.x, y: capital.y };
+  const region = model.region(city.regionId);
+  return region ? region.label : null;
+}
+
+/** Capitals first, then cities, then ports: labels fill in by importance. */
+function placeRank(place: { kind: string }): number {
+  return place.kind === 'capital' ? 0 : place.kind === 'city' ? 1 : 2;
 }
 
 function drawStackBadge(
@@ -391,9 +451,9 @@ export function hitTestPins(
   const r = 26;
   for (const city of Object.values(state.cities)) {
     if (city.owner !== state.player.civId) continue;
-    const region = model.region(city.regionId);
-    if (!region) continue;
-    const s = camera.worldToScreen(region.label.x, region.label.y);
+    const p = pinPoint(model, city);
+    if (!p) continue;
+    const s = camera.worldToScreen(p.x, p.y);
     if (Math.hypot(s.x - sx, s.y - sy) <= r) return city.id;
   }
   return null;

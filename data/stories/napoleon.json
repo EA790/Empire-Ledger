@@ -54,7 +54,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 1,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -73,7 +80,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e01",
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -106,7 +121,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -125,7 +147,14 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -159,7 +188,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 2,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 2
+          }
         },
         {
           "id": "diverge",
@@ -178,7 +214,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e03",
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 3
+          }
         }
       ]
     },
@@ -211,7 +255,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -230,7 +281,14 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -263,7 +321,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 2,
+            "looks": 1,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 2
+          }
         },
         {
           "id": "diverge",
@@ -282,7 +347,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e05",
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 3
+          }
         }
       ]
     },
@@ -316,7 +389,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -335,7 +415,14 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -368,7 +455,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -387,7 +481,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e06",
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -420,7 +522,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -439,7 +548,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e08",
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -472,7 +589,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 1,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -491,7 +615,14 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -524,7 +655,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -543,7 +681,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e10",
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -576,7 +722,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -595,7 +748,14 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -629,7 +789,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -648,7 +815,14 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -681,7 +855,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 1,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -700,7 +881,14 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -735,7 +923,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -754,7 +949,14 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -787,7 +989,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 2,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 2
+          }
         },
         {
           "id": "diverge",
@@ -806,7 +1015,14 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 3
+          }
         }
       ]
     },
@@ -840,7 +1056,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 2,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 2
+          }
         },
         {
           "id": "diverge",
@@ -859,7 +1082,14 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 3
+          }
         }
       ]
     },
@@ -894,7 +1124,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 1,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -913,7 +1150,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e15",
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -946,7 +1191,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -965,7 +1217,14 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -998,7 +1257,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 2,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 2
+          }
         },
         {
           "id": "diverge",
@@ -1017,7 +1283,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e19",
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 3
+          }
         }
       ]
     },
@@ -1050,7 +1324,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -1069,7 +1350,14 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -1103,7 +1391,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 1,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -1122,7 +1417,14 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -1155,7 +1457,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 2,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 2
+          }
         },
         {
           "id": "diverge",
@@ -1174,7 +1483,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e21",
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 3
+          }
         }
       ]
     },
@@ -1207,7 +1524,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -1226,7 +1550,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e23",
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -1259,7 +1591,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -1278,7 +1617,14 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -1311,7 +1657,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 1,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -1330,7 +1683,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e25",
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -1365,7 +1726,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -1384,7 +1752,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e26",
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -1419,7 +1795,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -1438,7 +1821,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e27",
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -1473,7 +1864,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -1492,7 +1890,14 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -1531,7 +1936,14 @@
             {
               "flag": "timeline:napoleon-canon"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 3,
+            "looks": 1,
+            "happiness": 2,
+            "sadness": -1,
+            "fitness": 2
+          }
         },
         {
           "id": "diverge",
@@ -1550,7 +1962,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e29",
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": -2,
+            "sadness": 3,
+            "fitness": 3
+          }
         }
       ]
     },
@@ -1585,7 +2005,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -1604,7 +2031,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e30",
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -1642,7 +2077,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -1661,7 +2103,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e31",
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -1697,7 +2147,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 0,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -1716,7 +2173,14 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     },
@@ -1749,7 +2213,14 @@
               "resource": "influence",
               "amount": 3
             }
-          ]
+          ],
+          "stats": {
+            "smart": 1,
+            "looks": 1,
+            "happiness": 1,
+            "sadness": 0,
+            "fitness": 0
+          }
         },
         {
           "id": "diverge",
@@ -1768,7 +2239,15 @@
               "flag": "timeline:napoleon-diverged",
               "cost": "prestige"
             }
-          ]
+          ],
+          "ending": "end-nap-e33",
+          "stats": {
+            "smart": 0,
+            "looks": 0,
+            "happiness": -1,
+            "sadness": 1,
+            "fitness": 2
+          }
         }
       ]
     }
@@ -1780,5 +2259,134 @@
   "fateNodes": [
     "nap-029"
   ],
-  "mechanics": "Choices pay Influence for the canon path; diverging trades Influence for Coin and sets a timeline flag. Effects are game mechanics, not historical claims."
+  "mechanics": "Choices pay Influence for the canon path; diverging trades Influence for Coin and sets a timeline flag. Effects are game mechanics, not historical claims.",
+  "endings": [
+    {
+      "id": "end-nap-e01",
+      "type": "alt-history",
+      "title": "A Corsican Notary",
+      "text": "The family stays in Ajaccio and the boy takes up law. There is no commission at Brienne, no Toulon, no whiff of grapeshot; Napoleon Bonaparte dies in 1821 as a respected provincial magistrate who has never seen Paris.",
+      "eventId": "nap-001"
+    },
+    {
+      "id": "end-nap-e03",
+      "type": "battle",
+      "title": "Toulon, 1793",
+      "text": "You choose the royalist fleet and the wrong side of the Revolution. The siege ends the other way; the young artillery officer is taken with the town, tried with the rebels, and shot in the arsenal before he is twenty-five.",
+      "eventId": "nap-003"
+    },
+    {
+      "id": "end-nap-e05",
+      "type": "assassination",
+      "title": "The Whiff of Grapeshot",
+      "text": "You decline to defend the Convention. The royalist column reaches the Tuileries, the Republic falls in a morning, and the officer who would have been its sword is killed in the street outside the church of Saint-Roch.",
+      "eventId": "nap-005"
+    },
+    {
+      "id": "end-nap-e06",
+      "type": "alt-history",
+      "title": "A Subordinate General",
+      "text": "You accept the role the Directory offers and win their battles for them. There is no independent Italian campaign, no treaty dictated at Campo Formio; you are a useful, well-paid general who is never trusted with an army of your own.",
+      "eventId": "nap-006"
+    },
+    {
+      "id": "end-nap-e08",
+      "type": "battle",
+      "title": "The Pyramids and the Plague",
+      "text": "You stay in Egypt with the army. The plague and the Mameluke cavalry do what the Directory could not; Bonaparte dies at Jaffa in 1799, and the coup of Brumaire is never attempted.",
+      "eventId": "nap-008"
+    },
+    {
+      "id": "end-nap-e10",
+      "type": "assassination",
+      "title": "Brumaire Fails",
+      "text": "The deputies do not run. The grenadiers hesitate, the Jacobins recover their nerve, and the general who came to save the Republic is arrested in the orangery at Saint-Cloud and guillotined with his brother.",
+      "eventId": "nap-010"
+    },
+    {
+      "id": "end-nap-e15",
+      "type": "battle",
+      "title": "The Sun of Austerlitz",
+      "text": "You attack a day early, before the Russian reinforcements are drawn off the Pratzen heights. The allied centre holds, the Guard is committed too late, and Napoleon is killed or captured on the frozen ponds of Moravia.",
+      "eventId": "nap-015"
+    },
+    {
+      "id": "end-nap-e19",
+      "type": "alt-history",
+      "title": "The Peace of Tilsit Kept",
+      "text": "You honour the agreement and do not turn on Spain. There is no Peninsular ulcer, no Continental System to enforce; the empire settles into a wealthy, uneasy peace and Napoleon dies in the Tuileries of something ordinary.",
+      "eventId": "nap-019"
+    },
+    {
+      "id": "end-nap-e21",
+      "type": "battle",
+      "title": "The Spanish Ulcer",
+      "text": "You lead in person and the guerrillas do what Wellington could not. A musket ball at Somosierra ends the emperor at forty; the empire is divided among his marshals before the year is out.",
+      "eventId": "nap-021"
+    },
+    {
+      "id": "end-nap-e23",
+      "type": "battle",
+      "title": "Russia",
+      "text": "You winter at Smolensk instead of pushing on Moscow. The army survives, but the war does not end; two more campaigns bleed France white, and the emperor who was never defeated in the field loses his throne to arithmetic.",
+      "eventId": "nap-023"
+    },
+    {
+      "id": "end-nap-e25",
+      "type": "battle",
+      "title": "Leipzig",
+      "text": "The bridge over the Elster is blown early. Napoleon is taken on the field with the rearguard, and the allies, who had sworn to end his rule, end it in a cell at Magdeburg.",
+      "eventId": "nap-025"
+    },
+    {
+      "id": "end-nap-e26",
+      "type": "alt-history",
+      "title": "No Elba",
+      "text": "You refuse exile and fight on. The army is gone, the marshals have changed their coats, and the last emperor of the French dies in a skirmish south of Fontainebleau in April 1814 — martyr rather than legend.",
+      "eventId": "nap-026"
+    },
+    {
+      "id": "end-nap-e27",
+      "type": "battle",
+      "title": "The Road to Paris",
+      "text": "You march north instead of west. The royalist troops at Grenoble do not join you; the small column is broken at La Mure, and the returned emperor is shot by a captain who had served under him in Italy.",
+      "eventId": "nap-027"
+    },
+    {
+      "id": "end-nap-e29",
+      "type": "battle",
+      "title": "Waterloo",
+      "text": "You commit the Guard earlier, or later, or not at all. The squares hold, Blücher arrives, and the emperor is killed on the ridge beside La Haye Sainte — the last French army dies with him, and the Bourbons return without terms.",
+      "eventId": "nap-029"
+    },
+    {
+      "id": "end-nap-e30",
+      "type": "alt-history",
+      "title": "The American Exile",
+      "text": "You reach Rochefort before the cruisers close the roads and take a fast ship west. Napoleon Bonaparte lives out his life in a New Jersey farmhouse, writing bad memoirs, and is buried under a stone that says only 'General'.",
+      "eventId": "nap-030"
+    },
+    {
+      "id": "end-nap-e31",
+      "type": "old-age",
+      "title": "St Helena Without the Legend",
+      "text": "You accept the title of general and the small house at Longwood without a fight. There is no Mémorial, no Napoleonic legend; you die at sixty-eight of an ordinary illness, and your nephew never becomes emperor.",
+      "eventId": "nap-031"
+    },
+    {
+      "id": "end-nap-e33",
+      "type": "alt-history",
+      "title": "The Second Empire",
+      "text": "You dictate a myth instead of a record, and it works. The legend outlives you by thirty years, and in 1852 a Bonaparte sits on the throne again — a future bought with the truth about the past.",
+      "eventId": "nap-033"
+    }
+  ],
+  "endingPolicy": "Canon paths follow the sourced record to the final chapter. Endings attached to a divergence are counterfactual fiction, not historical claims; each is labelled 'ALTERNATE HISTORY' on screen.",
+  "canonEnding": {
+    "id": "end-nap-canon",
+    "type": "canon",
+    "title": "St Helena",
+    "text": "Napoleon dies at Longwood on 5 May 1821, aged fifty-one, attended by British doctors and a handful of loyal servants. The autopsy is disputed, the memoirs are dictated, and the legend begins its long career without him.",
+    "eventId": "nap-033"
+  }
 }

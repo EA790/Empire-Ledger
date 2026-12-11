@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   CAMPAIGN_START,
+  STATS_START,
+  buildTree,
   choose,
   currentEvent,
   deltaOf,
+  endingFor,
   formatDelta,
+  formatStatDelta,
   isComplete,
   legacyScore,
   startRun,
@@ -70,5 +74,65 @@ describe('campaign run', () => {
     expect(formatDelta('influence', 6)).toBe('+6 Influence');
     expect(formatDelta('coin', -2)).toBe('−2 Coin');
     expect(formatDelta('manpower', 0)).toBe('±0 Manpower');
+    expect(formatStatDelta('smart', 3)).toBe('+3 Smart');
+    expect(formatStatDelta('sadness', -1)).toBe('−1 Sadness');
+  });
+
+  it('carries the five Free Play stats into the run and clamps them', () => {
+    const run = choose(story, startRun(story), 'canon');
+    const first = story.events[0]!;
+    const canon = first.options.find((o) => o.id === 'canon')!;
+    expect(run.stats.smart).toBe(STATS_START.smart + canon.stats.smart);
+    expect(run.stats.fitness).toBe(STATS_START.fitness + canon.stats.fitness);
+    expect(run.choices[0]!.statDeltas).toEqual(
+      expect.objectContaining({ smart: canon.stats.smart }),
+    );
+  });
+
+  it('ends a diverged life at its authored alternate ending', () => {
+    const run = choose(story, startRun(story), 'diverge');
+    const ending = endingFor(story, run);
+    expect(run.endingId).toBeTruthy();
+    expect(isComplete(story, run)).toBe(true);
+    expect(currentEvent(story, run)).toBeNull();
+    expect(ending?.id).toBe(run.endingId);
+    expect(ending?.type).not.toBe('canon');
+    expect(ending?.title.length).toBeGreaterThan(2);
+    expect(choose(story, run, 'canon')).toBe(run);
+  });
+
+  it('closes a canon playthrough with the historical ending', () => {
+    let run = startRun(story);
+    while (!isComplete(story, run)) run = choose(story, run, 'canon');
+    expect(run.endingId).toBeNull();
+    const ending = endingFor(story, run);
+    expect(ending?.type).toBe('canon');
+    expect(ending?.id).toBe(story.canonEnding.id);
+  });
+
+  it('builds a tree with a spine and one branch per divergence', () => {
+    const run = startRun(story);
+    const tree = buildTree(story, run);
+    expect(tree.nodes.filter((n) => n.kind === 'event')).toHaveLength(story.events.length);
+    expect(tree.nodes.filter((n) => n.kind === 'ending')).toHaveLength(
+      story.endings.length + 1,
+    );
+    expect(tree.edges).toHaveLength(story.events.length * 2);
+    const first = tree.nodes.find((n) => n.id === `event:${story.events[0]!.id}`);
+    expect(first && first.kind === 'event' ? first.current : null).toBe(true);
+    expect(tree.nodes.filter((n) => n.reached)).toHaveLength(1);
+  });
+
+  it('marks reached nodes and the taken edge as the run advances', () => {
+    const run = choose(story, startRun(story), 'diverge');
+    const tree = buildTree(story, run);
+    const first = tree.nodes.find((n) => n.id === `event:${story.events[0]!.id}`);
+    expect(first?.reached).toBe(true);
+    expect(first && first.kind === 'event' ? first.taken : null).toBe('diverge');
+    const branch = tree.edges.find((e) => e.kind === 'diverge' && e.from === first?.id);
+    expect(branch?.reached).toBe(true);
+    const ending = tree.nodes.find((n) => n.id === `ending:${run.endingId}`);
+    expect(ending?.reached).toBe(true);
+    expect(ending && ending.kind === 'ending' ? ending.canon : true).toBe(false);
   });
 });
