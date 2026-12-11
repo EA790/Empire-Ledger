@@ -48,3 +48,15 @@ freecode reads this file before every change. Add anything it should always reme
 - Unreached nodes are sealed, not invisible: `rgba(31,43,73,0.94)` fill and a
   `rgba(150,170,205,0.36)` dashed edge. Darker than that and the wings vanish
   against the tree wash at default zoom.
+
+## Names and ending gates
+- `src/game/names.ts` is the only naming logic: sanitising is idempotent (it runs on
+  every keystroke), first and house name are required, the middle name is optional.
+  `NameScene` keeps one transparent DOM input so Android supplies the real keyboard.
+- Story endings gate on **stats**, not talent: a story figure's talent is fixed, so a
+  talent gate would be free for everyone. Talent/trait gates belong to Free Play.
+- Gates live in the story JSON (`requires.stats`) and are written by
+  `tools/assign_ending_requirements.py` from each figure's baseline in `profiles.ts`.
+  `choose()` refuses a gated branch the run cannot meet; the UI shows
+  `LOCKED · NEEDS <stat>` instead of dimming silently. `tools/story_readme.py`
+  regenerates `data/stories/README-<codename>.md` from the same blocks.
