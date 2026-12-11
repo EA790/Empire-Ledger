@@ -51,6 +51,26 @@
       "name": "Scythians",
       "color": "#6d7f4a",
       "capital": "scythia"
+    },
+    "maya": {
+      "name": "Maya City-States",
+      "color": "#2E8B84",
+      "capital": "yucatan"
+    },
+    "aztec": {
+      "name": "Aztec Triple Alliance",
+      "color": "#C2563B",
+      "capital": "mexico_central"
+    },
+    "inca": {
+      "name": "Inca Empire",
+      "color": "#A8763C",
+      "capital": "andes"
+    },
+    "iroquois": {
+      "name": "Haudenosaunee",
+      "color": "#4E7A5A",
+      "capital": "iroquoia"
     }
   },
   "snapshots": [
@@ -114,6 +134,35 @@
       }
     },
     {
+      "from": -2000,
+      "label": "The first American cities",
+      "ownership": {
+        "egypt": [
+          "aegyptus",
+          "nubia",
+          "cyrenaica",
+          "levant"
+        ],
+        "persia": [
+          "mesopotamia",
+          "media",
+          "persia",
+          "anatolia"
+        ],
+        "maurya": [
+          "indus",
+          "ganges"
+        ],
+        "sparta": [
+          "graecia"
+        ],
+        "maya": [
+          "yucatan",
+          "central_america"
+        ]
+      }
+    },
+    {
       "from": -550,
       "label": "Rise of Cyrus",
       "ownership": {
@@ -142,6 +191,10 @@
         ],
         "maurya": [
           "ganges"
+        ],
+        "maya": [
+          "yucatan",
+          "central_america"
         ]
       }
     },
@@ -181,6 +234,10 @@
         "scythia": [
           "scythia",
           "steppe"
+        ],
+        "maya": [
+          "yucatan",
+          "central_america"
         ]
       }
     },
@@ -224,7 +281,11 @@
           "steppe"
         ],
         "mongols": [],
-        "rome": []
+        "rome": [],
+        "maya": [
+          "yucatan",
+          "central_america"
+        ]
       }
     },
     {
@@ -265,7 +326,11 @@
         "rome": [
           "italia"
         ],
-        "sparta": []
+        "sparta": [],
+        "maya": [
+          "yucatan",
+          "central_america"
+        ]
       }
     },
     {
@@ -310,6 +375,10 @@
         "scythia": [
           "scythia",
           "steppe"
+        ],
+        "maya": [
+          "yucatan",
+          "central_america"
         ]
       }
     },
@@ -351,7 +420,11 @@
           "scythia",
           "steppe"
         ],
-        "macedon": []
+        "macedon": [],
+        "maya": [
+          "yucatan",
+          "central_america"
+        ]
       }
     },
     {
@@ -394,6 +467,10 @@
         "scythia": [
           "scythia",
           "steppe"
+        ],
+        "maya": [
+          "yucatan",
+          "central_america"
         ]
       }
     },
@@ -434,7 +511,11 @@
           "scythia",
           "steppe"
         ],
-        "carthage": []
+        "carthage": [],
+        "maya": [
+          "yucatan",
+          "central_america"
+        ]
       }
     },
     {
@@ -480,6 +561,60 @@
         "mongols": [
           "mongolia",
           "tarim"
+        ],
+        "maya": [
+          "yucatan",
+          "central_america"
+        ]
+      }
+    },
+    {
+      "from": 250,
+      "label": "Classic Maya",
+      "ownership": {
+        "rome": [
+          "italia",
+          "iberia",
+          "gaul",
+          "britannia",
+          "germania",
+          "macedonia",
+          "graecia",
+          "illyria",
+          "sicilia",
+          "numidia",
+          "tripolitania",
+          "mauretania",
+          "anatolia",
+          "levant",
+          "aegyptus",
+          "cyrenaica",
+          "dacia",
+          "caucasia"
+        ],
+        "persia": [
+          "persia",
+          "media",
+          "mesopotamia",
+          "bactria",
+          "sogdiana"
+        ],
+        "maurya": [
+          "ganges",
+          "deccan",
+          "indus"
+        ],
+        "scythia": [
+          "scythia",
+          "steppe"
+        ],
+        "mongols": [
+          "mongolia",
+          "tarim"
+        ],
+        "maya": [
+          "yucatan",
+          "central_america"
         ]
       }
     },
@@ -517,6 +652,10 @@
         ],
         "scythia": [
           "scythia"
+        ],
+        "maya": [
+          "yucatan",
+          "central_america"
         ]
       }
     },
@@ -557,6 +696,10 @@
         "sparta": [
           "graecia",
           "macedonia"
+        ],
+        "maya": [
+          "yucatan",
+          "central_america"
         ]
       }
     },
@@ -594,7 +737,166 @@
           "deccan",
           "indus"
         ],
-        "persia": []
+        "persia": [],
+        "maya": [
+          "yucatan",
+          "central_america"
+        ],
+        "inca": [
+          "andes"
+        ]
+      }
+    },
+    {
+      "from": 1325,
+      "label": "Tenochtitlan founded",
+      "ownership": {
+        "mongols": [
+          "mongolia",
+          "steppe",
+          "tarim",
+          "sogdiana",
+          "bactria",
+          "persia",
+          "media",
+          "caucasia",
+          "mesopotamia",
+          "han_china"
+        ],
+        "rome": [
+          "italia",
+          "gaul",
+          "iberia",
+          "germania",
+          "britannia",
+          "scandinavia"
+        ],
+        "egypt": [
+          "aegyptus",
+          "levant",
+          "cyrenaica"
+        ],
+        "maurya": [
+          "ganges",
+          "deccan",
+          "indus"
+        ],
+        "persia": [],
+        "maya": [
+          "yucatan",
+          "central_america"
+        ],
+        "inca": [
+          "andes"
+        ],
+        "aztec": [
+          "mexico_central",
+          "oaxaca"
+        ]
+      }
+    },
+    {
+      "from": 1438,
+      "label": "The Inca expand",
+      "ownership": {
+        "mongols": [
+          "mongolia",
+          "steppe",
+          "tarim",
+          "sogdiana",
+          "bactria",
+          "persia",
+          "media",
+          "caucasia",
+          "mesopotamia",
+          "han_china"
+        ],
+        "rome": [
+          "italia",
+          "gaul",
+          "iberia",
+          "germania",
+          "britannia",
+          "scandinavia"
+        ],
+        "egypt": [
+          "aegyptus",
+          "levant",
+          "cyrenaica"
+        ],
+        "maurya": [
+          "ganges",
+          "deccan",
+          "indus"
+        ],
+        "persia": [],
+        "maya": [
+          "yucatan",
+          "central_america"
+        ],
+        "inca": [
+          "andes",
+          "altiplano",
+          "ecuador"
+        ],
+        "aztec": [
+          "mexico_central",
+          "oaxaca"
+        ]
+      }
+    },
+    {
+      "from": 1450,
+      "label": "The Great Law of Peace",
+      "ownership": {
+        "mongols": [
+          "mongolia",
+          "steppe",
+          "tarim",
+          "sogdiana",
+          "bactria",
+          "persia",
+          "media",
+          "caucasia",
+          "mesopotamia",
+          "han_china"
+        ],
+        "rome": [
+          "italia",
+          "gaul",
+          "iberia",
+          "germania",
+          "britannia",
+          "scandinavia"
+        ],
+        "egypt": [
+          "aegyptus",
+          "levant",
+          "cyrenaica"
+        ],
+        "maurya": [
+          "ganges",
+          "deccan",
+          "indus"
+        ],
+        "persia": [],
+        "maya": [
+          "yucatan",
+          "central_america"
+        ],
+        "inca": [
+          "andes",
+          "altiplano",
+          "ecuador"
+        ],
+        "aztec": [
+          "mexico_central",
+          "oaxaca"
+        ],
+        "iroquois": [
+          "iroquoia",
+          "great_plains"
+        ]
       }
     },
     {
@@ -638,6 +940,23 @@
           "numidia",
           "mauretania",
           "guinea"
+        ],
+        "maya": [
+          "yucatan",
+          "central_america"
+        ],
+        "inca": [
+          "andes",
+          "altiplano",
+          "ecuador"
+        ],
+        "aztec": [
+          "mexico_central",
+          "oaxaca"
+        ],
+        "iroquois": [
+          "iroquoia",
+          "great_plains"
         ]
       }
     }

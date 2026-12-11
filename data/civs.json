@@ -160,6 +160,86 @@
         "regions": 4,
         "note": "Elephants and massed infantry"
       }
+    },
+    {
+      "id": "maya",
+      "name": "Maya City-States",
+      "color": "#2E8B84",
+      "personality": "defensive",
+      "aggression": 0.34,
+      "capital": "yucatan",
+      "priorities": [
+        "food",
+        "influence"
+      ],
+      "start": {
+        "population": 260,
+        "food": 160,
+        "coin": 170,
+        "manpower": 60,
+        "regions": 2,
+        "note": "Calendar, maize fields and limestone pyramids"
+      }
+    },
+    {
+      "id": "aztec",
+      "name": "Aztec Triple Alliance",
+      "color": "#C2563B",
+      "personality": "expansionist",
+      "aggression": 0.7,
+      "capital": "mexico_central",
+      "priorities": [
+        "manpower",
+        "coin"
+      ],
+      "start": {
+        "population": 320,
+        "food": 120,
+        "coin": 220,
+        "manpower": 100,
+        "regions": 3,
+        "note": "Chinampas, tribute rolls and eagle warriors"
+      }
+    },
+    {
+      "id": "inca",
+      "name": "Inca Empire",
+      "color": "#A8763C",
+      "personality": "defensive",
+      "aggression": 0.44,
+      "capital": "andes",
+      "priorities": [
+        "food",
+        "manpower"
+      ],
+      "start": {
+        "population": 340,
+        "food": 140,
+        "coin": 160,
+        "manpower": 90,
+        "regions": 4,
+        "note": "Terraces, quipu and the mit'a labour levy"
+      }
+    },
+    {
+      "id": "iroquois",
+      "name": "Haudenosaunee",
+      "color": "#4E7A5A",
+      "personality": "opportunist",
+      "aggression": 0.38,
+      "capital": "iroquoia",
+      "priorities": [
+        "influence",
+        "coin"
+      ],
+      "start": {
+        "population": 180,
+        "food": 110,
+        "coin": 120,
+        "manpower": 70,
+        "regions": 2,
+        "note": "The Great Law, longhouses and the fur trade"
+      }
     }
   ]
 }

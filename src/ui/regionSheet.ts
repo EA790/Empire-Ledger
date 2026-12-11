@@ -152,8 +152,10 @@ function drawSheetContents(
 
   // Owner status
   const owned = state?.regions[region.id]?.owner ?? null;
+  // Unclaimed land is a place you can take, not empty scenery: the sheet says
+  // so plainly so a first-time player knows the grey map is open to them.
   const ownerLabel = !owned
-    ? 'Unclaimed'
+    ? 'Unclaimed Land · free to settle'
     : owned === state?.player.civId
       ? 'Your territory'
       : 'Held by a rival';

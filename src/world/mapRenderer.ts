@@ -234,13 +234,14 @@ export function drawMap(
 
   // Labels drawn in screen space so text stays crisp at every zoom.
   if (opts.showLabels !== false) {
+    const placed: Array<{ name: string; x: number; y: number; size: number; owner: string | null }> = [];
     for (const r of model.regions) {
       if (!camera.isVisible(r.polygon.bbox)) continue;
       const s = camera.worldToScreen(r.label.x, r.label.y);
       if (s.x < -80 || s.y < -40 || s.x > w + 80 || s.y > h + 40) continue;
       const size = Math.max(0, Math.min(30, r.weight * camera.scale * 0.11));
       if (size < 11) continue;
-      const owner = ownerOf(state, r.id);
+      const text = r.name.toUpperCase();
       ctx.save();
       ctx.font = FONTS.display(size, 600);
       ctx.textAlign = 'center';
@@ -248,15 +249,48 @@ export function drawMap(
       // Keep labels fully on screen: a region hanging off the edge used to
       // render half a word ("HAN CHIN"). Clamp the centre so the whole label
       // stays inside the band with a small margin.
-      const text = r.name.toUpperCase();
       const halfW = ctx.measureText(text).width / 2;
       const pad = 8;
       const lx = Math.max(pad + halfW, Math.min(w - pad - halfW, s.x));
+      ctx.restore();
       if (halfW * 2 > w - pad * 2) continue;
+      placed.push({ name: text, x: lx, y: s.y, size, owner: ownerOf(state, r.id) });
+    }
+
+    for (const l of placed) {
+      ctx.save();
+      ctx.font = FONTS.display(l.size, 600);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
       ctx.fillStyle = 'rgba(6,5,4,0.72)';
-      ctx.fillText(text, lx + 1.5, s.y + 1.5);
-      ctx.fillStyle = owner ? 'rgba(250,242,226,0.95)' : 'rgba(243,230,208,0.8)';
-      ctx.fillText(text, lx, s.y);
+      ctx.fillText(l.name, l.x + 1.5, l.y + 1.5);
+      ctx.fillStyle = l.owner ? 'rgba(250,242,226,0.95)' : 'rgba(232,222,198,0.72)';
+      ctx.fillText(l.name, l.x, l.y);
+      ctx.restore();
+    }
+
+    // Land no people holds is still playable, and the map says so — but only
+    // for the largest few regions in view. A second line on every hamlet turned
+    // the whole map into a wall of small caps.
+    const open = placed
+      .filter((l) => !l.owner && l.size >= 13)
+      .sort((a, b) => b.size - a.size)
+      .slice(0, 5);
+    for (const l of open) {
+      ctx.save();
+      ctx.font = FONTS.body(Math.max(9, l.size * 0.44), 600);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tag = 'UNCLAIMED LAND';
+      const tagW = ctx.measureText(tag).width / 2;
+      if (tagW * 2 <= w - 16) {
+        const tx = Math.max(8 + tagW, Math.min(w - 8 - tagW, l.x));
+        const ty = l.y + l.size * 0.86;
+        ctx.fillStyle = 'rgba(6,10,22,0.6)';
+        ctx.fillText(tag, tx + 1, ty + 1);
+        ctx.fillStyle = 'rgba(143,160,190,0.85)';
+        ctx.fillText(tag, tx, ty);
+      }
       ctx.restore();
     }
   }
