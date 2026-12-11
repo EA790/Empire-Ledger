@@ -11,6 +11,15 @@
       "note": "Birthplace of Alexander III"
     },
     {
+      "id": "kavala",
+      "name": "Kavala",
+      "lat": 40.939,
+      "lng": 24.407,
+      "regionId": "macedonia",
+      "kind": "port",
+      "note": "Birthplace of Muhammad Ali, pasha of Egypt"
+    },
+    {
       "id": "athens",
       "name": "Athens",
       "lat": 37.98,

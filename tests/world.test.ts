@@ -116,7 +116,7 @@ describe('Projection — hit testing', () => {
     expect(hit?.id).toBe('italia');
   });
 
-  it('always resolves an anchor to a region (all 48 places)', () => {
+  it('always resolves an anchor to a region (all 49 places)', () => {
     for (const place of model.places) {
       const hit = hitTestRegions(model.regions, place.x, place.y);
       if (!hit) throw new Error(`${place.id} at ${place.x},${place.y} is not inside any region`);
@@ -221,7 +221,7 @@ describe('WorldModel', () => {
     expect(model.regions.map((r) => r.id)).toEqual(
       expect.arrayContaining(['iberia', 'japan', 'hawaii', 'antarctica']),
     );
-    expect(model.places).toHaveLength(48);
+    expect(model.places).toHaveLength(49);
     for (const r of model.regions) {
       expect(Number.isFinite(r.label.x)).toBe(true);
       expect(Number.isFinite(r.label.y)).toBe(true);

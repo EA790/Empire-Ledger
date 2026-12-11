@@ -57,6 +57,20 @@
       ]
     },
     {
+      "id": "muhammad_ali",
+      "name": "Muhammad Ali",
+      "title": "Pasha of Egypt",
+      "birthDate": "1769CE-S0",
+      "birthPlaceId": "kavala",
+      "regionId": "macedonia",
+      "playable": true,
+      "unlocksAfter": "napoleon",
+      "palette": [
+        "#2f6f5e",
+        "#d9c08a"
+      ]
+    },
+    {
       "id": "sadat",
       "name": "Anwar Sadat",
       "title": "President of Egypt",
@@ -64,7 +78,7 @@
       "birthPlaceId": "mit_abu_el_kom",
       "regionId": "aegyptus",
       "playable": true,
-      "unlocksAfter": "napoleon",
+      "unlocksAfter": "muhammad_ali",
       "palette": [
         "#1e6f5c",
         "#e4d6b0"

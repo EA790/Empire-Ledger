@@ -1,7 +1,7 @@
 {
   "codename": "NAP",
   "character": "napoleon",
-  "note": "All events are drawn from the fetched 1911 Britannica 'Napoleon I.' article (Wikisource); the fetch budget ran out after five reads, so Egypt, Marengo, the Code Civil, Wagram, Russia, Leipzig, Waterloo, Saint Helena and his death could not be sourced and were dropped.",
+  "note": "Events are drawn from two fetched 1911 Britannica articles, both on Wikisource: 'Napoleon I.' (birth to the first abdication, and the return, exile and death) and 'Waterloo Campaign, 1815' (the battle itself, which the biography only mentions). Quotations are verbatim. The two articles disagree on the date of the surrender to the British — 14 July in the campaign article, 15 July in the biography — and the event follows the biography, noting the discrepancy is not resolved by either.",
   "sources": [
     {
       "title": "Encyclopaedia Britannica, 11th ed. (1911), 'Napoleon I.' — Wikisource",
@@ -17,6 +17,11 @@
       "title": "The Story of Napoleon — Wikisource",
       "url": "https://en.wikisource.org/wiki/The_Story_of_Napoleon",
       "fetched": false
+    },
+    {
+      "title": "Encyclopaedia Britannica, 11th ed. (1911), 'Waterloo Campaign, 1815' — Wikisource",
+      "url": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Waterloo_Campaign,_1815",
+      "fetched": true
     }
   ],
   "events": [
@@ -24,12 +29,18 @@
       "id": "nap-001",
       "year": 1769,
       "season": 2,
-      "place": {"name": "Ajaccio", "lat": 41.919, "lng": 8.738},
+      "place": {
+        "name": "Ajaccio",
+        "lat": 41.919,
+        "lng": 8.738
+      },
       "title": "A son born in Corsica",
       "summary": "Napoleon Bonaparte was born at Ajaccio in Corsica on 15 August 1769. The article notes that the date of his birth has been disputed, with claims he was born in January 1768, but that the baptismal register of Ajaccio leaves no doubt about the 1769 date.",
       "why": "A minor Corsican noble's second surviving son enters a France that had annexed the island only the year before.",
       "choice": "Stand by the baptismal record or let the disputed birth date seed a legend?",
-      "people": ["Napoleon Bonaparte"],
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -38,12 +49,18 @@
       "id": "nap-002",
       "year": 1779,
       "season": 0,
-      "place": {"name": "Brienne-le-Château", "lat": 48.393, "lng": 4.526},
+      "place": {
+        "name": "Brienne-le-Château",
+        "lat": 48.393,
+        "lng": 4.526
+      },
       "title": "Brienne",
       "summary": "After four months at Autun, Napoleon entered the school at Brienne in May 1779. The pupils were taught ordinary subjects, and not very efficiently, by brethren of the order of Minims; the moral tone of the school was low, and Napoleon later spoke of its training with contempt.",
       "why": "The future emperor's only formal schooling gave him neither polish nor affection for the institutions that taught him.",
       "choice": "Submit to the monks' narrow curriculum or teach yourself the mathematics of artillery?",
-      "people": ["Napoleon Bonaparte"],
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -52,12 +69,19 @@
       "id": "nap-003",
       "year": 1793,
       "season": 2,
-      "place": {"name": "Toulon", "lat": 43.124, "lng": 5.928},
+      "place": {
+        "name": "Toulon",
+        "lat": 43.124,
+        "lng": 5.928
+      },
       "title": "Toulon opens to the British",
       "summary": "On 29 August 1793 the royalists of Toulon admitted British and Spanish forces to share in the defence of the stronghold. The blow to the republican cause was severe: from Toulon the royalists threatened a general revolt across southern France, and Pitt hoped to deal the Jacobins a death-blow there. Fortune, the article says, now brought Bonaparte to blight those hopes.",
       "why": "The article presents Toulon as the point where fortune first brought Bonaparte forward.",
       "choice": "Serve the Republic that imprisoned your friends, or the royalists holding the fleet?",
-      "people": ["Napoleon Bonaparte", "William Pitt the Younger"],
+      "people": [
+        "Napoleon Bonaparte",
+        "William Pitt the Younger"
+      ],
       "war": "Siege of Toulon",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -66,12 +90,18 @@
       "id": "nap-004",
       "year": 1794,
       "season": 0,
-      "place": {"name": "Colmars", "lat": 44.183, "lng": 6.626},
+      "place": {
+        "name": "Colmars",
+        "lat": 44.183,
+        "lng": 6.626
+      },
       "title": "The first Italian plan",
       "summary": "Napoleon reached the headquarters of the army of Italy around 20 March 1794. At Colmars on 21 May 1794 he drew up the first draft of a campaign to separate the Piedmontese from their Austrian allies and drive the Austrians out of their Italian provinces; a secret mission to Genoa let him inspect the pass north of Savona.",
       "why": "The plan he would execute two years later was already on paper when he was still an obscure officer.",
       "choice": "Patient staff work in the Alps, or a gamble on the passes into Lombardy?",
-      "people": ["Napoleon Bonaparte"],
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -80,27 +110,19 @@
       "id": "nap-005",
       "year": 1795,
       "season": 2,
-      "place": {"name": "Paris", "lat": 48.857, "lng": 2.352},
+      "place": {
+        "name": "Paris",
+        "lat": 48.857,
+        "lng": 2.352
+      },
       "title": "13 Vendémiaire",
       "summary": "On 13 Vendémiaire (5 October 1795) the defenders of the Convention swept the quays and streets near the Tuileries with artillery and musketry, paralysing the royalist movement at its headquarters in the church of St Roch. The article credits Bonaparte's vigour and tactical skill with contributing very largely to the success, and notes that the results were out of all proportion to the small number of casualties.",
       "why": "By firing on Parisians he made himself the Republic's indispensable man.",
       "choice": "Use cannon in the streets of the capital, or let the sections take the Convention?",
-      "people": ["Napoleon Bonaparte"],
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": "13 Vendémiaire",
-      "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
-    },
-    {
-      "id": "nap-006",
-      "year": 1796,
-      "season": 3,
-      "place": {"name": "Paris", "lat": 48.857, "lng": 2.352},
-      "title": "The Directory approves the Italian plan",
-      "summary": "In January 1796 Napoleon drew up another plan for the conquest of Italy, and this one gained the assent of the Directory. The article presents Vendémiaire and his marriage as stepping-stones to an end he had kept in sight since the spring of 1794.",
-      "why": "Command in Italy was the platform for everything that followed.",
-      "choice": "Accept a subordinate role in a coalition army, or demand the Italian command outright?",
-      "people": ["Napoleon Bonaparte"],
-      "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
     },
@@ -108,12 +130,39 @@
       "id": "nap-007",
       "year": 1796,
       "season": 0,
-      "place": {"name": "Paris", "lat": 48.857, "lng": 2.352},
+      "place": {
+        "name": "Paris",
+        "lat": 48.857,
+        "lng": 2.352
+      },
       "title": "Marriage to Joséphine",
       "summary": "Napoleon married Joséphine de Beauharnais on 9 March 1796, days before leaving for the Italian campaign. The article treats the marriage and Vendémiaire together as stepping-stones to the goal he had pursued since 1794.",
       "why": "The marriage tied the rising general to the Directory's social world — and later became the obstacle to a dynasty.",
       "choice": "Take a politically useful widow as wife, or wait for a match that can give you an heir?",
-      "people": ["Napoleon Bonaparte", "Joséphine de Beauharnais"],
+      "people": [
+        "Napoleon Bonaparte",
+        "Joséphine de Beauharnais"
+      ],
+      "war": null,
+      "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
+      "verified": true
+    },
+    {
+      "id": "nap-006",
+      "year": 1796,
+      "season": 3,
+      "place": {
+        "name": "Paris",
+        "lat": 48.857,
+        "lng": 2.352
+      },
+      "title": "The Directory approves the Italian plan",
+      "summary": "In January 1796 Napoleon drew up another plan for the conquest of Italy, and this one gained the assent of the Directory. The article presents Vendémiaire and his marriage as stepping-stones to an end he had kept in sight since the spring of 1794.",
+      "why": "Command in Italy was the platform for everything that followed.",
+      "choice": "Accept a subordinate role in a coalition army, or demand the Italian command outright?",
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -122,12 +171,18 @@
       "id": "nap-008",
       "year": 1799,
       "season": 2,
-      "place": {"name": "Fréjus", "lat": 43.433, "lng": 6.737},
+      "place": {
+        "name": "Fréjus",
+        "lat": 43.433,
+        "lng": 6.737
+      },
       "title": "Landing at Fréjus",
       "summary": "Napoleon landed at Fréjus on 9 October 1799, while the war of the Second Coalition had driven the French out of Italy and exposed the Directors to indignation and contempt in France. Within a month of landing he prevailed over the Directory and the elective councils.",
       "why": "He returned from Egypt to a government whose prestige had collapsed — the perfect moment to strike.",
       "choice": "Sail for Paris and the political fight, or stay with the army in the field?",
-      "people": ["Napoleon Bonaparte"],
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -136,12 +191,18 @@
       "id": "nap-009",
       "year": 1799,
       "season": 2,
-      "place": {"name": "Paris", "lat": 48.857, "lng": 2.352},
+      "place": {
+        "name": "Paris",
+        "lat": 48.857,
+        "lng": 2.352
+      },
       "title": "Brumaire",
       "summary": "In Brumaire 1799 Napoleon overthrew the Directory and the elective councils, a seizure the article says came off almost at a touch. In the spring of 1798, it adds, he had judged the pear to be not ripe; by Brumaire it was ready to fall.",
       "why": "The coup ended the Directory's rule and began the Consulate, with Napoleon as First Consul.",
       "choice": "Rule through the existing councils, or close them and govern alone?",
-      "people": ["Napoleon Bonaparte"],
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -150,12 +211,18 @@
       "id": "nap-010",
       "year": 1799,
       "season": 3,
-      "place": {"name": "Paris", "lat": 48.857, "lng": 2.352},
+      "place": {
+        "name": "Paris",
+        "lat": 48.857,
+        "lng": 2.352
+      },
       "title": "The Constitution of the Consulate",
       "summary": "The new constitution was promulgated on 15 December 1799, with the three consuls holding almost all power and the second and third consuls reduced to consultative roles. The article notes that the three consuls had already been in office for six weeks when the constitution was published.",
       "why": "The constitution made autocracy legal in advance of any vote.",
       "choice": "Submit the constitution to the voters first, or take office and ratify afterwards?",
-      "people": ["Napoleon Bonaparte"],
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -164,12 +231,18 @@
       "id": "nap-011",
       "year": 1800,
       "season": 3,
-      "place": {"name": "Paris", "lat": 48.857, "lng": 2.352},
+      "place": {
+        "name": "Paris",
+        "lat": 48.857,
+        "lng": 2.352
+      },
       "title": "The plebiscite",
       "summary": "A plebiscite held in January 1800 approved the new constitution with 3,011,007 votes in favour and only 1,562 against. The article observes that the consuls had set the constitutional machinery in motion fully six weeks before the vote was complete, which detracts from the impressiveness of the result.",
       "why": "A near-unanimous mandate, manufactured or not, gave the Consulate a popular colour it never lost.",
       "choice": "Publish the true turnout, or let the landslide stand as proof of national consent?",
-      "people": ["Napoleon Bonaparte"],
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -178,12 +251,19 @@
       "id": "nap-012",
       "year": 1802,
       "season": 0,
-      "place": {"name": "Paris", "lat": 48.857, "lng": 2.352},
+      "place": {
+        "name": "Paris",
+        "lat": 48.857,
+        "lng": 2.352
+      },
       "title": "The Concordat",
       "summary": "The Concordat was promulgated on 18 April 1802. The article says the settlement, and the institution of what was in all but name a state religion, tended strongly to strengthen Napoleon's authority, since the clergy generally supported the man Chateaubriand called the restorer of the altars.",
       "why": "Peace with the Church split the royalist opposition and gave the regime a moral footing.",
       "choice": "Reconcile with Rome, or keep the revolutionary church of the state?",
-      "people": ["Napoleon Bonaparte", "Pius VII"],
+      "people": [
+        "Napoleon Bonaparte",
+        "Pius VII"
+      ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -192,12 +272,18 @@
       "id": "nap-013",
       "year": 1802,
       "season": 2,
-      "place": {"name": "Paris", "lat": 48.857, "lng": 2.352},
+      "place": {
+        "name": "Paris",
+        "lat": 48.857,
+        "lng": 2.352
+      },
       "title": "Consul for life",
       "summary": "In August 1802 the powers of the First Consul, originally decreed for ten years, were prolonged to the duration of his life. The article says the constitutional changes of that August, initiated solely by Bonaparte, made France an absolute monarchy in all but name.",
       "why": "The Republic's chief magistrate became a monarch without the title for another two years.",
       "choice": "Accept the life consulship, or keep the ten-year mandate and its limits?",
-      "people": ["Napoleon Bonaparte"],
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -206,13 +292,62 @@
       "id": "nap-014",
       "year": 1804,
       "season": 3,
-      "place": {"name": "Paris", "lat": 48.857, "lng": 2.352},
+      "place": {
+        "name": "Paris",
+        "lat": 48.857,
+        "lng": 2.352
+      },
       "title": "Coronation at Notre Dame",
       "summary": "On 2 December 1804 Napoleon was crowned in Notre-Dame with frankly imperial splendour, waving aside Pius VII at the supreme moment to crown himself. The evening before, he had secretly gone through a religious marriage ceremony with Joséphine, performed by Cardinal Fesch, which secured her position against his family's intrigues for a divorce.",
       "why": "Crowning himself in the Pope's presence announced that his authority came from no one else.",
       "choice": "Let the Pope place the crown on your head, or take it from his hands yourself?",
-      "people": ["Napoleon Bonaparte", "Joséphine de Beauharnais", "Pius VII"],
+      "people": [
+        "Napoleon Bonaparte",
+        "Joséphine de Beauharnais",
+        "Pius VII"
+      ],
       "war": null,
+      "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
+      "verified": true
+    },
+    {
+      "id": "nap-017",
+      "year": 1805,
+      "season": 1,
+      "place": {
+        "name": "Austerlitz",
+        "lat": 49.153,
+        "lng": 16.877
+      },
+      "title": "Ulm and Austerlitz",
+      "summary": "Around 25-27 August 1805 Napoleon resolved to strike at Austria, and did so with masterly skill and swiftness. The triumphs of Ulm and Austerlitz, the article says, hid from view the disaster of Trafalgar and dazzled Frenchmen, leading on to a new cycle of wars.",
+      "why": "A swift campaign against Austria hid the naval disaster and opened a new cycle of wars.",
+      "choice": "March on Vienna at speed, or secure the Rhine first and lose the surprise?",
+      "people": [
+        "Napoleon Bonaparte"
+      ],
+      "war": "Battle of Austerlitz",
+      "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
+      "verified": true
+    },
+    {
+      "id": "nap-016",
+      "year": 1805,
+      "season": 2,
+      "place": {
+        "name": "Cape Trafalgar",
+        "lat": 36.183,
+        "lng": -6.033
+      },
+      "title": "Trafalgar",
+      "summary": "Nelson's crowning triumph, in the article's words, rendered impossible for the present all other means of attacking England at sea. Napoleon's only official reference to the crushing defeat was that storms had caused him to lose some ships of the line after a fight imprudently engaged.",
+      "why": "The sea route to Britain closed, leaving Napoleon to strike at British commerce instead.",
+      "choice": "Admit the defeat, or bury it in a bulletin about storms?",
+      "people": [
+        "Napoleon Bonaparte",
+        "Horatio Nelson"
+      ],
+      "war": "Battle of Trafalgar",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
     },
@@ -220,41 +355,21 @@
       "id": "nap-015",
       "year": 1805,
       "season": 2,
-      "place": {"name": "Boulogne-sur-Mer", "lat": 50.726, "lng": 1.614},
+      "place": {
+        "name": "Boulogne-sur-Mer",
+        "lat": 50.726,
+        "lng": 1.614
+      },
       "title": "The camp at Boulogne",
       "summary": "In the second and third weeks of August 1805 Napoleon waited at the camp of Boulogne, uncertain whether to risk an invasion of England if Villeneuve's fleet arrived or to turn the Grand Army against Austria. His only move to avert a continental war was to send General Duroc to Berlin, offering Hanover to Prussia in exchange for a close alliance.",
       "why": "The invasion barges were a lever: the same army could be swung east in days.",
       "choice": "Wait for Villeneuve, or abandon the invasion and march on Austria?",
-      "people": ["Napoleon Bonaparte", "Pierre-Charles Villeneuve", "Géraud Duroc"],
+      "people": [
+        "Napoleon Bonaparte",
+        "Pierre-Charles Villeneuve",
+        "Géraud Duroc"
+      ],
       "war": null,
-      "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
-    },
-    {
-      "id": "nap-016",
-      "year": 1805,
-      "season": null,
-      "place": {"name": "Cape Trafalgar", "lat": 36.183, "lng": -6.033},
-      "title": "Trafalgar",
-      "summary": "Nelson's crowning triumph, in the article's words, rendered impossible for the present all other means of attacking England at sea. Napoleon's only official reference to the crushing defeat was that storms had caused him to lose some ships of the line after a fight imprudently engaged.",
-      "why": "The sea route to Britain closed, leaving Napoleon to strike at British commerce instead.",
-      "choice": "Admit the defeat, or bury it in a bulletin about storms?",
-      "people": ["Napoleon Bonaparte", "Horatio Nelson"],
-      "war": "Battle of Trafalgar",
-      "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
-    },
-    {
-      "id": "nap-017",
-      "year": 1805,
-      "season": null,
-      "place": {"name": "Austerlitz", "lat": 49.153, "lng": 16.877},
-      "title": "Ulm and Austerlitz",
-      "summary": "Around 25-27 August 1805 Napoleon resolved to strike at Austria, and did so with masterly skill and swiftness. The triumphs of Ulm and Austerlitz, the article says, hid from view the disaster of Trafalgar and dazzled Frenchmen, leading on to a new cycle of wars.",
-      "why": "A swift campaign against Austria hid the naval disaster and opened a new cycle of wars.",
-      "choice": "March on Vienna at speed, or secure the Rhine first and lose the surprise?",
-      "people": ["Napoleon Bonaparte"],
-      "war": "Battle of Austerlitz",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
     },
@@ -262,12 +377,18 @@
       "id": "nap-018",
       "year": 1805,
       "season": 3,
-      "place": {"name": "Pressburg", "lat": 48.148, "lng": 17.107},
+      "place": {
+        "name": "Pressburg",
+        "lat": 48.148,
+        "lng": 17.107
+      },
       "title": "Peace of Pressburg",
       "summary": "By the peace of Pressburg on 26 December 1805 Austria recognised all the recent changes in Italy and ceded Venetia, Istria and Dalmatia to the new kingdom of Italy. The Swabian lands of the Habsburgs went to Napoleon's South German allies, Bavaria received Tirol and Vorarlberg, and the Electors of Bavaria and Württemberg were recognised as kings.",
       "why": "The settlement reshaped Germany and Italy around French clients rather than the Holy Roman Empire.",
       "choice": "Dismember Austria, or keep it as a defeated partner against Russia?",
-      "people": ["Napoleon Bonaparte"],
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -276,12 +397,18 @@
       "id": "nap-019",
       "year": 1806,
       "season": 2,
-      "place": {"name": "Jena", "lat": 50.927, "lng": 11.586},
+      "place": {
+        "name": "Jena",
+        "lat": 50.927,
+        "lng": 11.586
+      },
       "title": "Jena-Auerstädt",
       "summary": "War with the Fourth Coalition broke out in early October 1806, and the campaign ran curiously like that of 1805: Prussia in place of Austria, Jena-Auerstädt in place of Ulm, the occupation of Berlin in place of Vienna. Napoleon again triumphed, this time through the timidity of the central power that held the game in its hands.",
       "why": "Prussia was knocked out of the war and its capital occupied, as Austria had been in 1805.",
       "choice": "Pursue the Prussian army to destruction, or pause for a negotiated peace?",
-      "people": ["Napoleon Bonaparte"],
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": "Battle of Jena-Auerstädt",
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -290,12 +417,39 @@
       "id": "nap-020",
       "year": 1806,
       "season": 2,
-      "place": {"name": "Berlin", "lat": 52.520, "lng": 13.405},
+      "place": {
+        "name": "Berlin",
+        "lat": 52.52,
+        "lng": 13.405
+      },
       "title": "The Berlin Decree",
       "summary": "After occupying Berlin, Napoleon issued the Berlin Decree on 21 November 1806, declaring the British coasts in a state of blockade and prohibiting all commerce with them. Ships from Britain were to be good prize in French or allied harbours, and British subjects were liable to imprisonment in French or allied territory. The article calls the decree the basis of the Continental System, by which Napoleon hoped to ruin England by ruining her commerce; it built on his February 1806 success in forcing Prussia to close Hanover and the north-west German coast to British goods.",
       "why": "Having lost the naval war, Napoleon tried to starve Britain into submission and forced Europe to choose sides.",
       "choice": "Enforce a blockade no fleet can enforce, or accept British goods and the revenue they bring?",
-      "people": ["Napoleon Bonaparte"],
+      "people": [
+        "Napoleon Bonaparte"
+      ],
+      "war": null,
+      "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
+      "verified": true
+    },
+    {
+      "id": "nap-022",
+      "year": 1807,
+      "season": 1,
+      "place": {
+        "name": "Tilsit",
+        "lat": 55.084,
+        "lng": 21.882
+      },
+      "title": "Peace of Tilsit",
+      "summary": "The Peace of Tilsit followed Friedland and, unlike the merely continental Peace of Pressburg, was of world-wide importance. Among its provisions was the coercion of England's oldest ally, Portugal, a long-cherished aim of Napoleon expressly provided for in the compact.",
+      "why": "Tilsit was, in the article's words, of world-wide importance, and it set the terms of the blockade policy.",
+      "choice": "Make an ally of the Tsar, or push Russia into a humiliating peace?",
+      "people": [
+        "Napoleon Bonaparte",
+        "Alexander I of Russia"
+      ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -304,27 +458,19 @@
       "id": "nap-021",
       "year": 1807,
       "season": 1,
-      "place": {"name": "Friedland", "lat": 54.442, "lng": 21.017},
+      "place": {
+        "name": "Friedland",
+        "lat": 54.442,
+        "lng": 21.017
+      },
       "title": "Friedland",
       "summary": "On 14 June 1807 the folly of the Russian tactics at Friedland, as at Austerlitz, enabled Napoleon to close the campaign in a blaze of glory and shatter the coalition. The victory over the belated Russian succour to Prussia ended the war in the east.",
       "why": "Friedland put Russia on the negotiating table and set up the peace that redrew Europe.",
       "choice": "Exploit the victory into Russia, or offer the Tsar a partnership?",
-      "people": ["Napoleon Bonaparte"],
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": "Battle of Friedland",
-      "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
-      "verified": true
-    },
-    {
-      "id": "nap-022",
-      "year": 1807,
-      "season": null,
-      "place": {"name": "Tilsit", "lat": 55.084, "lng": 21.882},
-      "title": "Peace of Tilsit",
-      "summary": "The Peace of Tilsit followed Friedland and, unlike the merely continental Peace of Pressburg, was of world-wide importance. Among its provisions was the coercion of England's oldest ally, Portugal, a long-cherished aim of Napoleon expressly provided for in the compact.",
-      "why": "Tilsit was, in the article's words, of world-wide importance, and it set the terms of the blockade policy.",
-      "choice": "Make an ally of the Tsar, or push Russia into a humiliating peace?",
-      "people": ["Napoleon Bonaparte", "Alexander I of Russia"],
-      "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
     },
@@ -332,12 +478,18 @@
       "id": "nap-023",
       "year": 1807,
       "season": 2,
-      "place": {"name": "Fontainebleau", "lat": 48.404, "lng": 2.701},
+      "place": {
+        "name": "Fontainebleau",
+        "lat": 48.404,
+        "lng": 2.701
+      },
       "title": "The Fontainebleau convention",
       "summary": "On 27 October 1807 Napoleon signed a secret convention with a Spanish envoy at Fontainebleau for the partitioning of Portugal between France and Spain. The scheme to coerce England's oldest ally led naturally on to French intervention in Spanish affairs.",
       "why": "The Portuguese scheme led straight on to French intervention in Spain.",
       "choice": "March through Spain as an ally, or treat Spain itself as the real target?",
-      "people": ["Napoleon Bonaparte"],
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -345,13 +497,19 @@
     {
       "id": "nap-024",
       "year": 1808,
-      "season": null,
-      "place": {"name": "Lisbon", "lat": 38.722, "lng": -9.139},
+      "season": 0,
+      "place": {
+        "name": "Lisbon",
+        "lat": 38.722,
+        "lng": -9.139
+      },
       "title": "The Spanish entanglement",
       "summary": "The occupation of Lisbon, which followed from the treaty of Tilsit, led on to Napoleon's intervention in Spanish affairs. In 1808 he also instituted an order of nobility, part of the imperial system he was building around the Empire.",
       "why": "A dynastic adventure in Iberia followed directly from the blockade policy, opening a new front.",
       "choice": "Install a Bonaparte on the Spanish throne, or keep the Bourbons as clients?",
-      "people": ["Napoleon Bonaparte"],
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -360,12 +518,18 @@
       "id": "nap-025",
       "year": 1814,
       "season": 0,
-      "place": {"name": "Fontainebleau", "lat": 48.404, "lng": 2.701},
+      "place": {
+        "name": "Fontainebleau",
+        "lat": 48.404,
+        "lng": 2.701
+      },
       "title": "Abdication",
       "summary": "On 11 April 1814 Napoleon wrote the deed of abdication. That night he is said to have tried to end his life by poison, though the article finds the evidence unconvincing and notes that his recovery was very speedy.",
       "why": "The man who had crowned himself emperor was now a bargaining chip among the powers.",
       "choice": "Abdicate in favour of your son, or abdicate unconditionally for yourself?",
-      "people": ["Napoleon Bonaparte"],
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
@@ -374,15 +538,187 @@
       "id": "nap-026",
       "year": 1814,
       "season": 0,
-      "place": {"name": "Fontainebleau", "lat": 48.404, "lng": 2.701},
+      "place": {
+        "name": "Fontainebleau",
+        "lat": 48.404,
+        "lng": 2.701
+      },
       "title": "Farewell to the Guard",
       "summary": "On 20 April 1814 Napoleon bade farewell to his guard and left Fontainebleau for Elba, which the powers had reluctantly awarded him as a possession under pressure from the Tsar; he was to keep the title of emperor. Marie Louise, who did not go with him, was to have the duchy of Parma for herself and their son, and went to Vienna on her father's advice. France received the Bourbons and the old frontiers.",
       "why": "The settlement left Napoleon a sovereign island, a wife in Vienna, and no heir in his hands.",
       "choice": "Retire to Elba with the imperial title, or refuse exile and fight on?",
-      "people": ["Napoleon Bonaparte", "Marie Louise", "Alexander I of Russia"],
+      "people": [
+        "Napoleon Bonaparte",
+        "Marie Louise",
+        "Alexander I of Russia"
+      ],
+      "war": null,
+      "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
+      "verified": true
+    },
+    {
+      "id": "nap-027",
+      "year": 1815,
+      "season": 0,
+      "place": {
+        "name": "Golfe-Juan",
+        "lat": 43.564,
+        "lng": 7.078
+      },
+      "title": "The return from Elba",
+      "summary": "\"On the 26th of February 1815, when the English and French guardships were absent, he slipped away from Porto Ferrajo with some 1000 men and landed near Antibes on the 1st of March.\" Except in royalist Provence he was welcomed everywhere; \"firing no shot in his defence, his little troop swelled until it became an army\". Ney, who had said Napoleon ought to be brought to Paris in an iron cage, joined him with 6,000 men on 14 March, and five days later the emperor entered the capital, whence Louis XVIII had fled.",
+      "why": "The monarchy collapsed without a battle, and the powers at Vienna declared him an outlaw on 13 March.",
+      "choice": "March on Paris openly or gather the army quietly before the Bourbons can react?",
+      "people": [
+        "Napoleon Bonaparte",
+        "Michel Ney",
+        "Louis XVIII"
+      ],
+      "war": null,
+      "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
+      "verified": true
+    },
+    {
+      "id": "nap-028",
+      "year": 1815,
+      "season": 1,
+      "place": {
+        "name": "Paris",
+        "lat": 48.857,
+        "lng": 2.352
+      },
+      "title": "The Champ de Mai",
+      "summary": "The new constitution, the Acte additionnel, was drawn up by Benjamin Constant: an hereditary chamber of peers and a chamber of representatives chosen by electoral colleges that held \"scarcely one hundredth part of the citizens of France\". Only 1,532,527 votes were cast for it, less than half the plebiscites of the Consulate. The Champ de Mai was held on 1 June, and on 3 June the deputies chose the liberal Lanjuinais as their president. Napoleon ended his speech: \"My will is that of the people: my rights are its rights.\" The words, the article says, rang hollow.",
+      "why": "He promised a constitutional reign he did not believe in, and neither the liberals nor the army trusted the performance.",
+      "choice": "Govern as a constitutional monarch or dissolve the chambers at the first victory?",
+      "people": [
+        "Napoleon Bonaparte",
+        "Benjamin Constant",
+        "Lanjuinais"
+      ],
+      "war": null,
+      "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
+      "verified": true
+    },
+    {
+      "id": "nap-029",
+      "year": 1815,
+      "season": 1,
+      "place": {
+        "name": "Waterloo",
+        "lat": 50.68,
+        "lng": 4.412
+      },
+      "title": "Waterloo",
+      "summary": "Wellington took up his position astride the Nivelles-Brussels and Charleroi-Brussels roads with 67,600 men, of whom only 29,800 were British or King's German Legion. Hougoumont and La Haye Sainte were the keys of his line. Ney's corps failed against the allied centre, the great cavalry charges could not break a single square, and La Haye Sainte fell only about 6 p.m. Napoleon sent forward the Guard in three échelons; all were repulsed. \"As the Guard recoiled (about 8 p.m.) Zieten pierced the north-east corner of the French front, and their whole line gave way.\" Two battalions of the 1st Grenadiers stood to the last. The French lost over 40,000 men and almost all their artillery; Wellington over 15,000, the Prussians 7,000.",
+      "why": "The last field army of the empire was destroyed in a single evening, and with it the dynasty's last chance.",
+      "choice": "Commit the Guard or keep it as the reserve that could cover a retreat?",
+      "people": [
+        "Napoleon Bonaparte",
+        "Duke of Wellington",
+        "Gebhard Leberecht von Blücher",
+        "Michel Ney"
+      ],
+      "war": "Battle of Waterloo",
+      "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Waterloo_Campaign,_1815",
+      "verified": true
+    },
+    {
+      "id": "nap-030",
+      "year": 1815,
+      "season": 2,
+      "place": {
+        "name": "Rochefort",
+        "lat": 46.16,
+        "lng": -1.152
+      },
+      "title": "The second abdication",
+      "summary": "He reached Paris three days after Waterloo still hoping to rouse national resistance, but the chambers and the public forbade it. \"When Lucien pressed him to 'dare', he replied 'Alas, I have dared only too much already.'\" On 22 June he abdicated in favour of his son, then retired to Malmaison. On 3 July he reached Rochefort, where British cruisers cut off his hope of escape; on 13 July he chose to throw himself on the generosity of the British government and dictated a letter to the prince regent comparing himself to Themistocles. On the 15th he mounted the deck of the \"Bellerophon\".",
+      "why": "He surrendered to the one enemy he judged honourable, and became in all but name a prisoner of Great Britain.",
+      "choice": "Sail for the United States or trust the British to treat him as a guest?",
+      "people": [
+        "Napoleon Bonaparte",
+        "Lucien Bonaparte",
+        "Captain Maitland"
+      ],
+      "war": null,
+      "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
+      "verified": true
+    },
+    {
+      "id": "nap-031",
+      "year": 1815,
+      "season": 3,
+      "place": {
+        "name": "Jamestown, St Helena",
+        "lat": -15.925,
+        "lng": -5.717
+      },
+      "title": "St Helena",
+      "summary": "The British government sent him to St Helena, whose formation allowed a captive some freedom of movement without the perils of Elba. He sailed on H.M.S. \"Northumberland\"; the title of emperor, held at Elba, was forfeited, and he was now treated officially as a general. He landed on 17 October 1815, lived first at \"The Briars\" with the Balcombes and then at Longwood. The first governor, General Wilks, was soon replaced by Sir Hudson Lowe, judged less amenable to his influence.",
+      "why": "The man who had ruled Europe was now a general on a rock in the South Atlantic.",
+      "choice": "Refuse the title of general or accept it and keep the household together?",
+      "people": [
+        "Napoleon Bonaparte",
+        "Hudson Lowe",
+        "Las Cases",
+        "Bertrand",
+        "Gourgaud",
+        "Montholon"
+      ],
+      "war": null,
+      "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
+      "verified": true
+    },
+    {
+      "id": "nap-032",
+      "year": 1818,
+      "season": 1,
+      "place": {
+        "name": "Longwood House",
+        "lat": -15.95,
+        "lng": -5.683
+      },
+      "title": "The memoirs",
+      "summary": "His chief relaxations at St Helena were dictating his memoirs to Montholon and compiling monographs on military and political topics — précis of the wars of Julius Caesar, Turenne and Frederick the Great. The Mémorial de Sainte-Hélène, compiled by Las Cases from his conversations, was written with \"the obvious aim of creating a Napoleonic legend\", yet the article grants it great interest: his reflections on the ruin wrought by the war in Spain, and on marrying an Austrian princess — \"There I stepped on to an abyss covered with flowers.\"",
+      "why": "Defeat was being rewritten into a legend that would bring his nephew to power.",
+      "choice": "Dictate an honest account or build the legend that could restore the dynasty?",
+      "people": [
+        "Napoleon Bonaparte",
+        "Montholon",
+        "Las Cases",
+        "Gourgaud"
+      ],
+      "war": null,
+      "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
+      "verified": true
+    },
+    {
+      "id": "nap-033",
+      "year": 1821,
+      "season": 0,
+      "place": {
+        "name": "Longwood House",
+        "lat": -15.95,
+        "lng": -5.683
+      },
+      "title": "Death at Longwood",
+      "summary": "\"The great warrior, who died of cancer on the 5th of May 1821, was thereafter enshrouded in mists of legend through which his form loomed as that of a Prometheus condemned to a lingering agony for his devotion to the cause of humanity.\" The article calls this a perversion of fact, and says it was that perversion which made the career of Napoleon III possible.",
+      "why": "The legend outlived the man and remade French politics for a generation.",
+      "choice": "Leave a sober record of the reign or a myth fit for a second empire?",
+      "people": [
+        "Napoleon Bonaparte"
+      ],
       "war": null,
       "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Napoleon_I.",
       "verified": true
     }
+  ],
+  "span": {
+    "from": 1769,
+    "to": 1821
+  },
+  "fateNodes": [
+    "nap-029"
   ]
 }

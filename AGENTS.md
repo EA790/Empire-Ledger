@@ -22,3 +22,14 @@ freecode reads this file before every change. Add anything it should always reme
   a people's rise must carry its claim — the script handles that, rerun it after edits.
 - `pickTile` in `src/city/renderer.ts` floors grid coords: toGrid returns diamond-corner
   space, so rounding lands one tile past the finger.
+
+## Story authoring
+- `maps/ATG/alexander.json`, `maps/NAP/napoleon.json`, `maps/MAH/muhammad_ali.json`
+  are authored campaign timelines (not yet loaded by the game). Each event carries a
+  verbatim quote from a fetched public-domain source and `verified: true`.
+- Generate/patch them with `tools/author_alexander.py`, `tools/author_muhammad_ali.py`
+  and `tools/append_napoleon_tail.py`; never hand-edit facts into the JSON.
+- `python3 tools/validate_stories.py` checks ids, chronology, coordinates, span and
+  that every event cites a fetched source. Run it after any story edit.
+- Fate nodes: Alexander at the Mallian wall-leap (atg-026), Napoleon at Waterloo
+  (nap-029), Muhammad Ali at the London convention and the deposition (mah-024/026).
