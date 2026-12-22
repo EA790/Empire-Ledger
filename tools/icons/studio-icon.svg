@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Launcher icon: the TSBE monogram, gold on warm black.
+       Drawn at 1024 so the 48 px legacy icon is a clean downscale. -->
+  <defs>
+    <radialGradient id="ink" cx="50%" cy="38%" r="78%">
+      <stop offset="0%" stop-color="#1A150F"/>
+      <stop offset="58%" stop-color="#0C0A08"/>
+      <stop offset="100%" stop-color="#060504"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F4DCA6"/>
+      <stop offset="52%" stop-color="#D6B26E"/>
+      <stop offset="100%" stop-color="#A9863F"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#ink)"/>
+  <path d="M512 138 L822 316 L822 690 L512 886 L202 690 L202 316 Z"
+        fill="rgba(214,178,110,0.04)" stroke="url(#gold)" stroke-width="14" stroke-linejoin="round"/>
+  <g transform="translate(512 512) scale(0.86) translate(-512 -500)" fill="url(#gold)">
+    <path d="M243 415 L367 415 L367 443 L319 443 L319 585 L291 585 L291 443 L243 443 Z"/>
+    <path d="M485.31 438.69 A33.10 33.10 0 0 0 438.5 485.5 L467.5 514.5 A33.10 33.10 0 0 1 420.69 561.31"
+          fill="none" stroke="url(#gold)" stroke-width="28"/>
+    <rect x="539" y="415" width="28" height="170"/>
+    <path d="M567 415 A66 47 0 0 1 567 509 L567 481 A38 19 0 0 0 567 443 Z M567 491 A66 47 0 0 1 567 585 L567 557 A38 19 0 0 0 567 519 Z"/>
+    <path d="M663 415 L781 415 L781 443 L691 443 L691 486 L763 486 L763 514 L691 514 L691 557 L781 557 L781 585 L663 585 Z"/>
+  </g>
+</svg>

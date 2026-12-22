@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Stories of Empires
+GenericName=TSBE
+Comment=Build and play deterministic historical strategy worlds
+Exec=stories-of-empires
+Icon=tsbe
+Terminal=false
+Categories=Game;StrategyGame;
+StartupWMClass=stories-of-empires

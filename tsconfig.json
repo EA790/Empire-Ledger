@@ -17,7 +17,8 @@
     "noEmit": true,
     "resolveJsonModule": true,
     "outDir": "dist",
+    "jsx": "react-jsx",
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src", "tests", "capacitor.config.ts", "vite.config.ts"]
+  "include": ["src", "tests", "engine-shell", "capacitor.config.ts", "vite.config.ts"]
 }

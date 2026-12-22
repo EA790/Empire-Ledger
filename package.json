@@ -14,13 +14,19 @@
     "cap:open": "cap open"
   },
   "dependencies": {
+    "@capacitor/app": "^7.1.2",
     "@capacitor/core": "^7.0.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "nanoid": "^5.0.9",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "zod": "^4.0.0"
   },
   "devDependencies": {
     "@capacitor/android": "^7.0.0",
     "@capacitor/cli": "^7.0.0",
+    "@tauri-apps/cli": "2.13.0",
     "typescript": "^5.7.0",
     "vite": "^7.0.0",
     "vitest": "^3.0.0"

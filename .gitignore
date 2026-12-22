@@ -30,3 +30,13 @@ __pycache__/
 # release signing material
 *.jks
 keystore.properties
+
+# generated Studio web bundle (npm run build:studio / tools/build_studio_apk.sh)
+dist-studio/
+# generated release archives (python3 tools/build_zips.py)
+/TSBE.zip
+/TSBE-CLI.zip
+# raw reference uploads, not app source
+uploads/
+# local agent skill symlinks into .agents/skills (outside git)
+.claude/

@@ -1,5 +1,33 @@
 # CURRENT_STATE
 
+## This round — native host, PBR, phase plan
+
+Done and verified in this workspace:
+
+- **Host switch.** `ui_host` (`webview` / `native`) is stored in
+  `editor_settings.json`, parsed with aliases, and read before a window exists
+  by `tsbe_native_ui::launch`. `tsbe-studio-native` paints a frame
+  (`--frame out.ppm --size W H`, 900×600 in 496 ms) or opens the X11 window when
+  the setting asks for it. A missing display reports the reason; a malformed
+  file falls back to the web view. The Tauri shell respawns itself with
+  `--native-ui`; the browser tab saves the choice and says it cannot start a
+  process.
+- **PBR.** `render-cpp/include/tsbe/pbr.hpp` (GGX, Smith-Schlick-GGX, Schlick
+  Fresnel, metallic/roughness, ambient) plus a directional key and fill and up
+  to four point lights with inverse-square falloff and a smooth range cut-off.
+  The GLSL shader mirrors the maths. 48 new C++ checks (110 → 158).
+- **Docs.** `_agent_docs/ROADMAP_2M.md` now has six measured phases at ~100k
+  lines each; `_agent_docs/ANDROID_BUILD.md` and
+  `_engine/TSBE/gameplay-java/README.md` document the SDK install, the APK
+  pipeline and the JNI packaging.
+
+Measured: Rust 471 tests, C++ 158 checks, C# 206, Java 89, Vitest 333 in 24
+files, `tsc --noEmit` clean.
+
+Still open: no device here, so the GL draw and the GPU/CPU parity branch are
+verified only through their fallback and shader-source assertions; the Android
+SDK is absent, so no APK was rebuilt; the X11 window has not been seen on screen.
+
 Last updated after audio engine (commit on `main`, APK 2.1).
 
 ## Audio engine — implemented
@@ -132,3 +160,28 @@ memory, and `tools/validate_stories.py` must pass after edits.
   this workspace.
 - Headless Chromium reports levels, not timbre. The mix is measured, not heard;
   the balance may need one pass by ear on a phone.
+
+## Phase 6 — build & fetching (engine)
+
+Local gate: `cd _engine/TSBE/build && bun run run-build.ts check` → 19 checks,
+0 failing. `bun run run-build.ts status` reports each target ready or blocked
+with the one missing item.
+
+| Target | State | How |
+| --- | --- | --- |
+| APK | **built** | Limrun Gradle sandbox, `:app:assembleRelease` → asset `tsbe-2.1-release.apk` (3.6 MB) |
+| AAB | **built** | same sandbox, `:app:bundleRelease` → asset `tsbe-2.1-release.aab` |
+| AppImage | ready, not yet built | Tauri bundler; `status` reports ready |
+| EXE | ready, not yet built | mingw-w64 cross-link, NSIS on the host |
+
+Both Android artefacts are signed with `_engine/TSBE/keys/tsbe-release.jks`
+(verified: signer `CN=Stories of Empires`), not Limrun's escrowed key. Nothing
+is written into the workspace — the repeatable recipe is
+`_engine/TSBE/build/LIMRUN.md`.
+
+Three traps cost a failed build each and are documented there: Capacitor's
+native module must be synced, it is gitignored so needs `--include`, and the
+sandbox default JDK 17 cannot compile Capacitor's `VERSION_21` module.
+
+Fetching: 19 checks pass (`run-fetch.ts check`); the Limrun adapter keeps the
+key in one `Authorization` header.

@@ -75,3 +75,85 @@ freecode reads this file before every change. Add anything it should always reme
 - `audio.probe(ms)` returns peak RMS at the master bus; `audio.debug()` reports
   the live gains. Use both to prove sound exists in a headless browser.
 - Scene music is routed by `bedForScene` in `main.ts`; add a new screen there.
+
+## Engine web package (Phase 5)
+- `_engine/TSBE/web/` holds 30 features: `ui/` ids 1–10, `core/` ids 11–30. Gate:
+  `cd _engine/TSBE/web && bun run run-web.ts`.
+- `types: []` means no DOM, fetch, sockets, `setTimeout` or `TextEncoder`. Shared
+  primitives (UTF-8, CRC-32, hashing, query encoding, sensitive-key redaction) live in
+  `web/core/_shared.ts`; add to it rather than writing a second escaper or regex.
+- `boundary: 'host-api'` marks the four features whose platform API the host must
+  supply: PWA (service worker), HTTP (fetch), WebSockets (socket), storage
+  (localStorage/IndexedDB). Everything else is a pure function.
+- Retry and timeout take clock/timer/jitter as arguments so checks never sleep. Keep
+  that signature when wiring them to a real host.
+- `gzipEncode` emits valid gzip framing around stored (uncompressed) DEFLATE blocks.
+  It is not a compressor; the feature note says so. Brotli is negotiated, not encoded.
+- `_engine/` stays gitignored; do not import web modules from `src/` until the phase
+  report says the engine is adopted.
+
+## Studio route
+
+`/studio.html` is the Studio shell (main menu, project/editor settings, device
+check, live viewport, audio registry). It needs the wasm bridge: after changing
+`tsbe-wasm` or `tsbe-studio`, run
+`sh _engine/TSBE/core-rust/scripts/build-wasm.sh`, which also copies the module
+into `engine-shell/wasm`. The old bench stays at `/ui.html`.
+
+- The viewport (`engine-shell/ui-kit/studio/viewport.ts`) is raw WebGL2: one
+  mesh program, one grid program, a courtyard stand-in and an icosphere. It is
+  not a scene-graph renderer yet.
+- Do **not** call `WEBGL_lose_context` in `Viewport.dispose()`. React StrictMode
+  mounts, unmounts and remounts the effect in development, and the canvas reuses
+  the same context; losing it leaves the second mount compiling into a dead
+  context. The canvas is discarded with the component anyway.
+- Icosahedron faces are derived from the vertex set by edge length, and faces
+  must be wound outward or backface culling peels the sphere. Subdivided
+  midpoints sit at radius 1, so the base vertices have to be normalised too.
+- `probeGpu()` uses fixed sample counts, never a loop that waits for a clock: a
+  driver that batches work turns a time-bounded loop into a frozen tab. Readings
+  above the plausibility ceilings are rejected, and the panel says so.
+- `audio_backends.rs` lists 100 platform APIs. `I` means the processing path in
+  `audio_dsp.rs`/`midi.rs` is real and tested — no driver is loaded, and the UI
+  and catalog appendix say that in the same words.
+
+## Workspace size
+- The backup counts source files against 2,000. `.agents/skills` (75 packages,
+  1,067 files, 58 MB) is agent tooling, so it lives outside the project at
+  `~/.cache/freecode-deps/agent-skills/` as a checksummed tarball. Restore it
+  with `sh tools/bootstrap_skills.sh`; the app, build and preview never need it.
+  Past experience: with the skills in-tree the workspace sat at 2,087 files and
+  every write failed with "would exceed the 2,000-file limit".
+- `dist-studio/`, `test-results/` and the Android `target/` tree are outputs.
+  Delete them freely; `npm run build` and the Rust build recreate them.
+
+## Packaging and test scope
+- `python3 tools/build_zips.py` builds `TSBE.zip` and `TSBE-CLI.zip` and verifies
+  every member. `--check` re-verifies without writing. Both exclude `keys/`
+  deliberately: it holds the release keystore and its passwords.
+- `npm test` (Vitest) is scoped to `tests/**/*.test.ts` in `vite.config.ts`.
+  Without that scope it also collects fixture scripts under `.agents/skills`,
+  which are samples, not suites.
+- The `_engine/TSBE/*/run-*.ts` gates locate `cargo` on PATH; in this workspace
+  add `~/.cache/freecode-deps/rust/cargo/bin` and `CARGO_HOME` before running
+  the `apps` and `games` gates.
+- `_engine/TSBE/SKILL.md` is generated: run `bun run run-skills.ts generate` from
+  `_engine/TSBE/skills` after installing or removing a skill. The gate asserts
+  every installed skill is in `skills-lock.json`, and prints locked skills this
+  checkout does not install instead of deleting their source and commit records.
+
+## TSBE Studio native host and RAM HUD (2026-12)
+- `ui_host = "native"` resolves before any window: desktop Tauri spawns `--native-ui`
+  (`open_native_ui`); `save_host_settings` + `process_memory_mb` Tauri commands back
+  the panel and HUD. Android uses `TsbeNativeHostPlugin.java` + JNI exports in
+  `tsbe-native-ui/src/jni_bridge.rs` (feature `jni`, jni 0.21, `cdylib`). NDK build not
+  run in sandbox.
+- Viewport HUD is `FPS · Frame ms · Triangles · RAM MB` (`ui-kit/studio/memory.ts`).
+  RAM = app usage: native RSS → JS heap + wasm heap (`studio_memory_json`) → wasm heap →
+  dash. Never `navigator.deviceMemory`.
+- `engine-shell/wasm/` now carries the rebuilt bindings (61 exports incl. `studio_wb_*`,
+  `*_tools`, `studio_memory_json`).
+- Rust changes follow Apollo's `rust-best-practices` skill: no `unwrap`/`expect` outside
+  tests, `let … else` for diverging matches, `Default` beside `new()`, `///` on public
+  items. New workbench/native-UI/wasm code is clippy-clean with `--no-deps`; the wider
+  `tsbe-studio`/`tsbe-core` crates still carry older lints that are not part of this work.
