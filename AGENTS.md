@@ -89,8 +89,9 @@ freecode reads this file before every change. Add anything it should always reme
   that signature when wiring them to a real host.
 - `gzipEncode` emits valid gzip framing around stored (uncompressed) DEFLATE blocks.
   It is not a compressor; the feature note says so. Brotli is negotiated, not encoded.
-- `_engine/` stays gitignored; do not import web modules from `src/` until the phase
-  report says the engine is adopted.
+- `_engine/TSBE/` is tracked in this repo (mirrored to `EA790/TSBE`); do not import web
+  modules from `src/` until the phase report says the engine is adopted. Engine signing
+  material (`keys/`) and build output (`core-rust/pkg/`) stay gitignored.
 
 ## Studio route
 

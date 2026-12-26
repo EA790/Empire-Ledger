@@ -4,11 +4,18 @@ test-results/
 artifacts/
 *.log
 .DS_Store
-/android/
 /ios/
 
-# local engine design notes (never pushed)
-_engine/
+# engine build output and signing material; engine source in _engine/TSBE is tracked
+# (and mirrored to github.com/EA790/TSBE)
+_engine/TSBE/keys/
+_engine/TSBE/core-rust/pkg/
+_engine/TSBE/core-rust/target/
+_engine/TSBE/target/
+_engine/**/node_modules/
+# one-off payload that seeded the TSBE repo, and stale wasm copies
+_engine/tsbe-repo-payload/
+_engine/engine-shell/
 
 # local git/deploy secrets
 .secrets/

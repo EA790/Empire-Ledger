@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Stories of Empires</string>
+    <string name="title_activity_main">Stories of Empires</string>
+    <string name="package_name">com.empireledger.game</string>
+    <string name="custom_url_scheme">com.empireledger.game</string>
+</resources>
